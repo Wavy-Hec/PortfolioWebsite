@@ -973,6 +973,7 @@
     }
     await nextTask();
     draw(0);
+    if (S.REDUCED) root.classList.add('still');
     root.classList.add('live');
     img.setAttribute('aria-hidden', 'true');
     summary.hidden = false;

@@ -1,10 +1,9 @@
-"""Raiden in the fold, from Yoji Shinkawa's portrait: img/raiden-night.png, his paper cut out as a
-two-colour plate (paper #e9e7e2 on transparent; also the hidden game's codec portrait), and
-img/raiden-shade.png, his ink as a hard sumi silhouette laid under it. Python and Pillow.
+"""Raiden for the hidden game's codec portrait, from Yoji Shinkawa's portrait: img/raiden-night.png,
+his paper cut out as a two-colour plate (paper #e9e7e2 on transparent). Python and Pillow.
 
     git show 1d2e5eb:img/ink-raiden.png > img/ink-raiden.png
     python3 tools/make-night.py
-    oxipng -o4 --strip safe img/raiden-night.png img/raiden-shade.png
+    oxipng -o4 --strip safe img/raiden-night.png
 
 The source, the portrait as he drew it, is kept in the history, not in the tree.
 """
@@ -404,6 +403,6 @@ def off_moon(m, plate, w, h):
 if __name__ == "__main__":
     source = Image.open(IMG / "ink-raiden.png").convert("RGBA")
     plate = raiden(source)
-    under = shade(plate, source)
+    # his shade is not saved, but working it out trims the plate
+    shade(plate, source)
     save(plate, "raiden-night.png")
-    save(under, "raiden-shade.png")

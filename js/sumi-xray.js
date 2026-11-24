@@ -17,6 +17,7 @@
   const [speedHeld, headingHeld] = band.querySelectorAll('.held');
   const [speedNext, headingNext] = band.querySelectorAll('.next');
   const tickButtons = [...band.querySelectorAll('.interval button')];
+  const pauseButton = band.querySelector('.pause');
   const lamp = band.querySelector('.lamp');
   const lampCtx = lamp.getContext('2d');
   const rateText = lamp.nextSibling;
@@ -52,8 +53,8 @@
   const MAX_ACCEL_MPS2 = 2;
   const MAX_YAW_DPS = 90;
   const CONTROL_HZ = 100; // the trained checkpoint's control rate
-  const LAMP_S = 0.15; // the navigator's lamp lights on its tick and eases off over this long
   const DUTY = 0.56; // the share of a stride a foot spends on the ground
+  const STILL_PHASE = 0.42; // three quarters through a stance
   const MAX_STROKE_M = 0.26; // a longer stance splays the legs, so near the top the cadence rises
   const stridesPerSecond = v => Math.max(1.5 + 0.5 * v, (v * DUTY) / MAX_STROKE_M);
   const stanceTravel = v => (v * DUTY) / stridesPerSecond(v);
@@ -105,7 +106,8 @@
   const held = { ...wanted };
   let stepsPerTick = +band.querySelector('.interval [aria-pressed="true"]').value;
   let sinceTick = 0;
-  let lampLevel = 0;
+  let lampOn = false;
+  let lampShown = false;
   let lastInput = 0;
   let unsaid = false;
 
@@ -134,10 +136,12 @@
   let bandSeen = false;
   let sketchSeen = false;
   let awake = false;
+  let paused = false;
 
   const px = (x, y) => [cx + x * scale, cy + y * scale];
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const pending = () => wanted.speed !== held.speed || wanted.heading !== held.heading;
+  const steering = () => held.speed > 0 || speed > 0 || yaw !== held.heading || pending();
 
   function layout() {
     phone = matchMedia('(max-width: 720px)').matches;
@@ -258,19 +262,22 @@
     }
   }
 
-  // reduced motion: a stride held three quarters through a stance
+  // a stride held at its phase, at the commanded speed: the gait can go on from it
   function poseStill() {
     speed = held.speed;
     yaw = held.heading;
     const reach = stanceTravel(speed) / 2;
     for (const leg of LEGS) {
-      const p = (0.42 + leg.offset) % 1;
+      const p = (phase + leg.offset) % 1;
       if (p < DUTY || speed === 0) {
         leg.x = STAND_X + reach * ((2 * p) / DUTY - 1);
         leg.lift = 0;
+        leg.swing = null;
       } else {
-        swing(leg, STAND_X + reach, STAND_X - reach, swingTravel(speed), (p - DUTY) / (1 - DUTY));
+        leg.swing = { from: STAND_X + reach, s: (p - DUTY) / (1 - DUTY) };
+        swing(leg, STAND_X + reach, STAND_X - reach, swingTravel(speed), leg.swing.s);
       }
+      leg.spot = leg.hipX + leg.x - travel;
     }
   }
 
@@ -545,27 +552,28 @@
   function tickNavigator(dt) {
     sinceTick += dt;
     const period = stepsPerTick / CONTROL_HZ;
-    if (sinceTick >= period) {
-      sinceTick %= period;
-      if (pending()) {
-        Object.assign(held, wanted);
-        showCommand();
-        unsaid = true;
-      }
-      // one message, once the sliders have come to rest
-      if (unsaid && performance.now() - lastInput > 300) {
-        unsaid = false;
-        announce();
-      }
+    if (sinceTick < period) return;
+    sinceTick %= period;
+    // lit for one tick and dark for the next, so it never flashes more than three times a second
+    lampOn = !lampOn;
+    if (pending()) {
+      Object.assign(held, wanted);
+      showCommand();
+      unsaid = true;
     }
-    // a canvas, not a style: a style change every frame repaints far more of the page
-    const level = 1 - smooth(sinceTick / LAMP_S);
-    if (level !== lampLevel) {
-      lampLevel = level;
-      lampCtx.clearRect(0, 0, lamp.width, lamp.height);
-      lampCtx.globalAlpha = level;
-      lampCtx.fillRect(0, 0, lamp.width, lamp.height);
+    // one message, once the sliders have come to rest
+    if (unsaid && performance.now() - lastInput > 300) {
+      unsaid = false;
+      announce();
     }
+  }
+
+  // a canvas, not a style: a style change repaints far more of the page
+  function showLamp(on) {
+    if (on === lampShown) return;
+    lampShown = on;
+    lampCtx.clearRect(0, 0, lamp.width, lamp.height);
+    if (on) lampCtx.fillRect(0, 0, lamp.width, lamp.height);
   }
 
   function turn(dt) {
@@ -586,7 +594,6 @@
 
   const resting = () =>
     (age > 2 || !entered) &&
-    lampLevel === 0 &&
     !unsaid &&
     !pending() &&
     speed === 0 &&
@@ -602,21 +609,27 @@
     stepGait(dt);
     turn(dt);
     easeGlow(dt);
+    // the lamp keeps the navigator's time while it steers, not while a tag lights up
+    if (!steering()) lampOn = false;
+    showLamp(lampOn);
     if (sketchSeen && entered) drawSketch();
     if (dialStale) drawDial();
     if (resting()) sleep();
   }
 
   function wake() {
-    if (awake || !bandSeen) return;
+    if (awake || !bandSeen || paused) return;
     awake = true;
     S.add(frame);
   }
   function sleep() {
     awake = false;
     S.remove(frame);
+    lampOn = false;
+    showLamp(false);
   }
 
+  // under reduced motion and while paused, a command lands at once and the stride is redrawn
   function still() {
     Object.assign(held, wanted);
     showCommand();
@@ -624,7 +637,11 @@
     poseStill();
     draw();
   }
-  const refresh = S.REDUCED ? still : wake;
+
+  function refresh() {
+    if (S.REDUCED || paused) still();
+    else wake();
+  }
 
   function onCommand() {
     wanted.speed = +speedInput.value;
@@ -661,6 +678,19 @@
     });
   }
 
+  pauseButton.addEventListener('click', () => {
+    paused = !paused;
+    pauseButton.firstElementChild.textContent = paused ? 'Play' : 'Pause';
+    if (!paused) {
+      wake();
+      return;
+    }
+    // a sketch paused while it draws itself in is shown whole
+    finish();
+    sleep();
+    still();
+  });
+
   // a focused tag is never left invisible: the sketch finishes drawing at once
   function finish() {
     entered = true;
@@ -695,7 +725,9 @@
   showCommand();
   band.classList.add('live');
   if (S.REDUCED) {
+    band.classList.add('still');
     age = 2;
+    phase = STILL_PHASE;
     showTags();
     still();
   } else {

@@ -967,7 +967,7 @@
       const gaveUp = robot.struck >= 0 || (robot.found && robot.held >= 0);
       if (gaveUp !== room.gaveUp) {
         room.gaveUp = gaveUp;
-        room.age = S.REDUCED ? MARK_S : 0;
+        room.age = S.REDUCED || paused ? MARK_S : 0;
       }
     }
     if (reported || !settled) return;
@@ -981,9 +981,10 @@
   let onScreen = false;
   let began = false;
   let running = false;
+  let paused = false;
 
   function wake() {
-    if (running || !onScreen || !began || S.REDUCED) return;
+    if (running || !onScreen || !began || paused || S.REDUCED) return;
     running = true;
     S.add(frame);
   }
@@ -1051,25 +1052,31 @@
     if (!S.REDUCED) result.setAttribute('role', 'status');
   }
 
+  // under reduced motion and while paused, the search plays out at once
   function place(cell) {
     if (moveChair(cell)) {
       reported = false;
       result.replaceChildren();
     }
-    if (!S.REDUCED) {
-      hold = HOLD_S;
+    if (S.REDUCED || paused) {
+      settle();
       sync();
-      wake();
+      paint();
       return;
     }
-    settle();
+    hold = HOLD_S;
     sync();
-    paint();
+    wake();
   }
 
+  // paused, the chair is set down at once, dropping a slide the pause stopped
   function moveTo(cell) {
-    if (S.REDUCED) place(cell);
-    else startSlide(cell);
+    if (S.REDUCED || paused) {
+      slide = null;
+      place(cell);
+    } else {
+      startSlide(cell);
+    }
   }
 
   function restart() {
@@ -1147,7 +1154,7 @@
       e => {
         if (drag) {
           drag.cell = cellNear(...pointIn(room, e));
-          if (S.REDUCED) paint();
+          if (S.REDUCED || paused) paint();
         } else if (
           press &&
           press.grab &&
@@ -1157,7 +1164,7 @@
           slide = null;
           drag = { cell: cellNear(...pointIn(room, e)) };
           canvas.style.cursor = 'grabbing';
-          if (S.REDUCED) paint();
+          if (S.REDUCED || paused) paint();
           wake();
         } else if (FINE) {
           canvas.style.cursor = onChair(...pointIn(room, e)) ? 'grab' : '';
@@ -1199,8 +1206,16 @@
     handOver();
     restart();
   });
+  const pauseButton = root.querySelector('.search-pause');
+  pauseButton.addEventListener('click', () => {
+    paused = !paused;
+    pauseButton.firstElementChild.textContent = paused ? 'Play' : 'Pause';
+    if (paused) sleep();
+    else wake();
+  });
 
-  hint.textContent = FINE ? 'drag the chair' : 'tap a spot';
+  hint.textContent = FINE ? 'Drag the chair' : 'Tap a spot';
+  if (S.REDUCED) root.classList.add('still');
   root.classList.add('ready');
   size();
 
@@ -1234,7 +1249,7 @@
   });
 
   forcedColors.addEventListener('change', layout);
-  // the hint is measured in the mono face, which can arrive after this script
+  // the hint is measured in the web font, which can arrive after this script
   document.fonts.ready.then(() => {
     if (!hintBox || hintBox[2] === hint.offsetWidth + 8) return;
     placeHint();

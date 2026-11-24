@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!--
+    The fold's still for visitors without script: Hector at full extension in his jumping back kick,
+    set in the system mono, 60 rows tall for wide screens and 32 for phones. Open it from disk,
+    paste the markup between the "type still" comments in index.html and the rules in place of those
+    after the still's own rule in css/sumi.css, and bump sumi.css?v=.
+  -->
+  <meta name="robots" content="noindex">
+  <title>type still</title>
+  <style>
+    body { margin: 24px; background: #141416; color: #bab8b3; font: 14px/1.5 Georgia, serif }
+    textarea { display: block; width: 100%; height: 200px; margin: 8px 0 24px; background: #0b0b0d; color: #e9e7e2; font: 12px/1.4 monospace }
+    pre { font: 9px/1.08 ui-monospace, Menlo, Consolas, monospace; margin: 0 0 24px }
+  </style>
+</head>
+<body>
+  <p>Markup</p>
+  <textarea id="markup" readonly></textarea>
+  <p>Rules</p>
+  <textarea id="rules" readonly></textarea>
+  <div id="preview"></div>
+  <script src="../js/sumi-fighter.js"></script>
+  <script>
+    const registered = SumiFighter.register;
+    let hector = null;
+    SumiFighter.register = def => {
+      hector = def;
+      registered(def);
+    };
+    // the figure's materials, by name, so each colour gets a class
+    const named = [];
+    const materials = SumiFighter.materials;
+    SumiFighter.materials = spec => {
+      const ids = materials(spec);
+      for (const name of Object.keys(spec)) named[ids[name]] = { name, ...spec[name] };
+      return ids;
+    };
+  </script>
+  <script src="../js/fighter-hector.js"></script>
+  <script>
+    'use strict';
+    const K = SumiFighter.kit;
+    const KICK = 'jumping-back-kick';
+    const SX = 4; // samples across a cell
+    const SY = 6; // and down it
+    const BOX = { x0: -0.6, x1: 1.65, y0: 0, y1: 2.25 }; // metres from his mark, the floor at 0
+    // the side light as js/sumi-fighter.js has it
+    const LIGHT = K.unit([0.62, 0.7, -0.1]);
+    const LIT = [-0.7, 0.6];
+    const FLOOR = 0.12;
+    const TIERS = [0.12, 0.3, 0.62];
+    const RAMP = ' .:-~;!+=*$%&#@';
+    // the line characters an outline is set in
+    const EDGES = "_-~=|/\\()[]'\"^,.;`";
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    // the board, as the stage draws it: two halves opened round his leg, each tipped away from it
+    // set lighter than the lattice draws it, so in type it reads as planks and not as a block
+    const WOOD = { name: 'wood', dim: '#5f5b55', mid: '#aaa49a', bright: '#e9e5dc', base: 0.5 };
+    const BOARD_HALF_W = 0.171;
+    const BOARD_HALF_H = 0.075;
+    const TIP = (5 * Math.PI) / 180;
+    // the moon is up and to the right: an edge open that way catches it
+    const MOON = [0.56, 0.83];
+
+    // each character's ink in six regions of its cell, two across and three down
+    function measure() {
+      const glyphs = [...new Set(RAMP + EDGES)];
+      const cw = 20;
+      const ch = 40;
+      const c = document.createElement('canvas');
+      c.width = cw * glyphs.length;
+      c.height = ch;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.font = `${cw / 0.6}px ui-monospace, Menlo, Consolas, monospace`;
+      g.textBaseline = 'middle';
+      glyphs.forEach((t, i) => g.fillText(t, i * cw, ch / 2 + 2));
+      const px = g.getImageData(0, 0, c.width, ch).data;
+      const shapes = glyphs.map((t, i) => {
+        const v = [];
+        for (let ry = 0; ry < 3; ry++)
+          for (let rx = 0; rx < 2; rx++) {
+            let sum = 0;
+            for (let y = (ry * ch) / 3; y < ((ry + 1) * ch) / 3; y++)
+              for (let x = (rx * cw) / 2; x < ((rx + 1) * cw) / 2; x++)
+                sum += px[(y * c.width + i * cw + x) * 4 + 3];
+            v.push(sum / (255 * (cw / 2) * (ch / 3)));
+          }
+        return v;
+      });
+      const top = Math.max(...shapes.flat());
+      return glyphs.map((t, i) => ({ t, v: shapes[i].map(x => x / top), edge: EDGES.includes(t) }));
+    }
+    const glyphs = measure();
+    const unitOf = v => {
+      const top = Math.max(...v);
+      return top ? v.map(x => x / top) : v;
+    };
+    const lineGlyphs = glyphs.filter(g => g.edge);
+    const shapeOf = lineGlyphs.map(g => unitOf(g.v));
+    const smooth = (a, b, v) => {
+      const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+
+    // one class per colour: the first material that wears it names it
+    const classOf = new Map();
+    const colours = [];
+    for (const m of [...named, WOOD]) {
+      if (!m) continue;
+      ['dim', 'mid', 'bright'].forEach((k, t) => {
+        const hex = m[k].toLowerCase();
+        if (classOf.has(hex)) return;
+        const name = m.name[0] + (t + 1);
+        classOf.set(hex, name);
+        colours.push(`.ring .type .${name} {\n  color: ${hex};\n}`);
+      });
+    }
+
+    // the still at one size: his solids sampled SX x SY times in each text cell of `rows` to his
+    // 1.75 m, the board's halves round his leg, and each cell's character
+    function still(rows175, shape) {
+      const ROW_M = 1.75 / rows175;
+      const COL_M = (ROW_M * 0.6) / 1.08;
+      const cols = Math.round((BOX.x1 - BOX.x0) / COL_M);
+      const rows = Math.round((BOX.y1 - BOX.y0) / ROW_M);
+      const W = cols * SX;
+      const H = rows * SY;
+      const perX = SX / COL_M;
+      const perY = SY / ROW_M;
+      const depth = new Float32Array(W * H).fill(-1e9);
+      const mat = new Uint8Array(W * H);
+      const part = new Uint8Array(W * H);
+      const nx = new Float32Array(W * H);
+      const ny = new Float32Array(W * H);
+      const nz = new Float32Array(W * H);
+      let painting = 1;
+      const BOARD = 99;
+      const WOOD_ID = named.length;
+      const toX = x => (x - BOX.x0) * perX;
+      const toY = y => (BOX.y1 - y) * perY;
+      function write(i, z, m, a, b, c) {
+        depth[i] = z;
+        mat[i] = m;
+        part[i] = painting;
+        nx[i] = a;
+        ny[i] = b;
+        nz[i] = c;
+      }
+      function each(x0, x1, y0, y1, fn) {
+        for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.ceil(y1)); y++)
+          for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.ceil(x1)); x++)
+            fn(x, y, (x + 0.5) / perX + BOX.x0, BOX.y1 - (y + 0.5) / perY);
+      }
+      const draw = {
+        part(id) {
+          painting = id;
+        },
+        ball(c, r, m) {
+          each(toX(c[0] - r), toX(c[0] + r), toY(c[1] + r), toY(c[1] - r), (x, y, px, py) => {
+            const dx = px - c[0];
+            const dy = py - c[1];
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= r * r) return;
+            const h = Math.sqrt(r * r - d2);
+            const i = y * W + x;
+            if (c[2] + h > depth[i]) write(i, c[2] + h, m, dx / r, dy / r, h / r);
+          });
+        },
+        limb(a, b, ra, rb, m) {
+          const ex = b[0] - a[0];
+          const ey = b[1] - a[1];
+          const ee = ex * ex + ey * ey || 1e-9;
+          const r = Math.max(ra, rb);
+          each(
+            toX(Math.min(a[0], b[0]) - r),
+            toX(Math.max(a[0], b[0]) + r),
+            toY(Math.max(a[1], b[1]) + r),
+            toY(Math.min(a[1], b[1]) - r),
+            (x, y, px, py) => {
+              const t = Math.min(1, Math.max(0, ((px - a[0]) * ex + (py - a[1]) * ey) / ee));
+              const dx = px - a[0] - ex * t;
+              const dy = py - a[1] - ey * t;
+              const R = ra + (rb - ra) * t;
+              const d2 = dx * dx + dy * dy;
+              if (d2 >= R * R) return;
+              const h = Math.sqrt(R * R - d2);
+              const z = a[2] + (b[2] - a[2]) * t + h;
+              const i = y * W + x;
+              if (z > depth[i]) write(i, z, m, dx / R, dy / R, h / R);
+            },
+          );
+        },
+        blob(c, F, rr, ru, rf, m, pattern) {
+          const ex = Math.hypot(F.r[0] * rr, F.u[0] * ru, F.f[0] * rf);
+          const ey = Math.hypot(F.r[1] * rr, F.u[1] * ru, F.f[1] * rf);
+          const b1 = F.r[2] / rr;
+          const b2 = F.u[2] / ru;
+          const b3 = F.f[2] / rf;
+          const A = b1 * b1 + b2 * b2 + b3 * b3;
+          each(toX(c[0] - ex), toX(c[0] + ex), toY(c[1] + ey), toY(c[1] - ey), (x, y, px, py) => {
+            const dx = px - c[0];
+            const dy = py - c[1];
+            const a1 = (dx * F.r[0] + dy * F.r[1]) / rr;
+            const a2 = (dx * F.u[0] + dy * F.u[1]) / ru;
+            const a3 = (dx * F.f[0] + dy * F.f[1]) / rf;
+            const B = a1 * b1 + a2 * b2 + a3 * b3;
+            const disc = B * B - A * (a1 * a1 + a2 * a2 + a3 * a3 - 1);
+            if (disc < 0) return;
+            const dz = (-B + Math.sqrt(disc)) / A;
+            const i = y * W + x;
+            if (c[2] + dz <= depth[i]) return;
+            const l1 = a1 + dz * b1;
+            const l2 = a2 + dz * b2;
+            const l3 = a3 + dz * b3;
+            const shown = pattern ? pattern(l1, l2, l3) : m;
+            if (!shown) return;
+            const n = [
+              (l1 / rr) * F.r[0] + (l2 / ru) * F.u[0] + (l3 / rf) * F.f[0],
+              (l1 / rr) * F.r[1] + (l2 / ru) * F.u[1] + (l3 / rf) * F.f[1],
+              (l1 / rr) * F.r[2] + (l2 / ru) * F.u[2] + (l3 / rf) * F.f[2],
+            ];
+            const l = Math.hypot(...n) || 1;
+            write(i, c[2] + dz, shown, n[0] / l, n[1] / l, n[2] / l);
+          });
+        },
+        sheet() {},
+        // the square lattice the figure is drawn for: two rows of squares to a text row
+        cell: ROW_M / 2,
+      };
+
+      const kick = hector.kicks[KICK];
+      const at = K.play(hector, kick, kick.still, kick.board);
+      hector.paint(draw, at.joints, at.loose, at.pose);
+
+      // the halves: a sample row clear of his leg in the board's columns, above it and below it
+      const [bx, by] = kick.board;
+      let top = -1e9;
+      let bottom = 1e9;
+      const x0 = toX(bx - BOARD_HALF_W);
+      const x1 = toX(bx + BOARD_HALF_W);
+      each(x0, x1, toY(by + 0.3), toY(by - 0.3), (x, y, px, py) => {
+        if (!mat[y * W + x]) return;
+        top = Math.max(top, py);
+        bottom = Math.min(bottom, py);
+      });
+      const clear = BOARD_HALF_H + Math.sin(TIP) * BOARD_HALF_W + ROW_M / 2;
+      const halves = top < -1e8 ? [] : [[top + clear, TIP], [bottom - clear, -TIP]];
+      painting = BOARD;
+      for (const [cy, turn] of halves) {
+        const c = Math.cos(turn);
+        const s = Math.sin(turn);
+        each(
+          toX(bx - BOARD_HALF_W - 0.03),
+          toX(bx + BOARD_HALF_W + 0.03),
+          toY(cy + BOARD_HALF_H + 0.03),
+          toY(cy - BOARD_HALF_H - 0.03),
+          (x, y, px, py) => {
+            // into the half's own frame, turned back by its tip
+            const dx = px - bx;
+            const dy = py - cy;
+            const u = dx * c - dy * s;
+            const v = dx * s + dy * c;
+            if (Math.abs(u) > BOARD_HALF_W || Math.abs(v) > BOARD_HALF_H) return;
+            const i = y * W + x;
+            if (!mat[i]) write(i, -1, WOOD_ID, 0, 0, 1);
+          },
+        );
+      }
+      named[WOOD_ID] = WOOD;
+
+      // a sample's tone: its material's base, modelled by the side light, as the lattice has it
+      const tone = i => {
+        const m = named[mat[i]];
+        const lit = nx[i] * LIGHT[0] + ny[i] * LIGHT[1] + nz[i] * LIGHT[2];
+        return m.base * (FLOOR + (1 - FLOOR) * smooth(LIT[0], LIT[1], lit));
+      };
+      const lines = [];
+      for (let r = 0; r < rows; r++) {
+        let line = '';
+        let open = '';
+        for (let c = 0; c < cols; c++) {
+          const cover = [0, 0, 0, 0, 0, 0];
+          const votes = new Map();
+          const parts = new Set();
+          let covered = 0;
+          let sum = 0;
+          for (let sy = 0; sy < SY; sy++)
+            for (let sx = 0; sx < SX; sx++) {
+              const i = (r * SY + sy) * W + c * SX + sx;
+              if (!mat[i]) continue;
+              covered++;
+              cover[Math.floor(sy / 2) * 2 + Math.floor(sx / 2)] += 1 / 4;
+              parts.add(part[i]);
+              sum += Math.min(1, tone(i));
+              votes.set(mat[i], (votes.get(mat[i]) || 0) + 1);
+            }
+          let t = ' ';
+          let cls = '';
+          // a cell is set from a sixth of its samples covered, so thin parts stay joined
+          if (covered >= (SX * SY) / 6) {
+            const m = named[[...votes.entries()].sort((x, y) => y[1] - x[1])[0][0]];
+            const mean = sum / covered;
+            let tier = mean < TIERS[1] ? 0 : mean < TIERS[2] ? 1 : 2;
+            if (covered < SX * SY || parts.size > 1) {
+              // an outline cell: the line whose ink sits where the cell is covered; its open side
+              // facing the moon is the rim
+              const want = unitOf(cover);
+              let best = -1;
+              let most = Infinity;
+              shapeOf.forEach((v, k) => {
+                const e = v.reduce((s, x, q) => s + (x - want[q]) * (x - want[q]), 0);
+                if (e < most) {
+                  most = e;
+                  best = k;
+                }
+              });
+              if (most < 1.6) t = lineGlyphs[best].t;
+              const ox = cover[0] + cover[2] + cover[4] - (cover[1] + cover[3] + cover[5]);
+              const oy = cover[4] + cover[5] - (cover[0] + cover[1]);
+              if (ox * MOON[0] + oy * MOON[1] > 0.4) tier = 2;
+            }
+            // inside him a ramp, dithered by a fixed 4 x 4 order, so a flat tone is not one pattern
+            if (t === ' ' && mean >= TIERS[0] * 0.5) {
+              const order = BAYER[(r & 3) * 4 + (c & 3)] / 16 - 0.5;
+              const level = (mean / TIERS[2]) * (RAMP.length - 1) + order;
+              t = RAMP[Math.max(1, Math.min(RAMP.length - 1, Math.round(level)))];
+            }
+            // type is thin: no ink is set dim
+            tier = Math.max(1, tier);
+            cls = t === ' ' ? '' : classOf.get(m[['dim', 'mid', 'bright'][tier]].toLowerCase());
+          }
+          const shown = t === '&' ? '&amp;' : t === '<' ? '&lt;' : t === '>' ? '&gt;' : t;
+          if (t !== ' ' && cls !== open) {
+            if (open) {
+              const gap = line.match(/ *$/)[0];
+              line = line.slice(0, line.length - gap.length) + '</span>' + gap;
+            }
+            line += `<span class="${cls}">`;
+            open = cls;
+          }
+          line += shown;
+        }
+        line = line.replace(/ +$/, '');
+        if (open) line += '</span>';
+        lines.push(line);
+      }
+      // only the rows and columns he fills: the rows cut from the bottom lift the still off the
+      // floor, the columns cut from the left move it right
+      const blank = l => !l.replace(/<[^>]+>/g, '').trim();
+      while (lines.length && blank(lines[0])) lines.shift();
+      let raised = 0;
+      while (lines.length && blank(lines[lines.length - 1])) {
+        lines.pop();
+        raised++;
+      }
+      const lead = Math.min(...lines.filter(l => !blank(l)).map(l => l.match(/^ */)[0].length));
+      const text = lines.map(l => l.slice(lead)).join('\n');
+      const metres = v => +v.toFixed(4);
+      const rule =
+        `.ring .type.${shape} {\n` +
+        (shape === 'narrow' ? '  display: none;\n' : '') +
+        `  left: calc(var(--fx, 0px) + var(--m) * ${metres(0.95 + BOX.x0 + lead * COL_M)});\n` +
+        `  bottom: calc(var(--fy) + var(--m) * ${metres(raised * ROW_M)});\n` +
+        `  font-size: max(6px, calc(var(--m) * ${metres(ROW_M / 1.08)}));\n}`;
+      const pre =
+        `<pre class="type ${shape}" role="img" ` +
+        `aria-label="Hector at full extension in his jumping back kick, set in type">${text}</pre>`;
+      return { pre, rule };
+    }
+
+    const wide = still(60, 'wide');
+    const narrow = still(32, 'narrow');
+    const rules = [
+      wide.rule,
+      narrow.rule,
+      '@media (max-width: 720px) {\n  .ring .type.wide {\n    display: none;\n  }\n' +
+        '  .ring .type.narrow {\n    display: block;\n  }\n}',
+      ...colours,
+    ];
+    const markup = wide.pre + narrow.pre;
+    document.getElementById('markup').value = markup;
+    document.getElementById('rules').value = rules.join('\n');
+    document.getElementById('preview').innerHTML = markup.replace(/ class="type /g, ' class="t ');
+    document.body.dataset.done = '1';
+  </script>
+</body>
+</html>

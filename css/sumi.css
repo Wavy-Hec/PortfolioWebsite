@@ -9,10 +9,21 @@
   --paper-72: rgba(233, 231, 226, 0.72);
   --paper-55: rgba(233, 231, 226, 0.55);
   --grain: 0.1;
-  --serif: 'Shippori Mincho', 'Noto Serif JP', 'Yu Mincho', Georgia, serif;
+  --serif:
+    'Shippori Mincho', 'Shippori Mincho fallback', 'Noto Serif JP', 'Yu Mincho', Georgia, serif;
   --mono: 'Share Tech Mono', ui-monospace, Menlo, Consolas, monospace;
   --gutter: clamp(16px, 6.7vw, 96px);
   --nav: 60px;
+}
+/* Shippori Mincho's metrics on Times New Roman: lines keep their height when the web font arrives,
+   though a few words wrap differently */
+@font-face {
+  font-family: 'Shippori Mincho fallback';
+  src: local('Times New Roman'), local('Liberation Serif');
+  size-adjust: 117.6%;
+  ascent-override: 98.6%;
+  descent-override: 24.5%;
+  line-gap-override: 0%;
 }
 * {
   box-sizing: border-box;
@@ -125,7 +136,7 @@ body::after {
   background: var(--paper);
   color: var(--sumi);
   padding: 14px 22px;
-  font: 14px var(--mono);
+  font-size: 15px;
 }
 .skip:focus {
   top: 16px;
@@ -146,9 +157,7 @@ body::after {
   align-items: center;
   gap: 14px;
   padding: 4px 0;
-  font-size: 13px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 17px;
   white-space: nowrap;
 }
 .nav ul {
@@ -161,10 +170,7 @@ body::after {
   display: inline-block;
   padding: 13px 0;
   margin: -13px 0;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 15px;
   color: var(--dim);
   line-height: 1.4;
   white-space: nowrap;
@@ -181,13 +187,11 @@ body::after {
   bottom: 8px;
   height: 1px;
   background: var(--paper);
-  transform: scaleX(0);
-  transform-origin: 0 0;
-  transition: transform 0.25s ease;
+  opacity: 0;
 }
 .nav ul a:hover::after,
 .nav ul a:focus-visible::after {
-  transform: none;
+  opacity: 1;
 }
 .nav .cv {
   margin-left: 16px;
@@ -199,28 +203,22 @@ body::after {
 .nav .cv a:focus-visible {
   color: var(--paper);
 }
-/* the fold. --hr: where the headline's longer line ends. Raiden's plate is 640 x 1016, at most
-   1.7x: his hair starts 9 % across, his feet are 78.7 % down; tools/make-night.py knows the moon */
+/* the fold. The fighter's ring is laid out in metres (--m): a floor line 2.5 long, --fy above the
+   fold's foot, his mark 0.95 from its left end; the moon hangs above him and to the board's side,
+   where only the top of his jump crosses it. Under the floor, the kicks and the caption */
 .hero {
   --F: calc(100vh - var(--nav));
   --fs: clamp(44px, min(5.6vw, 13.5vh), 200px);
-  --hr: calc(var(--gutter) + 9.36 * var(--fs));
-  --gap: calc(2.4vw + 36px);
-  --fh: min(calc(var(--F) * 1.22), calc((100vw - var(--hr) - var(--gap)) * 1.9), 1727px);
-  --fw: calc(var(--fh) * 0.63);
-  --fl: calc(var(--hr) + var(--gap) - var(--fw) * 0.05);
-  --fb: calc(var(--F) * 0.015 - var(--fh) * 0.213);
-  --md: calc(var(--fh) * 0.315);
-  --mx: 0.345;
-  --my: 0.19;
-  --gh: 34%;
+  --fy: 132px;
+  --m: min(calc((var(--F) - var(--fy) - 40px) / 2.42), 21vw);
+  --rw: calc(var(--m) * 2.5);
+  --rx: calc(100% - var(--rw) - 2vw - var(--m) * 0.3);
+  --md: calc(var(--m) * 0.85);
   --sf: clamp(16px, calc(var(--fs) * 0.18), 28px);
-  --af: clamp(2.4rem, calc(var(--F) * 0.052), 6rem);
   position: relative;
   isolation: isolate;
   min-height: var(--F);
   padding: 0 var(--gutter);
-  /* clip: a hidden box still scrolls itself to show the focused figure */
   overflow: hidden;
   overflow: clip;
 }
@@ -229,33 +227,6 @@ body::after {
     --F: calc(100svh - var(--nav));
     --fs: clamp(44px, min(5.6vw, 13.5svh), 200px);
   }
-}
-/* without script the canvases stay empty: a still bank of fog */
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    transparent 52%,
-    rgba(233, 231, 226, 0.03) 70%,
-    rgba(233, 231, 226, 0.06) 86%,
-    rgba(233, 231, 226, 0.03) 96%,
-    transparent
-  );
-}
-/* the floor sinks into sumi before the first chapter's hairline */
-.hero::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 7%;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(transparent, var(--sumi));
 }
 .scene {
   position: absolute;
@@ -267,134 +238,243 @@ body::after {
   position: absolute;
   display: block;
 }
+/* never above the scene's top, where the stacked fold is short */
 .scene .moon {
-  left: calc(var(--fl) + var(--fw) * var(--mx) - var(--md) / 2);
-  bottom: calc(var(--fb) + var(--fh) * (1 - var(--my)) - var(--md) / 2);
+  left: calc(var(--rx) + var(--m) * 1.5 - var(--md) / 2);
+  bottom: min(calc(var(--fy) + var(--m) * 1.95 - var(--md) / 2), calc(100% - var(--md) - 8px));
   width: var(--md);
   height: var(--md);
 }
-.scene .fog {
-  left: 0;
-  width: 100%;
-  overflow: hidden;
-}
-/* two copies of the tile side by side: the script slides them and wraps */
-.scene .fog canvas {
-  display: block;
-  width: 200%;
+/* the ring: his canvas, the floor his feet stand on, and under it the kicks and the caption */
+.scene .ring {
+  left: var(--rx);
+  bottom: 0;
+  width: var(--rw);
   height: 100%;
-  will-change: transform;
-}
-.scene .f-back {
-  bottom: 0;
-  height: 52%;
-}
-.scene .f-mid {
-  bottom: 0;
-  height: calc(var(--gh) * 0.9);
-}
-.scene .f-low {
-  bottom: 0;
-  height: calc(var(--gh) * 0.42);
-}
-.scene .grass {
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: var(--gh);
-}
-/* the figure's box stops at the floor, so focusing it never scrolls the page */
-.hero .figure {
-  left: var(--fl);
-  bottom: max(0px, var(--fb));
-  width: var(--fw);
-  height: calc(var(--fh) + min(0px, var(--fb)));
-  margin: 0;
   pointer-events: auto;
-  outline-offset: -2px;
+  -webkit-tap-highlight-color: transparent;
 }
-.hero .figure img {
+/* the canvas reaches past the ring to the window's edge, so the board's halves are not cut */
+.ring canvas {
   position: absolute;
-  left: 0;
+  left: -8vw;
   top: 0;
-  width: 100%;
-  height: var(--fh);
-  max-width: none;
-}
-/* his paper dissolves into the grass in the plate itself; his shade runs on under it, then fades */
-.hero .figure img:first-child {
-  -webkit-mask-image: linear-gradient(#000 80%, transparent 90%);
-  mask-image: linear-gradient(#000 80%, transparent 90%);
-}
-.hero .figure:focus-visible {
-  outline: none;
-}
-/* the "!" over his crown, popped by js/sumi.js; never closer than 24 px to the nav's rule */
-.hero .alert {
-  position: absolute;
-  z-index: 3;
-  left: 52%;
-  top: max(calc(var(--fh) * 0.08 - 1.12em - 16px), calc(24px + var(--fh) + var(--fb) - var(--F)));
-  transform: translateX(-50%);
-  font: 700 var(--af)/1 var(--mono);
-  color: var(--paper);
-  background: var(--sumi);
-  border: 4px solid var(--paper);
-  padding: 0.06em 0.28em;
-  opacity: 0;
+  width: calc(100% + 10vw + var(--m) * 0.3);
+  height: 100%;
   pointer-events: none;
 }
-.hero .alert.on {
-  animation:
-    alertPop 0.15s ease-out both,
-    alertFade 0.3s ease-in 0.9s forwards;
+/* the glow is a small canvas stretched over the stage and added to it */
+.ring canvas.glow {
+  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
 }
-/* under keyboard focus the plate holds */
-.hero .figure:focus-visible .alert {
-  opacity: 1;
-  animation: alertPop 0.15s ease-out both;
+.ring .floor {
+  position: absolute;
+  left: var(--fx, 0px);
+  bottom: var(--fy);
+  width: var(--rw);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--rule-strong) 14%,
+    var(--rule-strong) 86%,
+    transparent
+  );
 }
-@keyframes alertPop {
-  from {
-    transform: translateX(-50%) scale(0.4);
-    opacity: 0;
+.ring .deck,
+.ring figcaption {
+  position: absolute;
+  left: calc(var(--fx, 0px) + var(--rw) * 0.06);
+  right: 0;
+}
+.ring .deck {
+  top: calc(100% - var(--fy) + 10px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+.ring .deck[hidden] {
+  display: none;
+}
+.ring .kicks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.ring .kick,
+.ring .pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: 15px/1.2 var(--serif);
+  white-space: nowrap;
+  color: var(--dim);
+  cursor: pointer;
+}
+.ring .kick::before,
+.ring .pause::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--paper-55);
+  transition: background 0.2s;
+}
+.ring .kick:focus-visible,
+.ring .pause:focus-visible,
+.ring .kick[aria-pressed='true'] {
+  color: var(--paper);
+}
+.ring .kick:focus-visible::before,
+.ring .pause:focus-visible::before {
+  background: var(--paper);
+}
+@media (hover: hover) {
+  .ring .kick:hover,
+  .ring .pause:hover {
+    color: var(--paper);
   }
-  to {
-    transform: translateX(-50%) scale(1);
-    opacity: 1;
+  .ring .kick:hover::before,
+  .ring .pause:hover::before {
+    background: var(--paper);
   }
 }
-@keyframes alertFade {
-  from {
-    transform: translateX(-50%);
-    opacity: 1;
+/* the chosen kick's marker is the belt's red, the one colour off the figure */
+.ring .kick[aria-pressed='true']::before {
+  background: #e5484d;
+}
+@media (forced-colors: active) {
+  .ring .kick::before,
+  .ring .pause::before,
+  .ring .kick:hover::before,
+  .ring .pause:hover::before,
+  .ring .kick:focus-visible::before,
+  .ring .pause:focus-visible::before {
+    forced-color-adjust: none;
+    background: GrayText;
   }
-  to {
-    transform: translateX(-50%) translateY(-10px);
-    opacity: 0;
+  .ring .kick[aria-pressed='true']::before {
+    background: CanvasText;
   }
 }
-/* Shippori Mincho's metrics on Times New Roman, so nothing moves when the web font arrives */
-@font-face {
-  font-family: 'Shippori Mincho fallback';
-  src: local('Times New Roman'), local('Liberation Serif');
-  size-adjust: 117.6%;
-  ascent-override: 98.6%;
-  descent-override: 24.5%;
-  line-gap-override: 0%;
+/* the scripts add .still under reduced motion: a media query would hide a pause that still works if
+   the setting changes mid-visit */
+.ring.still .pause {
+  display: none;
+}
+/* once he has bowed nothing moves by itself: the pause keeps its place in the row, unseen */
+.ring.bowed .pause {
+  visibility: hidden;
+}
+.ring figcaption {
+  top: calc(100% - var(--fy) + 60px);
+  max-width: 36em;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--dim);
+  text-wrap: pretty;
+}
+/* the narrowest side-by-side fold: the kicks and pause still fit one row */
+@media (min-width: 961px) and (max-width: 1100px) {
+  .ring .kick,
+  .ring .pause {
+    font-size: 14px;
+  }
+}
+/* the still without script: Hector in type, 60 rows for his 1.75 m on wide screens and 32 on
+   phones. tools/make-type-still.html sets it and the rules that follow this one */
+.ring .type {
+  position: absolute;
+  margin: 0;
+  /* a system mono, not the web font: the still's grid never changes width when a font arrives */
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  line-height: 1.08;
+  white-space: pre;
+}
+.ring .type.wide {
+  left: calc(var(--fx, 0px) + var(--m) * 0.8199);
+  bottom: calc(var(--fy) + var(--m) * 0.2333);
+  font-size: max(6px, calc(var(--m) * 0.027));
+}
+.ring .type.narrow {
+  display: none;
+  left: calc(var(--fx, 0px) + var(--m) * 0.8057);
+  bottom: calc(var(--fy) + var(--m) * 0.2188);
+  font-size: max(6px, calc(var(--m) * 0.0506));
+}
+@media (max-width: 720px) {
+  .ring .type.wide {
+    display: none;
+  }
+  .ring .type.narrow {
+    display: block;
+  }
+}
+.ring .type .c1 {
+  color: #5f5e5b;
+}
+.ring .type .c2 {
+  color: #aba9a4;
+}
+.ring .type .c3 {
+  color: #e9e7e2;
+}
+.ring .type .s1 {
+  color: #6e4a33;
+}
+.ring .type .s2 {
+  color: #b9815a;
+}
+.ring .type .s3 {
+  color: #e8b48a;
+}
+.ring .type .h1 {
+  color: #5a3a28;
+}
+.ring .type .h2 {
+  color: #8a5a3c;
+}
+.ring .type .h3 {
+  color: #c28e62;
+}
+.ring .type .b1 {
+  color: #8a2a2e;
+}
+.ring .type .b2 {
+  color: #e5484d;
+}
+.ring .type .b3 {
+  color: #ff6166;
+}
+.ring .type .i1 {
+  color: #2a2a2e;
+}
+.ring .type .w1 {
+  color: #5f5b55;
+}
+.ring .type .w2 {
+  color: #aaa49a;
+}
+.ring .type .w3 {
+  color: #e9e5dc;
 }
 /* the words sit top left, over the scene; the headline is always two lines */
 .hero .copy {
   position: relative;
   z-index: 2;
   padding: 10vh 0 48px;
-  font-family: 'Shippori Mincho', 'Shippori Mincho fallback', var(--serif);
   pointer-events: none;
 }
 .hero .copy > :not(h1) {
   pointer-events: auto;
 }
-/* only the headline's words take the pointer, so the figure under its box can be hovered */
+/* only the headline's words take the pointer, so the ring under its box can be used */
 .hero h1 {
   font-weight: 400;
   font-size: var(--fs);
@@ -430,48 +510,28 @@ body::after {
   color: var(--paper);
 }
 .hero .status {
-  width: fit-content;
-  margin-top: 22px;
-  line-height: 1.8;
+  max-width: 28em;
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--dim);
   text-shadow:
     0 0 2px var(--sumi),
     0 0 12px var(--sumi);
 }
-.hero .status .cl {
-  white-space: nowrap;
-}
 .hero .ctas {
   display: flex;
   width: fit-content;
   flex-wrap: wrap;
-  gap: 0 36px;
-  margin-top: 6px;
+  gap: 0 32px;
+  margin-top: 8px;
 }
 .hero .cta {
   margin: 0;
-  padding: 14px 0;
-  font-size: clamp(11px, calc(var(--fs) * 0.1), 14px);
-  letter-spacing: 0.24em;
+  font-size: 17px;
   text-shadow:
     0 0 2px var(--sumi),
     0 0 12px var(--sumi);
-}
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .scene {
-    animation: fadeUp 1s ease both;
-  }
-  .hero .copy {
-    animation: fadeUp 0.8s ease 0.3s both;
-  }
 }
 /* chapters */
 .chapter {
@@ -515,20 +575,13 @@ body::after {
   background: var(--rule);
 }
 @media (min-width: 961px) {
+  /* the number upright in the vertical rail */
   .mark .num {
     writing-mode: vertical-rl;
+    text-combine-upright: all;
     font-size: 30px;
     letter-spacing: 0.08em;
   }
-}
-.mark .word {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font: 11px var(--mono);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--dim);
-  padding: 8px 0;
 }
 .chapter h2 {
   font-weight: 400;
@@ -546,21 +599,21 @@ body::after {
   margin-top: 24px;
   text-wrap: pretty;
 }
+/* a link is underlined text; hover and focus change only the line's tone, so it never moves */
 .link {
   display: inline-block;
   padding: 12px 0;
   margin: -12px 0;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-size: 15px;
   color: var(--paper);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--rule-strong);
 }
 .link:hover,
 .link:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 1px;
+  text-decoration-color: var(--paper);
 }
 .links {
   display: flex;
@@ -609,34 +662,48 @@ body::after {
 .reel:not(.live) video {
   display: none;
 }
+/* the reel's pause, under the frame: on it, the footage can be as bright as the label */
 .hold {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: none;
+  display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 16px;
+  width: fit-content;
+  margin: 6px 0 -12px auto;
+  padding: 4px 0;
   background: none;
   border: 0;
-  color: var(--paper);
-  letter-spacing: 0.14em;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.5;
   cursor: pointer;
-  text-shadow:
-    0 0 2px var(--deep),
-    0 0 10px var(--deep);
+  transition: color 0.25s;
 }
-.reel.live .hold {
-  display: inline-flex;
+.reel:not(.live) .hold {
+  visibility: hidden;
 }
 .hold::before {
   content: '';
   width: 6px;
   height: 6px;
   background: var(--paper-55);
+  transition: background 0.25s;
+}
+.hold:focus-visible {
+  color: var(--paper);
 }
 .hold:focus-visible::before {
   background: var(--paper);
+}
+@media (pointer: coarse) {
+  .hold {
+    padding: 12px 0;
+  }
+}
+@media (forced-colors: active) {
+  .hold::before {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
 }
 .steps {
   display: grid;
@@ -655,10 +722,6 @@ body::after {
   border: 0;
   border-top: 1px solid var(--rule);
   color: var(--dim);
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   text-align: left;
   cursor: pointer;
 }
@@ -698,6 +761,7 @@ body::after {
   --played: 1;
 }
 @media (hover: hover) {
+  .hold:hover,
   .step:enabled:hover {
     color: var(--paper);
   }
@@ -714,13 +778,14 @@ body::after {
   text-wrap: pretty;
 }
 .reel figcaption {
-  margin-top: 24px;
+  margin-top: 40px;
   color: var(--dim);
-  letter-spacing: 0.14em;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.55;
 }
 /* without scripting the steps cannot play anything: they read as labels */
 @media (scripting: none) {
+  .hold,
   .step .name::before,
   .step::after {
     display: none;
@@ -730,10 +795,6 @@ body::after {
   margin-top: 96px;
 }
 .grp-h {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 22px;
   padding-top: 28px;
   margin-bottom: 48px;
   border-top: 1px solid var(--rule-strong);
@@ -742,10 +803,6 @@ body::after {
   font-weight: 400;
   font-size: 34px;
   line-height: 1.1;
-}
-.grp-h .mono {
-  color: var(--dim);
-  letter-spacing: 0.14em;
 }
 .feat + .rows,
 .band + .rows {
@@ -771,10 +828,41 @@ body::after {
   width: 100%;
   height: auto;
 }
-button.link {
+.watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  margin: -12px 0;
   background: none;
   border: 0;
+  font-size: 15px;
+  color: var(--paper);
   cursor: pointer;
+}
+.watch::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--paper-55);
+}
+.watch:focus-visible::before,
+.watch[aria-expanded='true']::before {
+  background: var(--paper);
+}
+@media (hover: hover) {
+  .watch:hover::before {
+    background: var(--paper);
+  }
+}
+@media (forced-colors: active) {
+  .watch::before {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+  .watch[aria-expanded='true']::before {
+    background: CanvasText;
+  }
 }
 /* the button waits in its place for the script that answers it */
 .watch[hidden] {
@@ -784,14 +872,6 @@ button.link {
   .watch {
     display: none;
   }
-}
-.watch span {
-  display: inline-block;
-  margin-left: 0.6em;
-  transition: transform 0.2s ease;
-}
-.watch[aria-expanded='true'] span {
-  transform: rotate(90deg);
 }
 .feat img {
   width: 100%;
@@ -806,18 +886,6 @@ button.link {
   margin-top: 36px;
   max-width: 64ch;
 }
-.kicker {
-  color: var(--dim);
-  margin-bottom: 14px;
-}
-.kicker .tg {
-  white-space: nowrap;
-}
-.kicker .n {
-  color: var(--paper);
-  letter-spacing: 0.22em;
-  margin-right: 14px;
-}
 .feat h4,
 .feat-text h4 {
   font-weight: 400;
@@ -829,10 +897,6 @@ button.link {
 .feat-text p {
   margin-top: 14px;
   text-wrap: pretty;
-}
-.feat .kicker,
-.feat-text .kicker {
-  margin-top: 0;
 }
 .feat .links,
 .feat-text .links {
@@ -1007,6 +1071,49 @@ button.link {
     inset: -10px -4px;
   }
 }
+/* the sketch's pause, in the serif: it sets no machine value */
+.band .pause {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--dim);
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.band .pause::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--paper-55);
+  transition: background 0.25s;
+}
+.band .pause:focus-visible {
+  color: var(--paper);
+}
+.band .pause:focus-visible::before {
+  background: var(--paper);
+}
+@media (hover: hover) {
+  .band .pause:hover {
+    color: var(--paper);
+  }
+  .band .pause:hover::before {
+    background: var(--paper);
+  }
+}
+.band:not(.live) .pause {
+  visibility: hidden;
+}
+.band.still .pause {
+  display: none;
+}
 .band-side {
   display: grid;
   align-items: start;
@@ -1150,8 +1257,8 @@ button.link {
   grid-column: 1 / -1;
   margin-top: 28px;
   text-wrap: balance;
-  letter-spacing: 0.14em;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--dim);
 }
 @media (min-width: 1600px) {
@@ -1177,12 +1284,6 @@ button.link {
     border-left: 0;
     border-top: 1px solid var(--rule-strong);
   }
-  .band-cap .sep {
-    display: none;
-  }
-  .band-cap .cl {
-    display: block;
-  }
 }
 @media (max-width: 960px) {
   .band::before {
@@ -1200,6 +1301,9 @@ button.link {
     max-height: none;
     -webkit-mask-image: linear-gradient(#000 95%, rgba(0, 0, 0, 0.5) 100%);
     mask-image: linear-gradient(#000 95%, rgba(0, 0, 0, 0.5) 100%);
+  }
+  .band .pause {
+    margin-bottom: 10px;
   }
   .tags {
     position: static;
@@ -1240,13 +1344,17 @@ button.link {
   }
 }
 @media (pointer: coarse) {
-  .band .interval button {
+  .band .interval button,
+  .band .pause {
     padding: 12px 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .tag {
     opacity: 1;
+  }
+  .band:not(.live) .pause {
+    display: none;
   }
 }
 @media (scripting: none) {
@@ -1263,7 +1371,10 @@ button.link {
   .tag:focus-visible::before,
   .band .interval button::before,
   .band .interval button:hover::before,
-  .band .interval button:focus-visible::before {
+  .band .interval button:focus-visible::before,
+  .band .pause::before,
+  .band .pause:hover::before,
+  .band .pause:focus-visible::before {
     forced-color-adjust: none;
     background: GrayText;
   }
@@ -1316,7 +1427,7 @@ button.link {
 .track button,
 .track figcaption {
   color: var(--dim);
-  letter-spacing: 0.14em;
+  font-size: 15px;
   line-height: 20px;
 }
 .track button {
@@ -1324,23 +1435,21 @@ button.link {
   margin: -14px 0;
   background: none;
   border: 0;
-  font-family: var(--mono);
-  font-size: 11px;
-  text-transform: uppercase;
   cursor: pointer;
   transition: color 0.25s;
 }
 .track .raw {
   margin-right: auto;
 }
-/* the label's baseline comes from its text, not the square, so it sits on the caption's line */
-.track button span {
+/* the label's baseline comes from its text, not the square, so it sits on the caption's line;
+   the words after the label are only read out */
+.track button span:first-child {
   display: inline-flex;
   align-items: baseline;
   gap: 10px;
   line-height: normal;
 }
-.track button span::before {
+.track button span:first-child::before {
   content: '';
   align-self: center;
   width: 6px;
@@ -1352,7 +1461,7 @@ button.link {
 .track .raw[aria-pressed='true'] {
   color: var(--paper);
 }
-.track button:focus-visible span::before,
+.track button:focus-visible span:first-child::before,
 .track .raw[aria-pressed='true'] span::before {
   background: var(--paper);
 }
@@ -1360,19 +1469,16 @@ button.link {
   .track button:hover {
     color: var(--paper);
   }
-  .track button:hover span::before {
+  .track button:hover span:first-child::before {
     background: var(--paper);
   }
 }
 .track button:focus-visible {
   outline: none;
 }
-.track button:focus-visible span {
+.track button:focus-visible span:first-child {
   outline: 2px solid var(--paper);
   outline-offset: 5px;
-}
-.track figcaption .cl {
-  white-space: nowrap;
 }
 /* the text centres on the plate alone: the plate's 28 px margin and its 20 px control row */
 @media (min-width: 1100px) {
@@ -1401,13 +1507,8 @@ button.link {
     margin-top: 8px;
   }
 }
-@media (min-width: 1920px) {
-  .track button {
-    font-size: 12.5px;
-  }
-}
 @media (forced-colors: active) {
-  .track button span::before {
+  .track button span:first-child::before {
     forced-color-adjust: none;
     background: GrayText;
   }
@@ -1415,9 +1516,11 @@ button.link {
     background: CanvasText;
   }
 }
-/* under reduced motion the plate holds its first frame */
+.track.still .pause {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
-  .track .pause {
+  .track:not(.live) .pause {
     display: none;
   }
 }
@@ -1443,7 +1546,7 @@ button.link {
 }
 .rows li {
   display: grid;
-  grid-template-columns: 48px 240px 1fr;
+  grid-template-columns: 240px 1fr;
   gap: 0 28px;
   align-items: start;
   padding: 28px 0;
@@ -1458,13 +1561,6 @@ button.link {
   box-shadow:
     6px 6px 0 var(--deep),
     7px 7px 0 var(--rule);
-}
-.rows .idx {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  color: var(--dim);
-  padding-top: 6px;
 }
 .rows .t {
   font-weight: 400;
@@ -1491,10 +1587,7 @@ button.link {
   padding: 22px 0;
 }
 .pubs .venue {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-size: 15px;
   color: var(--dim);
 }
 .pubs .t {
@@ -1502,6 +1595,7 @@ button.link {
   line-height: 1.5;
 }
 .pubs .t > a {
+  display: inline-block;
   padding: 8px;
   margin: -8px;
   text-decoration: underline;
@@ -1518,43 +1612,11 @@ button.link {
   text-underline-offset: 5px;
   text-decoration-thickness: 1px;
 }
-.pubs .idx {
-  display: block;
-  margin-top: 6px;
-  padding: 0;
-  font-size: 11px;
-  text-transform: uppercase;
-}
-.pubs .idx a {
-  position: relative;
-  display: inline-block;
-  padding: 4px 6px;
-  margin: -4px -6px;
-  text-decoration: none;
-  text-underline-offset: 3px;
-}
-.pubs .idx a:hover,
-.pubs .idx a:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-}
-.pubs .idx a::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: -14px;
-}
-.pubs .idx a:focus-visible {
-  outline-offset: 1px;
-}
+.pubs .note,
 .pubs .doi {
   display: block;
   margin-top: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  font-size: 15px;
   color: var(--dim);
 }
 .after {
@@ -1579,13 +1641,13 @@ button.link {
   display: grid;
   grid-template-columns: 180px 1fr;
   gap: 0 32px;
+  align-items: baseline;
   padding: 40px 0;
   border-bottom: 1px solid var(--rule);
 }
 .jobs .when {
   color: var(--dim);
-  padding-top: 7px;
-  letter-spacing: 0.14em;
+  font-size: 15px;
 }
 .jobs h3 {
   font-weight: 400;
@@ -1596,6 +1658,7 @@ button.link {
 .jobs .org {
   color: var(--dim);
   margin-top: 8px;
+  font-size: 15px;
   text-wrap: balance;
 }
 .jobs p:not(.org):not(.links) {
@@ -1630,10 +1693,7 @@ button.link {
   padding: 0;
   background: none;
   border: 0;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 15px;
   color: var(--dim);
   cursor: pointer;
   transition: color 0.25s;
@@ -1817,8 +1877,8 @@ button.link {
 }
 .res-note {
   color: var(--dim);
-  letter-spacing: 0.14em;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.55;
   text-wrap: balance;
 }
 .results figcaption {
@@ -1826,8 +1886,8 @@ button.link {
   padding-top: 14px;
   border-top: 1px solid var(--rule);
   color: var(--dim);
-  letter-spacing: 0.14em;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.55;
   text-wrap: balance;
 }
 .results figcaption .cl {
@@ -1849,7 +1909,6 @@ button.link {
   }
 }
 @media (min-width: 1920px) {
-  .res-tabs button,
   .res-table table {
     font-size: 12.5px;
   }
@@ -1960,7 +2019,7 @@ button.link {
 }
 .search-name {
   margin-top: 14px;
-  letter-spacing: 0.14em;
+  font-size: 15px;
 }
 .search-count {
   display: grid;
@@ -1984,7 +2043,7 @@ button.link {
   top: 0;
   left: 0;
   color: var(--paper-55);
-  letter-spacing: 0.14em;
+  font-size: 15px;
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
@@ -2011,38 +2070,44 @@ button.link {
   padding: 0;
   background: none;
   border: 0;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 15px;
   color: var(--paper);
   cursor: pointer;
 }
-.search-act span {
+/* the words after a label are only read out */
+.search-act span:first-child {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
-.search-act span::before {
+.search-act span:first-child::before {
   content: '';
   width: 6px;
   height: 6px;
   background: var(--paper-55);
   transition: background 0.25s;
 }
-.search-act button:focus-visible span::before,
-.search-act button:active span::before {
+.search-act button:focus-visible span:first-child::before,
+.search-act button:active span:first-child::before {
   background: var(--paper);
 }
+.search.still .search-pause {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search:not(.ready) .search-pause {
+    display: none;
+  }
+}
 @media (hover: hover) {
-  .search-act button:hover span::before {
+  .search-act button:hover span:first-child::before {
     background: var(--paper);
   }
 }
 .search-act button:focus-visible {
   outline: none;
 }
-.search-act button:focus-visible span {
+.search-act button:focus-visible span:first-child {
   outline: 2px solid var(--paper);
   outline-offset: 5px;
 }
@@ -2060,12 +2125,9 @@ button.link {
   padding-top: 14px;
   border-top: 1px solid var(--rule);
   color: var(--dim);
-  letter-spacing: 0.14em;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.55;
   text-wrap: balance;
-}
-.search figcaption .sep {
-  display: none;
 }
 .search figcaption .cl {
   display: block;
@@ -2094,14 +2156,8 @@ button.link {
   }
 }
 @container (max-width: 379px) {
-  .search-result,
-  .search figcaption {
+  .search-result {
     letter-spacing: 0.1em;
-  }
-}
-@media (min-width: 1920px) {
-  .search-act button {
-    font-size: 12.5px;
   }
 }
 @media (max-width: 720px) {
@@ -2115,13 +2171,13 @@ button.link {
   }
 }
 @media (forced-colors: active) {
-  .search-act span::before {
+  .search-act span:first-child::before {
     forced-color-adjust: none;
     background: GrayText;
   }
-  .search-act button:hover span::before,
-  .search-act button:focus-visible span::before,
-  .search-act button:active span::before {
+  .search-act button:hover span:first-child::before,
+  .search-act button:focus-visible span:first-child::before,
+  .search-act button:active span:first-child::before {
     forced-color-adjust: none;
     background: CanvasText;
   }
@@ -2152,7 +2208,7 @@ button.link {
 .print figcaption {
   margin-top: 18px;
   color: var(--dim);
-  letter-spacing: 0.14em;
+  font-size: 15px;
 }
 .about-text {
   padding-top: 64px;
@@ -2247,13 +2303,13 @@ main:has(> .ridge:last-child) + .foot .sign {
 }
 .sign small {
   display: block;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font-size: 15px;
   color: var(--dim);
   margin-top: 12px;
   text-wrap: balance;
+}
+.sign small .cl {
+  display: block;
 }
 .cols {
   display: grid;
@@ -2268,11 +2324,10 @@ main:has(> .ridge:last-child) + .foot .sign {
   color: var(--paper-72);
 }
 .cols h3 {
-  margin: 0 0 12px;
-  font: 400 11px var(--mono);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--dim);
+  margin: 0 0 22px;
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--paper-55);
 }
 .cols li {
   line-height: 1.4;
@@ -2314,10 +2369,7 @@ main:has(> .ridge:last-child) + .foot .sign {
   margin-top: 64px;
   padding-top: 28px;
   border-top: 1px solid var(--rule-strong);
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 15px;
   color: var(--paper-72);
 }
 .legal .seal {
@@ -2326,8 +2378,9 @@ main:has(> .ridge:last-child) + .foot .sign {
 }
 .freq {
   margin: -12px -6px -12px auto;
-  font: inherit;
-  letter-spacing: inherit;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
   color: var(--paper-72);
   background: none;
   border: 0;
@@ -2359,6 +2412,26 @@ main:has(> .ridge:last-child) + .foot .sign {
   animation:
     alertPop 0.15s ease-out,
     alertFade 0.4s ease-in 1.1s forwards;
+}
+@keyframes alertPop {
+  from {
+    transform: translateX(-50%) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes alertFade {
+  from {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-50%) translateY(-10px);
+    opacity: 0;
+  }
 }
 /* responsive */
 @media (min-width: 721px) {
@@ -2407,8 +2480,41 @@ main:has(> .ridge:last-child) + .foot .sign {
   .fig-h {
     font-size: 30px;
   }
-  .steps .cap {
+  .skip,
+  .nav ul a,
+  .link,
+  .hold,
+  .steps .cap,
+  .reel figcaption,
+  .track button,
+  .track figcaption,
+  .band .pause,
+  .band-cap,
+  .watch,
+  .jobs .when,
+  .jobs .org,
+  .res-tabs button,
+  .res-note,
+  .results figcaption,
+  .search-name,
+  .search-hint,
+  .search-act button,
+  .search figcaption,
+  .pubs .venue,
+  .pubs .note,
+  .pubs .doi,
+  .print figcaption,
+  .sign small,
+  .cols h3,
+  .legal,
+  .hero .status,
+  .ring .kick,
+  .ring .pause,
+  .ring figcaption {
     font-size: 16px;
+  }
+  .hero .cta {
+    font-size: 19px;
   }
   .rows .t {
     font-size: 21px;
@@ -2441,53 +2547,47 @@ main:has(> .ridge:last-child) + .foot .sign {
     font-size: 17px;
   }
   .mono,
-  .link,
-  .rows .idx,
-  .pubs .venue,
-  .pubs .idx,
-  .pubs .doi,
-  .cols h3,
-  .sign small,
-  .nav ul a,
-  .mark .word,
-  .legal {
+  .freq {
     font-size: 12.5px;
   }
 }
 @media (max-width: 1279px) {
   .hero {
     --fs: clamp(44px, 5.2vw, 84px);
-    --fh: min(calc(var(--F) * 1.1), calc((100vw - var(--hr) - var(--gap)) * 1.9));
-  }
-  .hero .status .sep {
-    display: none;
-  }
-  .hero .status .cl {
-    display: block;
   }
 }
-@media (min-aspect-ratio: 11/5) {
-  .hero {
-    --gap: calc(6.4vw + 36px);
-  }
-}
-@media (min-width: 1920px) {
-  .hero .cta {
-    font-size: clamp(12.5px, calc(var(--fs) * 0.1), 14px);
-  }
-}
-/* stacked: the words, then the scene in flow under them. Raiden is sized to the scene (--sh, from
-   js/sumi-fold.js), so the moon's top sits 24 px or more under the links */
+/* stacked: the words, then the scene in flow under them. The ring spans the scene and is sized
+   to its height (--sh, from js/sumi-fold.js), with the floor line centred in it. Under the floor,
+   on the text's left edge, the kicks in a row and the caption */
 @media (max-width: 960px) {
   .hero {
     display: flex;
     flex-direction: column;
     --fs: clamp(40px, 6.4vw, 60px);
     --sh0: max(420px, calc(var(--F) - 336px - 2.08 * var(--fs)));
-    --fh: min(calc((var(--sh, var(--sh0)) - 24px) * 1.25), calc(100vw * 1.55), 820px);
-    --fl: calc(100% - var(--fw) * 0.92);
-    --fb: calc(var(--fh) * -0.17);
-    --gh: 36%;
+    --fy: 132px;
+    --m: min(calc((var(--sh, var(--sh0)) - var(--fy) - 8px) / 2.12), 38vw);
+    --rx: calc(50% - var(--rw) / 2);
+    --fx: calc(50% - var(--rw) / 2);
+  }
+  .scene .ring {
+    left: 0;
+    width: 100%;
+  }
+  .ring canvas {
+    left: 0;
+    top: -72px;
+    width: 100%;
+    height: calc(100% + 72px);
+  }
+  .ring .deck,
+  .ring figcaption {
+    left: var(--gutter);
+    right: var(--gutter);
+  }
+  /* the stacked scene can be short: the moon sits further toward the board, clear of his head */
+  .scene .moon {
+    left: calc(var(--rx) + var(--m) * 1.72 - var(--md) / 2);
   }
   .hero .copy {
     padding: 56px 0 0;
@@ -2503,24 +2603,14 @@ main:has(> .ridge:last-child) + .foot .sign {
     min-height: 420px;
     margin: 8px calc(-1 * var(--gutter)) 0;
   }
-  .hero .alert {
-    top: calc(var(--fh) * 0.08 - 1.12em - 14px);
-    font-size: 3rem;
-    border-width: 3px;
-  }
 }
 @media (min-width: 721px) and (max-width: 960px) {
-  .hero {
-    --fh: min(calc((var(--sh, var(--sh0)) - 24px) * 1.25), calc(100vw * 1.55), 900px);
-    --fl: calc(100% - var(--fw) * 1.08);
-    --gh: 42%;
-  }
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 18px;
   }
   .rows li {
-    grid-template-columns: 40px 160px minmax(0, 1fr);
+    grid-template-columns: 160px minmax(0, 1fr);
     gap: 0 22px;
   }
   .rows .thumb {
@@ -2575,13 +2665,7 @@ main:has(> .ridge:last-child) + .foot .sign {
     padding: 0;
     letter-spacing: 0.04em;
   }
-  .mark .num .ch {
-    display: inline;
-  }
   .mark .line {
-    display: none;
-  }
-  .mark .word {
     display: none;
   }
   .cols {
@@ -2604,13 +2688,12 @@ main:has(> .ridge:last-child) + .foot .sign {
   .nav ul a {
     min-width: 40px;
     text-align: center;
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    padding: 13px 7px;
+    font-size: 13px;
+    padding: 13px 5px;
   }
   .nav ul a::after {
-    left: 7px;
-    right: 7px;
+    left: 5px;
+    right: 5px;
   }
   .nav .cv {
     margin-left: 2px;
@@ -2619,8 +2702,7 @@ main:has(> .ridge:last-child) + .foot .sign {
     gap: 10px;
     padding: 7px;
     margin-left: -7px;
-    font-size: 11px;
-    letter-spacing: 0.14em;
+    font-size: 15px;
   }
   .wordmark .seal {
     width: 26px;
@@ -2636,25 +2718,55 @@ main:has(> .ridge:last-child) + .foot .sign {
       white-space: nowrap;
     }
   }
-  @media (max-width: 359px) {
+  @media (max-width: 414px) {
     .nav ul a {
+      font-size: 12px;
       padding-left: 4px;
       padding-right: 4px;
-      letter-spacing: 0;
     }
     .nav ul a::after {
       left: 4px;
       right: 4px;
     }
+  }
+  @media (max-width: 359px) {
+    .nav ul a {
+      font-size: 11px;
+      padding-left: 3px;
+      padding-right: 3px;
+    }
+    .nav ul a::after {
+      left: 3px;
+      right: 3px;
+    }
     .nav .cv {
       margin-left: 0;
     }
   }
-  /* phones: Raiden stands 24 px lower, so the "!" over his head clears the links above it */
+  /* phones: the kicks wrap under the floor, the caption under them; the fold grows by the
+     caption, so the first screen ends on the kicks. He is a little smaller and left of centre, so
+     each kick and its board keep a sixth of the stage free on both sides */
   .hero {
     --fs: clamp(28px, 8.8vw, 40px);
     --sh0: max(340px, calc(var(--F) - 282.5px - 2.2 * var(--fs)));
-    --fb: calc(var(--fh) * -0.17 - 24px);
+    --fy: 180px;
+    --m: min(calc((var(--sh, var(--sh0)) - var(--fy) - 8px) / 2.12), 33vw);
+    --fx: calc(50% - var(--rw) / 2 - var(--m) * 0.06);
+    --rx: var(--fx);
+    min-height: calc(var(--F) + 88px);
+  }
+  .ring .deck {
+    top: calc(100% - var(--fy) + 6px);
+  }
+  /* the kicks take two rows; pause ends the second */
+  .ring .pause {
+    position: absolute;
+    right: 0;
+    top: 40px;
+  }
+  .ring figcaption {
+    top: calc(100% - var(--fy) + 98px);
+    font-size: 13px;
   }
   /* under the larger screens' 420 px, so on a 740 px phone the scene ends near the screen's foot */
   .scene {
@@ -2679,20 +2791,11 @@ main:has(> .ridge:last-child) + .foot .sign {
     display: none;
   }
   .hero .status {
-    margin-top: 18px;
-    letter-spacing: 0.14em;
-  }
-  .hero .status .cl {
-    white-space: normal;
-  }
-  .hero .status .nw {
-    display: block;
+    margin-top: 14px;
+    max-width: 21em;
   }
   .hero .ctas {
     margin-top: 4px;
-  }
-  .hero .alert {
-    font-size: 2.6rem;
   }
   .chapter {
     padding: 64px var(--gutter) 56px;
@@ -2713,24 +2816,6 @@ main:has(> .ridge:last-child) + .foot .sign {
   .feat > div {
     margin-top: 26px;
   }
-  .kicker {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 1.7em;
-    row-gap: 4px;
-    line-height: 1.6;
-  }
-  .kicker .n {
-    margin-right: 0;
-  }
-  .kicker .sep {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .lead {
     margin-top: 40px;
   }
@@ -2740,6 +2825,9 @@ main:has(> .ridge:last-child) + .foot .sign {
   }
   .reel {
     margin-top: 28px;
+  }
+  .hold {
+    margin-bottom: -4px;
   }
   .steps {
     grid-template-columns: 1fr;
@@ -2779,8 +2867,17 @@ main:has(> .ridge:last-child) + .foot .sign {
       transition: opacity 0.3s ease;
     }
   }
-  .reel figcaption {
-    margin-top: 14px;
+  /* the narrowest phones: the four names keep one row, each square beside its word */
+  @media (scripting: enabled) and (max-width: 359px) {
+    .steps {
+      column-gap: 8px;
+    }
+    .step {
+      font-size: 15px;
+    }
+    .step .name {
+      white-space: nowrap;
+    }
   }
   .grp {
     margin-top: 64px;
@@ -2808,12 +2905,25 @@ main:has(> .ridge:last-child) + .foot .sign {
     margin-right: 8px;
     padding: 14px;
   }
-  .mono,
-  .link,
-  .rows .idx,
-  .pubs .venue,
-  .cols h3 {
+  .mono {
     font-size: 11px;
+  }
+  /* dates, places and captions a step under the 16 px text */
+  .jobs .when,
+  .jobs .org,
+  .pubs .venue,
+  .pubs .note,
+  .pubs .doi,
+  .reel figcaption,
+  .track figcaption,
+  .band-cap,
+  .res-note,
+  .results figcaption,
+  .search figcaption,
+  .print figcaption,
+  .sign small,
+  .legal {
+    font-size: 13px;
   }
   .rows {
     margin-top: 48px;
@@ -2823,30 +2933,17 @@ main:has(> .ridge:last-child) + .foot .sign {
     gap: 10px 0;
     padding: 24px 0;
   }
-  .rows .idx {
-    padding: 0;
-  }
   .rows:not(.pubs) li {
     grid-template-columns: 104px minmax(0, 1fr);
     gap: 6px 16px;
     align-items: start;
   }
-  .rows:not(.pubs) .idx {
-    grid-column: 2;
-    grid-row: 1;
-  }
   .rows:not(.pubs) .thumb {
-    grid-column: 1;
-    grid-row: 1 / span 2;
     width: 104px;
     margin: 2px 0 0;
     box-shadow:
       4px 4px 0 var(--deep),
       5px 5px 0 var(--rule);
-  }
-  .rows:not(.pubs) li > div {
-    grid-column: 2;
-    grid-row: 2;
   }
   .rows .t {
     font-size: 17px;
@@ -2858,11 +2955,6 @@ main:has(> .ridge:last-child) + .foot .sign {
     }
     .rows:not(.pubs) li > div {
       display: contents;
-    }
-    .rows:not(.pubs) .t {
-      grid-column: 2;
-      grid-row: 2;
-      margin-top: 6px;
     }
     .rows:not(.pubs) :is(.d, .links, .clip) {
       grid-column: 1 / -1;
@@ -2885,9 +2977,6 @@ main:has(> .ridge:last-child) + .foot .sign {
     gap: 8px 0;
     padding: 32px 0;
   }
-  .jobs .when {
-    padding: 0;
-  }
   .jobs h3 {
     font-size: 21px;
   }
@@ -2908,16 +2997,6 @@ main:has(> .ridge:last-child) + .foot .sign {
   .sign {
     padding-top: 64px;
   }
-  .sign small {
-    font-size: 11px;
-    letter-spacing: 0.14em;
-  }
-  .sign small .sep {
-    display: none;
-  }
-  .sign small .cl {
-    display: block;
-  }
   .cols {
     margin-top: 48px;
     grid-template-columns: 1fr 1fr;
@@ -2933,6 +3012,8 @@ main:has(> .ridge:last-child) + .foot .sign {
     gap: 14px;
     margin-top: 48px;
     padding-top: 22px;
+  }
+  .freq {
     font-size: 11px;
     letter-spacing: 0.08em;
   }
@@ -2944,7 +3025,7 @@ main:has(> .ridge:last-child) + .foot .sign {
     font-size: 5rem;
   }
 }
-/* short phones: the status line gives way to Raiden (the footer carries the same two facts) */
+/* short phones: the status line gives way to the ring (the footer carries the same two facts) */
 @media (max-width: 720px) and (max-height: 600px) {
   .hero .status {
     display: none;
@@ -2961,7 +3042,7 @@ main:has(> .ridge:last-child) + .foot .sign {
   }
 }
 /* phones sideways and short desktop windows: under 580 px the full words would push the links or
-   his feet off the first screen */
+   the floor off the first screen */
 @media (min-width: 721px) and (max-width: 960px) and (max-height: 500px),
   (min-width: 961px) and (max-height: 579px) {
   .hero .copy {
@@ -2984,9 +3065,6 @@ main:has(> .ridge:last-child) + .foot .sign {
   .mgs-alert {
     animation: none;
     transform: translateX(-50%);
-  }
-  .hero .alert.on {
-    opacity: 1;
   }
   *,
   *::before,

@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400&family=Share+Tech+Mono&display=swap"></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400&display=swap"></noscript>
   <!-- the résumé is shown as an image, because a browser set to download PDFs will not show one inline;
        the PDF's links are laid over it as hotspots (tools/build-resume-view.py) -->
   <style>
@@ -23,9 +23,18 @@
       --dim: #bab8b3;
       --rule: rgba(233, 231, 226, 0.18);
       --rule-strong: rgba(233, 231, 226, 0.3);
-      --serif: 'Shippori Mincho', 'Noto Serif JP', 'Yu Mincho', Georgia, serif;
-      --mono: 'Share Tech Mono', ui-monospace, Menlo, Consolas, monospace;
+      --serif: 'Shippori Mincho', 'Shippori Mincho fallback', 'Noto Serif JP', 'Yu Mincho', Georgia, serif;
       --gutter: clamp(16px, 6.7vw, 96px);
+    }
+    /* Shippori Mincho's metrics on Times New Roman: lines keep their height when the web font
+       arrives, though a few words wrap differently */
+    @font-face {
+      font-family: 'Shippori Mincho fallback';
+      src: local('Times New Roman'), local('Liberation Serif');
+      size-adjust: 117.6%;
+      ascent-override: 98.6%;
+      descent-override: 24.5%;
+      line-gap-override: 0%;
     }
     * {
       box-sizing: border-box;
@@ -102,9 +111,7 @@
       align-items: center;
       gap: 14px;
       padding: 4px 0;
-      font-size: 13px;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
+      font-size: 17px;
     }
     .wordmark .wm {
       white-space: nowrap;
@@ -118,10 +125,7 @@
       display: inline-block;
       padding: 12px 0;
       margin: -12px 0;
-      font-family: var(--mono);
-      font-size: 12px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
+      font-size: 15px;
       color: var(--dim);
       white-space: nowrap;
     }
@@ -186,10 +190,7 @@
     .hint {
       margin: 0;
       padding: 0 0 56px;
-      font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
+      font-size: 15px;
       text-align: center;
       color: var(--dim);
     }
@@ -201,6 +202,11 @@
       text-decoration: underline;
       text-underline-offset: 5px;
       text-decoration-thickness: 1px;
+      text-decoration-color: var(--rule-strong);
+    }
+    .hint a:hover,
+    .hint a:focus-visible {
+      text-decoration-color: var(--paper);
     }
     .hint .ph,
     .hint .tab {
@@ -245,9 +251,6 @@
       .acts {
         gap: 16px;
       }
-      .act {
-        font-size: 11px;
-      }
       main {
         display: flex;
         flex-direction: column;
@@ -270,7 +273,6 @@
       .hint {
         order: -1;
         padding: 0 var(--gutter) 12px;
-        letter-spacing: 0.14em;
         line-height: 2;
       }
       .hint .ph {
@@ -314,13 +316,13 @@
   <header class="nav">
     <a class="wordmark" href="./"><svg class="seal" aria-hidden="true" focusable="false"><use href="#seal"/></svg><span class="wm">Hector Lugo III</span></a>
     <nav class="acts" aria-label="Résumé">
-      <a class="act" href="./"><span aria-hidden="true">← </span>Portfolio</a>
-      <a class="act dl" href="Hector_Lugo_III_Resume.pdf" download>Download PDF<span aria-hidden="true"> ↓</span></a>
+      <a class="act" href="./">Portfolio</a>
+      <a class="act dl" href="Hector_Lugo_III_Resume.pdf" download>Download PDF</a>
     </nav>
   </header>
 
   <main>
-    <h1 class="sr-only">Résumé — Hector Lugo III</h1>
+    <h1 class="sr-only">Hector Lugo III’s résumé</h1>
     <div class="scroll">
       <div class="sheet">
         <img src="img/resume-page1.png?v=3" srcset="img/resume-page1.png?v=3 1x, img/resume-page1-2x.png?v=2 2x" alt="Hector Lugo III’s one-page résumé: education, experience, projects, publications, and skills (the PDF linked above has the same text)" width="1224" height="1584" decoding="async" fetchpriority="high">
@@ -341,13 +343,13 @@
       </div>
     </div>
     <p class="hint">
-      <span class="ph">swipe to read · or <a href="Hector_Lugo_III_Resume.pdf">open the PDF</a></span>
-      <span class="tab">pinch to zoom · or <a href="Hector_Lugo_III_Resume.pdf">open the PDF</a></span>
+      <span class="ph">Swipe to read, or <a href="Hector_Lugo_III_Resume.pdf">open the PDF</a></span>
+      <span class="tab">Pinch to zoom, or <a href="Hector_Lugo_III_Resume.pdf">open the PDF</a></span>
     </p>
   </main>
 
   <script>
-    // on a phone the sheet opens centred on its header: the whole name, not a cropped one
+    // on a phone the sheet opens centered on its header: the whole name, not a cropped one
     if (matchMedia('(max-width: 720px)').matches) {
       const scroller = document.querySelector('.scroll');
       const sheet = scroller.querySelector('.sheet');

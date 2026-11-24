@@ -23,7 +23,7 @@
     }
 
     function sync() {
-      hold.textContent = held ? 'Play' : 'Pause';
+      hold.firstElementChild.textContent = held ? 'Play' : 'Pause';
       if (onScreen && !held) {
         if (!video.src) load(current);
         // pause and a new clip reject a pending play() too; only refused autoplay holds the reel
@@ -84,7 +84,7 @@
     ).observe(reel.querySelector('.screen'));
 
     video.poster = `media/${steps[0].dataset.clip}.jpg`;
-    hold.textContent = held ? 'Play' : 'Pause';
+    hold.firstElementChild.textContent = held ? 'Play' : 'Pause';
     reel.classList.add('live');
   }
 

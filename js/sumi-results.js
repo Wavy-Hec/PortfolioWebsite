@@ -266,10 +266,7 @@
     });
     plots.forEach((plot, p) => {
       plot.el.hidden = !panels[p];
-      if (!panels[p]) {
-        plot.level.fill(0);
-        return;
-      }
+      if (!panels[p]) return;
       const { measure, solid, screen } = panels[p];
       plot.measure.textContent = `${measure} success, %`;
       plot.to = GROUPS.flatMap((_, g) => [solid[g], screen[g]]);
@@ -290,7 +287,8 @@
     if (progress === 1) S.remove(step);
   }
 
-  function settle() {
+  // the columns rise the first time the chart is seen; a tab shows its view at once
+  function settle(rise) {
     risen = true;
     for (const plot of shownPlots()) {
       plot.from = plot.level.slice();
@@ -298,7 +296,8 @@
         el.textContent = plot.to[i].toFixed(1);
       });
     }
-    if (S.REDUCED) {
+    if (!rise) {
+      S.remove(step);
       setLevels(1);
       return;
     }
@@ -310,12 +309,9 @@
   function show(index) {
     if (index === view && risen) return;
     select(index);
-    // a lone panel takes the whole measure: when the width changes, the columns start from empty
-    if (plots[0].el.clientWidth !== width) {
-      for (const plot of plots) plot.level.fill(0);
-      layout();
-    }
-    settle();
+    // a lone panel takes the whole measure
+    if (plots[0].el.clientWidth !== width) layout();
+    settle(false);
   }
 
   tabs.forEach((tab, i) => {
@@ -340,14 +336,13 @@
   layout();
 
   if (S.REDUCED) {
-    settle();
+    settle(false);
   } else {
-    // the columns rise the first time the chart is seen
     const io = new IntersectionObserver(
       entries => {
         if (!entries[entries.length - 1].isIntersecting) return;
         io.disconnect();
-        if (!risen) settle();
+        if (!risen) settle(true);
       },
       { threshold: 0.4 },
     );

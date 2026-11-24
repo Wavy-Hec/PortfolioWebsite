@@ -1,5 +1,5 @@
 // The page's one frame loop (about 30 fps, asleep while nothing is subscribed), the scripts
-// that load on approach, the "!" over the figure, and the footer's secret.
+// that load on approach, and the footer's secret.
 (() => {
   'use strict';
 
@@ -57,12 +57,12 @@
 
   // each script loads when its element nears the screen, or four seconds after the page loads
   const LAZY_SCRIPTS = [
-    ['.reel', 'js/sumi-clips.js'],
-    ['.results', 'js/sumi-results.js'],
-    ['.search', 'js/sumi-search.js'],
-    ['.xray', 'js/sumi-xray.js?v=16'],
-    ['.track', 'js/sumi-track.js'],
-    ['.ridge', 'js/sumi-ridge.js?v=2'],
+    ['.reel', 'js/sumi-clips.js?v=2'],
+    ['.results', 'js/sumi-results.js?v=2'],
+    ['.search', 'js/sumi-search.js?v=2'],
+    ['.xray', 'js/sumi-xray.js?v=17'],
+    ['.track', 'js/sumi-track.js?v=2'],
+    ['.ridge', 'js/sumi-ridge.js?v=3'],
   ];
   const waiting = new Map();
   for (const [selector, src] of LAZY_SCRIPTS) {
@@ -93,99 +93,18 @@
     setTimeout(() => [...waiting.keys()].forEach(loadScriptFor), 4000),
   );
 
-  // late web fonts grow the chapters above a linked section: put it back at the top if untouched
+  // late web fonts grow the chapters above a linked section: until the visitor moves, or for ten
+  // seconds, it is put back as the page grows, before the grown page is painted. The fonts' own
+  // stylesheet loads late, so document.fonts.ready can come before them
   const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
   if (target && target !== document.body) {
-    let moved = false;
+    const keep = new ResizeObserver(() => target.scrollIntoView({ behavior: 'instant' }));
+    const release = () => keep.disconnect();
     for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
-      addEventListener(type, () => (moved = true), { once: true, passive: true });
+      addEventListener(type, release, { once: true, passive: true });
     }
-    document.fonts.ready.then(() =>
-      setTimeout(() => {
-        if (!moved && Math.abs(target.getBoundingClientRect().top) > 4) {
-          target.scrollIntoView({ behavior: 'instant' });
-        }
-      }, 1500),
-    );
-  }
-
-  // the "!" over the figure pops for 1.2 s; under keyboard focus the stylesheet holds it
-  const figure = document.querySelector('.hero .figure');
-  const alertPlate = figure && figure.querySelector('.alert');
-  if (alertPlate) {
-    let armed = true;
-    let hideTimer = 0;
-
-    const show = () => {
-      alertPlate.classList.remove('on');
-      // a reflow between the two, so the animation starts over
-      void alertPlate.offsetWidth;
-      alertPlate.classList.add('on');
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => alertPlate.classList.remove('on'), 1200);
-    };
-    const pop = () => {
-      if (!armed) return;
-      armed = false;
-      show();
-    };
-    const rearm = () => (armed = true);
-
-    // a swipe from the figure fires pointerenter but no click: on touch, only a tap pops it
-    figure.addEventListener('pointerenter', e => {
-      if (e.pointerType !== 'touch') pop();
-    });
-    figure.addEventListener('click', e => {
-      if (e.pointerType === 'touch' || matchMedia('(hover: none)').matches) pop();
-    });
-    figure.addEventListener('focus', pop);
-    figure.addEventListener('pointerleave', rearm);
-    figure.addEventListener('blur', rearm);
-
-    // where overflow: clip is missing, the hero's overflow: hidden scrolls to the focused figure
-    const hero = figure.closest('.hero');
-    hero.addEventListener(
-      'scroll',
-      () => {
-        hero.scrollTop = 0;
-        hero.scrollLeft = 0;
-      },
-      { passive: true },
-    );
-
-    // once a visit it pops by itself, unless it is off screen, already hovered or too small
-    const SEEN_KEY = 'fold-alert-seen';
-    // his head is a quarter of his plate: on a shorter plate it is smaller than the "!"
-    const MIN_PLATE_PX = 200;
-    const plate = figure.querySelector('img:last-of-type');
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem(SEEN_KEY) === '1';
-    } catch (e) {}
-
-    const arrive = () => {
-      if (document.hidden) {
-        const later = () => setTimeout(arrive, 600);
-        document.addEventListener('visibilitychange', later, { once: true });
-        return;
-      }
-      const box = alertPlate.getBoundingClientRect();
-      const onScreen = box.top >= 0 && box.bottom <= innerHeight;
-      const tooSmall = plate.clientHeight < MIN_PLATE_PX;
-      if (!onScreen || tooSmall || figure.matches(':hover, :focus')) return;
-      try {
-        sessionStorage.setItem(SEEN_KEY, '1');
-      } catch (e) {}
-      show();
-    };
-
-    if (!REDUCED && !seen) {
-      // the scene fades in over the first second; the plate must be on screen too
-      plate.decode().then(
-        () => setTimeout(arrive, Math.max(300, 1600 - performance.now())),
-        () => {},
-      );
-    }
+    keep.observe(document.getElementById('main'));
+    setTimeout(release, 10000);
   }
 
   // the footer's 140.85, clicked or typed, or the Konami code rings the codec and opens the game

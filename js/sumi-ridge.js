@@ -1,5 +1,5 @@
-// The closing band: a summit and two ridges in dry-brush ink, with mist drifting through the
-// valleys while the band is on screen. Each layer is painted once per size; the mist slides.
+// The closing band: a summit and two ridges in dry-brush ink, and mist that drifts into the
+// valleys the first time the band is seen, then holds. Each layer is painted once per size.
 (() => {
   'use strict';
   const band = document.querySelector('.ridge');
@@ -50,11 +50,15 @@
   const FAR = { base: 0.48, roll: 0.1, span: 0.8 };
   const MID = { base: 0.7, roll: 0.08, span: 0.5, lift: 0.12 };
   const NEAR = { base: 0.9, roll: 0.06, span: 0.45, lift: 0.14 };
-  // tops and bottoms in band heights; a tile crosses the band once a period, in seconds
+  // tops and bottoms in band heights; where each comes to rest, as a share of its tile; and how
+  // fast it drifts in, in band widths a second
   const MISTS = [
-    { seed: 3, from: 0.28, to: 0.86, alpha: 0.34, period: 240, offset: 0.31 },
-    { seed: 11, from: 0.6, to: 0.98, alpha: 0.26, period: 160, offset: 0.77 },
+    { seed: 3, from: 0.28, to: 0.86, alpha: 0.34, offset: 0.31, drift: 1 / 240 },
+    { seed: 11, from: 0.6, to: 0.98, alpha: 0.26, offset: 0.77, drift: 1 / 160 },
   ];
+  const ARRIVE_S = 4;
+  // smoothstep, v * v * (3 - 2 * v)
+  const SMOOTHSTEP = 'cubic-bezier(0.333, 0, 0.667, 1)';
 
   function mulberry32(seed) {
     let a = seed >>> 0;
@@ -447,7 +451,7 @@
     return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
   }
 
-  // mist: noise drawn small, stretched by css to twice the band's width and slid a tile at a time
+  // mist: noise drawn small and stretched by css to twice the band's width, so it can rest anywhere
   function paintMist(mist, H) {
     const TW = 320;
     const TH = 48;
@@ -483,27 +487,31 @@
     return { canvas: tile.canvas, top: mist.from * H, height: (mist.to - mist.from) * H };
   }
 
-  // the mist slides on the compositor, a tile a period, and only while it can be seen
-  const SLIDE = [{ transform: 'translateX(-50%)' }, { transform: 'translateX(0)' }];
-  let drifts = [];
-  let onScreen = false;
-  function playOrPause() {
-    const seen = onScreen && !REDUCED && !document.body.classList.contains('game-open');
-    for (const slide of drifts) {
-      if (seen) slide.play();
-      else slide.pause();
-    }
-  }
-  function drift(mists) {
-    const times = drifts.map(slide => slide.currentTime);
-    for (const slide of drifts) slide.cancel();
-    drifts = mists.map((canvas, i) => {
-      const { period, offset } = MISTS[i];
-      const slide = canvas.animate(SLIDE, { duration: period * 1000, iterations: Infinity });
-      slide.currentTime = times[i] ?? offset * period * 1000;
-      return slide;
+  // in percent of the mist's own width, which is twice the band's
+  const restAt = i => `translateX(${-50 * (1 - MISTS[i].offset)}%)`;
+  const awayAt = i => `translateX(${-50 * (1 - MISTS[i].offset + MISTS[i].drift * ARRIVE_S)}%)`;
+  let mists = [];
+  let seen = false;
+  let arrived = REDUCED;
+
+  function arrive() {
+    arrived = true;
+    mists.forEach((canvas, i) => {
+      canvas.style.transform = restAt(i);
+      canvas.animate([{ transform: awayAt(i) }, { transform: restAt(i) }], {
+        duration: ARRIVE_S * 1000,
+        easing: SMOOTHSTEP,
+      });
     });
-    playOrPause();
+  }
+
+  // until it is seen the mist waits where its drift begins; a repaint after that shows it at rest
+  function placeMists(canvases) {
+    mists = canvases;
+    mists.forEach((canvas, i) => {
+      canvas.style.transform = arrived ? restAt(i) : awayAt(i);
+    });
+    if (seen && !arrived) arrive();
   }
 
   // the sheets back to front, each handed over as it is done
@@ -554,7 +562,7 @@
       }
       for (const canvas of old) canvas.remove();
       for (const canvas of fresh) canvas.style.opacity = '';
-      drift(fresh.filter(canvas => canvas.className === 'mist'));
+      placeMists(fresh.filter(canvas => canvas.className === 'mist'));
       requestAnimationFrame(() => band.classList.add('painted'));
     };
     next();
@@ -571,11 +579,14 @@
   }).observe(band);
 
   if (REDUCED) return;
-  new IntersectionObserver(entries => {
-    onScreen = entries[entries.length - 1].isIntersecting;
-    playOrPause();
-  }).observe(band);
-  // the game's overlay covers the band
-  addEventListener('gameopen', playOrPause);
-  addEventListener('gameclose', playOrPause);
+  const watcher = new IntersectionObserver(
+    entries => {
+      if (entries[entries.length - 1].intersectionRatio < 0.5) return;
+      seen = true;
+      watcher.disconnect();
+      if (mists.length) arrive();
+    },
+    { threshold: 0.5 },
+  );
+  watcher.observe(band);
 })();
