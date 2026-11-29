@@ -1,6 +1,6 @@
 // Builds media/solids.bin: the Go2 standing and mid-trot from go2-home.json.gz (MuJoCo Menagerie's
-// unitree_go2 meshes posed in its home keyframe, vertices clustered at 4 mm), and the saves'
-// objects, the seal and the startup's two boxes from distance fields.
+// unitree_go2 meshes posed in its home keyframe, vertices clustered at 4 mm), each wrapped in one
+// skin, and the saves' objects, the seal and the startup's two boxes from distance fields.
 'use strict';
 
 const fs = require('fs');
@@ -10,22 +10,26 @@ const zlib = require('zlib');
 const GO2 = path.join(__dirname, 'go2-home.json.gz');
 const OUT = path.join(__dirname, '..', 'media', 'solids.bin');
 const DEG = Math.PI / 180;
-// the lens looks down on every solid from this, which the file carries for each
-const PITCH_DEG = 15;
+// the lens of js/solids.js, and the boxes the site gives a save and the turning Go2
+const FOV_DEG = 30;
+const ROCK_DEG = 20;
+const FILL = 0.9;
+const SLOT = [184, 100];
+const PHONE = [64, 64];
+const POOL = [600, 600];
 // samples along each axis of the marching cubes grid
 const GRID = 96;
 // these keep the file under 400 KB
 const MOST_GO2_TRIANGLES = 4500;
 const MOST_FIELD_TRIANGLES = 1800;
-// faces meeting past this angle keep their own normals; the Go2's rougher mesh needs a wider one
+// faces meeting past this angle keep their own normals
 const CREASE_DEG = 55;
-const GO2_CREASE_DEG = 70;
+// the pitch each Go2's lens looks down from, and the startup's boxes'
+const STAND_PITCH_DEG = 8;
+const TROT_PITCH_DEG = 14;
+const BOX_PITCH_DEG = 15;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-
-function sphere(x, y, z, r) {
-  return Math.hypot(x, y, z) - r;
-}
 
 // half sizes bx, by, bz, edges rounded by r
 function box(x, y, z, bx, by, bz, r) {
@@ -47,31 +51,6 @@ function capsule(x, y, z, a, b, r) {
   return Math.hypot(px - ex * t, py - ey * t, pz - ez * t) - r;
 }
 
-// a capsule whose radius runs from ra at a to rb at b
-function roundCone(x, y, z, a, b, ra, rb) {
-  const ex = b[0] - a[0];
-  const ey = b[1] - a[1];
-  const ez = b[2] - a[2];
-  const l2 = ex * ex + ey * ey + ez * ez;
-  const rr = ra - rb;
-  const a2 = l2 - rr * rr;
-  const px = x - a[0];
-  const py = y - a[1];
-  const pz = z - a[2];
-  const along = px * ex + py * ey + pz * ez;
-  const past = along - l2;
-  const qx = px * l2 - ex * along;
-  const qy = py * l2 - ey * along;
-  const qz = pz * l2 - ez * along;
-  const x2 = qx * qx + qy * qy + qz * qz;
-  const y2 = along * along * l2;
-  const z2 = past * past * l2;
-  const k = Math.sign(rr) * rr * rr * x2;
-  if (Math.sign(past) * a2 * z2 > k) return Math.sqrt(x2 + z2) / l2 - rb;
-  if (Math.sign(along) * a2 * y2 < k) return Math.sqrt(x2 + y2) / l2 - ra;
-  return (Math.sqrt((x2 * a2) / l2) + along * rr) / l2 - ra;
-}
-
 // radial over (a, c), axial along b: radius r, half length h, edges rounded by e
 function cylinder(a, b, c, r, h, e) {
   const dx = Math.hypot(a, c) - r + e;
@@ -79,15 +58,16 @@ function cylinder(a, b, c, r, h, e) {
   return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - e;
 }
 
-// a ring around the y axis: radius r, tube t
-function torus(x, y, z, r, t) {
-  return Math.hypot(Math.hypot(x, z) - r, y) - t;
-}
-
 // a flat 2D distance d2 given thickness along z, half thickness h
 function extrude(d2, z, h) {
   const dz = Math.abs(z) - h;
   return Math.min(Math.max(d2, dz), 0) + Math.hypot(Math.max(d2, 0), Math.max(dz, 0));
+}
+
+// the same, its edges cut by a 45 degree bevel c wide
+function bevelled(d2, z, h, c) {
+  const dz = Math.abs(z) - h;
+  return Math.max(d2, dz, (d2 + dz + c) * Math.SQRT1_2);
 }
 
 function roundRect(x, y, bx, by, r) {
@@ -171,6 +151,13 @@ function tipped(field, deg) {
   return (x, y, z) => field(x, y * c + z * s, -y * s + z * c);
 }
 
+// a field rolled about z by deg, carrying +x toward +y
+function rolled(field, deg) {
+  const c = Math.cos(deg * DEG);
+  const s = Math.sin(deg * DEG);
+  return (x, y, z) => field(x * c + y * s, -x * s + y * c, z);
+}
+
 // the seal: index.html's #seal as a coin, the H and the L cut through
 const SEAL = (() => {
   const curves = [
@@ -209,194 +196,221 @@ function seal(x, y, z) {
   return Math.max(coin, -extrude(letters, z, 1));
 }
 
-// a quadrotor, tipped toward the eye so its four rotors show
-const ARM = 0.56;
-const BLADES = [0.5, 2.1].map(a => [Math.cos(a), Math.sin(a)]);
+// a quadrotor seen from above: a hub, four arms, and a guard ring around each rotor
+const ROTOR_AT = 0.33;
 function drone(x, y, z) {
   const ax = Math.abs(x);
   const az = Math.abs(z);
-  const mx = ax - ARM;
-  const mz = az - ARM;
-  const [c, s] = x * z > 0 ? BLADES[0] : BLADES[1];
+  const mx = ax - ROTOR_AT;
+  const mz = az - ROTOR_AT;
+  // each two-blade bar lies across its arm
+  const along = (mx - mz) * Math.SQRT1_2;
+  const across = (mx + mz) * Math.SQRT1_2;
   return Math.min(
-    box(x, y, z, 0.3, 0.09, 0.21, 0.07),
-    box(x + 0.03, y - 0.11, z, 0.17, 0.05, 0.13, 0.04),
-    capsule(ax, y, az, [0.1, 0.02, 0.08], [ARM, 0.05, ARM], 0.06),
-    cylinder(mx, y - 0.08, mz, 0.085, 0.08, 0.02),
-    torus(mx, y - 0.17, mz, 0.3, 0.04),
-    box(c * mx + s * mz, y - 0.18, -s * mx + c * mz, 0.27, 0.018, 0.06, 0.012),
-    sphere(x - 0.25, y + 0.11, z, 0.08),
-    capsule(x, y, az, [-0.22, -0.22, 0.16], [0.2, -0.22, 0.16], 0.035),
-    capsule(ax, y, az, [0.1, -0.06, 0.11], [0.13, -0.21, 0.16], 0.03),
+    box(x, y, z, 0.11, 0.05, 0.17, 0.03),
+    box(x, y - 0.055, z + 0.02, 0.07, 0.025, 0.09, 0.015),
+    capsule(ax, y, az, [0.07, -0.01, 0.1], [0.2, -0.01, 0.2], 0.04),
+    roundRect(Math.hypot(mx, mz) - 0.16, y, 0.05, 0.045, 0.015),
+    box(along, y + 0.01, across, 0.115, 0.015, 0.017, 0.006),
+    cylinder(mx, y, mz, 0.032, 0.04, 0.01),
+    box(x, y + 0.065, z - 0.15, 0.05, 0.035, 0.045, 0.015),
   );
 }
 
-// a four-legged robot walking, its camera on the front of its head
-const DOG_LEGS = [
-  [0.3, 0.2, true],
-  [0.3, -0.2, false],
-  [-0.3, 0.2, false],
-  [-0.3, -0.2, true],
-].map(([hx, hz, swing]) => [
-  [hx, 0, hz],
-  swing ? [hx + 0.02, -0.24, hz] : [hx - 0.13, -0.22, hz],
-  swing ? [hx + 0.17, -0.4, hz] : [hx - 0.02, -0.5, hz],
-]);
-function dog(x, y, z) {
-  let d = Math.min(
-    box(x, y - 0.08, z, 0.42, 0.11, 0.17, 0.08),
-    box(x - 0.5, y - 0.2, z, 0.13, 0.11, 0.15, 0.05),
-    cylinder(y - 0.2, x - 0.65, z, 0.09, 0.05, 0.015),
-  );
-  for (const [hip, knee, foot] of DOG_LEGS) {
-    d = Math.min(
-      d,
-      sphere(x - hip[0], y - hip[1], z - hip[2], 0.08),
-      roundCone(x, y, z, hip, knee, 0.075, 0.055),
-      capsule(x, y, z, knee, foot, 0.048),
-      sphere(x - foot[0], y - foot[1], z - foot[2], 0.055),
-    );
+// a waypoint pin, the kind a map drops on a goal: a teardrop with a hole through its head,
+// standing over a ring on the ground
+const PIN_HEAD_AT = 0.7;
+const PIN = (() => {
+  const points = [0, 0.03];
+  for (let k = 0; k <= 32; k++) {
+    const angle = (-26.6 + (233.2 * k) / 32) * DEG;
+    points.push(0.3 * Math.cos(angle), PIN_HEAD_AT + 0.3 * Math.sin(angle));
   }
-  return d;
-}
-
-// a car seen from above, as a traffic camera sees it, inside the corners of the box that tracks it
-const CABIN = [-0.6, 0, 0.3, 0, 0.1, 0.27, -0.46, 0.27];
-function car(x, y, z) {
-  const body = Math.min(
-    box(x, y + 0.12, z, 0.4, 0.13, 0.65, 0.1),
-    extrude(polygon(z, y, CABIN) + 0.05, x, 0.33 - 0.05) - 0.05,
-    cylinder(Math.abs(z) - 0.42, Math.abs(x) - 0.36, y + 0.24, 0.16, 0.07, 0.03),
-  );
-  // three arms at each corner of the box
-  const cx = Math.abs(x) - 0.5;
-  const cy = Math.abs(y + 0.065) - 0.41;
-  const cz = Math.abs(z) - 0.72;
-  const ARM_LENGTH = 0.22;
-  const T = 0.045;
-  const corners = Math.min(
-    box(cx + ARM_LENGTH / 2, cy, cz, ARM_LENGTH / 2, T, T, 0.012),
-    box(cx, cy + ARM_LENGTH / 2, cz, T, ARM_LENGTH / 2, T, 0.012),
-    box(cx, cy, cz + ARM_LENGTH / 2, T, T, ARM_LENGTH / 2, 0.012),
-  );
-  return Math.min(body, corners);
-}
-
-// a humanoid robot walking on a treadmill, facing -x, toward its handrails
-function humanoid(x, y, z) {
-  const rails = Math.min(
-    capsule(x, y, Math.abs(z), [-0.68, -0.74, 0.34], [-0.62, 0.04, 0.34], 0.045),
-    capsule(x, y, Math.abs(z), [-0.62, 0.04, 0.34], [-0.12, 0.04, 0.34], 0.04),
-    box(x + 0.64, y - 0.08, z, 0.1, 0.15, 0.36, 0.03),
-  );
+  return points;
+})();
+const PIN_LEAN = [Math.cos(20 * DEG), Math.sin(20 * DEG)];
+function pin(x, y, z) {
+  // the pin leans back about its tip
+  const py = PIN_LEAN[0] * y - PIN_LEAN[1] * z;
+  const pz = PIN_LEAN[1] * y + PIN_LEAN[0] * z;
+  const hole = Math.hypot(x, py - PIN_HEAD_AT) - 0.13;
   return Math.min(
-    box(x + 0.02, y - 0.66, z, 0.11, 0.12, 0.1, 0.06),
-    capsule(x, y, z, [0, 0.46, 0], [0, 0.56, 0], 0.055),
-    box(x, y - 0.3, z, 0.14, 0.2, 0.22, 0.09),
-    box(x, y - 0.02, z, 0.11, 0.08, 0.16, 0.05),
-    capsule(x, y, z, [0, 0.44, 0.29], [-0.13, 0.22, 0.3], 0.08),
-    capsule(x, y, z, [-0.13, 0.22, 0.3], [-0.22, 0.04, 0.3], 0.07),
-    capsule(x, y, z, [0, 0.44, -0.29], [0.12, 0.22, -0.3], 0.08),
-    capsule(x, y, z, [0.12, 0.22, -0.3], [0.17, 0.02, -0.3], 0.07),
-    capsule(x, y, z, [0, -0.06, 0.11], [0.12, -0.36, 0.11], 0.1),
-    capsule(x, y, z, [0.12, -0.36, 0.11], [0.2, -0.62, 0.11], 0.085),
-    box(x - 0.15, y + 0.68, z - 0.11, 0.12, 0.04, 0.07, 0.02),
-    capsule(x, y, z, [0, -0.06, -0.11], [-0.14, -0.34, -0.11], 0.1),
-    capsule(x, y, z, [-0.14, -0.34, -0.11], [-0.16, -0.62, -0.11], 0.085),
-    box(x + 0.1, y + 0.68, z + 0.11, 0.12, 0.04, 0.07, 0.02),
-    box(x, y + 0.81, z, 0.74, 0.14, 0.42, 0.05),
-    rails,
+    bevelled(Math.max(polygon(x, py, PIN), -hole), pz, 0.07, 0.05),
+    roundRect(Math.hypot(x, z) - 0.21, y - 0.035, 0.055, 0.035, 0.02),
   );
 }
 
-// a flight of stairs, the kind legged policies learn to climb
-const STEPS = 5;
+// a toy hatchback, its nose toward +x, behind the four corners of the box a tracker draws around
+// it
+const CABIN = [-0.42, 0.33, 0.13, 0.33, -0.03, 0.51, -0.36, 0.51];
+function car(x, y, z) {
+  const az = Math.abs(z);
+  const wx = Math.abs(x) - 0.31;
+  const fromAxle = Math.hypot(wx, y - 0.13);
+  const body = Math.max(box(x, y - 0.23, z, 0.5, 0.11, 0.21, 0.04), 0.165 - fromAxle);
+  // the cabin's sides lean in toward its roof
+  const cabin = Math.max(polygon(x, y, CABIN), (az - 0.185 + 0.25 * (y - 0.33)) * 0.97);
+  const wheels = Math.min(
+    cylinder(wx, az - 0.17, y - 0.13, 0.13, 0.06, 0.03),
+    cylinder(wx, az - 0.17, y - 0.13, 0.05, 0.075, 0.01),
+  );
+  const fx = Math.abs(x) - 0.62;
+  const fy = Math.abs(y - 0.26) - 0.34;
+  const ARM = 0.2;
+  const T = 0.05;
+  const frame = Math.min(
+    box(fx + ARM / 2, fy, z - 0.36, ARM / 2, T, T, 0.01),
+    box(fx, fy + ARM / 2, z - 0.36, T, ARM / 2, T, 0.01),
+  );
+  return Math.min(body, cabin, wheels, frame);
+}
+
+// a bar from a to b at depth a[2], w wide and d deep
+function bar(x, y, z, a, b, w, d) {
+  const ex = b[0] - a[0];
+  const ey = b[1] - a[1];
+  const length = Math.hypot(ex, ey);
+  const px = x - (a[0] + b[0]) / 2;
+  const py = y - (a[1] + b[1]) / 2;
+  const along = (px * ex + py * ey) / length;
+  const across = (py * ex - px * ey) / length;
+  return box(along, across, z - a[2], (length + w) / 2, w / 2, d / 2, 0.02);
+}
+
+// a toy humanoid mid-stride toward +x, its right side toward +z: right leg and left arm forward
+function humanoid(x, y, z) {
+  const az = Math.abs(z);
+  // the visor: a band around the head that slopes in under its brow
+  const band = Math.max(y - 0.94, 0.88 - y, -x - 0.03);
+  const brow = Math.max(Math.abs(x), az) - 0.12 + 0.4 * (0.94 - y);
+  const head = Math.max(box(x, y - 0.88, z, 0.12, 0.11, 0.12, 0.03), -Math.max(band, -brow));
+  // the torso is wider at the shoulders than at the waist
+  const taper = (az - 0.15 - 0.17 * (y - 0.45)) * 0.986;
+  const torso = Math.max(box(x, y - 0.6, z, 0.11, 0.15, 0.21, 0.03), taper);
+  return Math.min(
+    head,
+    box(x, y - 0.76, z, 0.06, 0.03, 0.06, 0.01),
+    torso,
+    box(x, y - 0.43, z, 0.1, 0.05, 0.15, 0.03),
+    cylinder(x, az - 0.3, y - 0.69, 0.045, 0.045, 0.01),
+    cylinder(x, az - 0.14, y - 0.4, 0.05, 0.05, 0.01),
+    bar(x, y, z, [0, 0.69, 0.27], [-0.08, 0.55, 0.27], 0.12, 0.12),
+    bar(x, y, z, [-0.08, 0.55, 0.27], [-0.12, 0.42, 0.27], 0.11, 0.11),
+    bar(x, y, z, [0, 0.69, -0.27], [0.09, 0.56, -0.27], 0.12, 0.12),
+    bar(x, y, z, [0.09, 0.56, -0.27], [0.21, 0.47, -0.27], 0.11, 0.11),
+    bar(x, y, z, [0, 0.4, 0.095], [0.14, 0.25, 0.095], 0.15, 0.15),
+    bar(x, y, z, [0.14, 0.25, 0.095], [0.2, 0.1, 0.095], 0.14, 0.14),
+    box(x - 0.27, y - 0.045, z - 0.095, 0.13, 0.045, 0.08, 0.02),
+    bar(x, y, z, [0, 0.4, -0.095], [-0.06, 0.25, -0.095], 0.15, 0.15),
+    bar(x, y, z, [-0.06, 0.25, -0.095], [-0.21, 0.13, -0.095], 0.14, 0.14),
+    box(x + 0.2, y - 0.055, z + 0.095, 0.13, 0.045, 0.08, 0.02),
+  );
+}
+
+// a flight of stairs with its risers toward +z, the kind legged policies learn to climb
+const STEPS = 4;
 function stairs(x, y, z) {
   let d = Infinity;
   for (let k = 0; k < STEPS; k++) {
     const rise = (k + 1) / STEPS;
     const run = 1 - k / STEPS;
-    d = Math.min(d, box(x, y - rise / 2, z - run / 2, 0.45, rise / 2, run / 2, 0.015));
+    d = Math.min(d, box(x, y - rise / 2, z - run / 2, 0.42, rise / 2, run / 2, 0.015));
   }
   return d;
 }
 
-// three cards fanned, each turned to take the light its own way, a diamond on the front one, a chip
-const FAN = [
-  [46, 0.35, 0.06],
-  [0, 0, 0.14, true],
-  [-32, -0.55, 0],
-].map(([a, turn, depth, pip]) => ({
-  c: Math.cos(a * DEG),
-  s: Math.sin(a * DEG),
-  ct: Math.cos(turn),
-  st: Math.sin(turn),
-  depth,
-  pip,
+// three thick cards in a hand, the outer two behind and turned away, a diamond cut through the
+// front one, beside a short stack of chips
+const HAND = [
+  { at: [0, 0, 0.07], fan: 0, turn: 0, lean: 20 },
+  { at: [-0.21, 0, -0.05], fan: 16, turn: -28, lean: 28 },
+  { at: [0.21, -0.01, -0.06], fan: -16, turn: 24, lean: 0 },
+].map(({ at, fan, turn, lean }) => ({
+  at,
+  fan: [Math.cos(fan * DEG), Math.sin(fan * DEG)],
+  turn: [Math.cos(turn * DEG), Math.sin(turn * DEG)],
+  lean: [Math.cos(lean * DEG), Math.sin(lean * DEG)],
 }));
+const CHIPS = [
+  [-0.44, 0.26],
+  [-0.41, 0.24],
+  [-0.455, 0.27],
+  [-0.425, 0.255],
+];
 function cards(x, y, z) {
   let d = Infinity;
-  for (const { c, s, ct, st, depth, pip } of FAN) {
-    const tx = x * ct + (z - depth) * st;
-    const tz = -x * st + (z - depth) * ct;
-    const qx = c * tx + s * (y + 0.7);
-    const qy = -s * tx + c * (y + 0.7);
-    d = Math.min(d, extrude(roundRect(qx, qy - 0.7, 0.23, 0.36, 0.06), tz, 0.035));
-    if (pip) {
-      const facets = Math.abs(qx) / 0.13 + Math.abs(qy - 0.7) / 0.19 + Math.abs(tz - 0.035) / 0.07;
-      d = Math.min(d, (facets - 1) * 0.05);
+  HAND.forEach(({ at, fan, turn, lean }, k) => {
+    const px = x - at[0];
+    const py = y - at[1];
+    const pz = z - at[2];
+    const tx = turn[0] * px - turn[1] * pz;
+    const tz = turn[1] * px + turn[0] * pz;
+    const ly = lean[0] * py - lean[1] * tz;
+    const lz = lean[1] * py + lean[0] * tz;
+    const qx = fan[0] * tx + fan[1] * ly;
+    const qy = -fan[1] * tx + fan[0] * ly;
+    let card = roundRect(qx, qy, 0.17, 0.25, 0.03);
+    if (k === 0) {
+      // the pip, and a small one in two corners
+      const corner = [Math.abs(qx + Math.sign(qy) * 0.105), Math.abs(qy) - 0.175];
+      card = Math.max(
+        card,
+        (1 - Math.abs(qx) / 0.1 - Math.abs(qy) / 0.15) * 0.08,
+        (1 - corner[0] / 0.032 - Math.abs(corner[1]) / 0.048) * 0.026,
+      );
     }
-  }
-  return Math.min(d, cylinder(x - 0.42, z - 0.2, y + 0.52, 0.2, 0.06, 0.025));
+    d = Math.min(d, bevelled(card, lz, 0.025, 0.01));
+  });
+  CHIPS.forEach(([cx, cz], k) => {
+    d = Math.min(d, cylinder(x - cx, y + 0.215 - 0.06 * k, z - cz, 0.14, 0.028, 0.012));
+  });
+  return d;
 }
 
-// a knight on a square base, its head in profile
+// a knight on a round base, facing -x, cut from a thick slab
 const KNIGHT = [
-  0.26, 0, 0.3, 0.22, 0.28, 0.42, 0.22, 0.6, 0.14, 0.76, 0.12, 0.98, 0.02, 0.86, -0.04, 0.96, -0.1,
-  0.84, -0.26, 0.76, -0.44, 0.62, -0.56, 0.48, -0.56, 0.38, -0.46, 0.34, -0.3, 0.38, -0.16, 0.32,
-  -0.12, 0.2, -0.2, 0.08, -0.22, 0,
+  0.27, 0.17, 0.3, 0.4, 0.29, 0.6, 0.22, 0.8, 0.14, 0.92, 0.1, 1, 0.03, 0.9, -0.04, 0.88, -0.2,
+  0.76, -0.38, 0.66, -0.43, 0.58, -0.41, 0.5, -0.28, 0.48, -0.13, 0.52, -0.09, 0.44, -0.16, 0.36,
+  -0.24, 0.26, -0.24, 0.17,
 ];
 function knight(x, y, z) {
-  const head = extrude(polygon(x, y, KNIGHT) + 0.04, z, 0.14 - 0.04) - 0.04;
+  const eye = Math.hypot(x - 0.02, y - 0.76) - 0.03;
   return Math.min(
-    head,
-    cylinder(x, y + 0.08, z, 0.3, 0.08, 0.03),
-    box(x, y + 0.22, z, 0.44, 0.06, 0.44, 0.02),
+    bevelled(Math.max(polygon(x, y, KNIGHT), -eye), z, 0.13, 0.07),
+    cylinder(x, y - 0.06, z, 0.36, 0.06, 0.02),
+    cylinder(x, y - 0.145, z, 0.29, 0.03, 0.012),
   );
 }
 
-// a small planet with raised land, and a moon
+// a small planet with raised land, inside its ring
+const ringOf = rolled(
+  tipped((x, y, z) => roundRect(Math.hypot(x, z) - 0.45, y, 0.05, 0.03, 0.012), 12),
+  14,
+);
 function planet(x, y, z) {
   const n =
-    noise3(x * 2.6 + 3.1, y * 2.6 + 1.7, z * 2.6 + 4.3) * 0.75 +
-    noise3(x * 6 + 1, y * 6 + 2, z * 6 + 3) * 0.25;
-  const land = n > 0.5 ? 0.07 * (n - 0.5) : 0;
-  return Math.min(Math.hypot(x, y, z) - 0.7 - land, sphere(x - 0.82, y - 0.5, z + 0.12, 0.12));
+    noise3(x * 7 + 3.1, y * 7 + 1.7, z * 7 + 4.3) * 0.75 +
+    noise3(x * 16 + 1, y * 16 + 2, z * 16 + 3) * 0.25;
+  const land = n > 0.5 ? 0.028 * (n - 0.5) : 0;
+  return Math.min(Math.hypot(x, y, z) - 0.29 - land, ringOf(x, y, z));
 }
 
-// a small screen, a noisy wave on its left and the same wave clean on its right
-const WAVE = (noisy, from) => {
+// one thick ribbon of signal leaning back: noisy on its left half, the same wave clean on its right
+const SIGNAL = (() => {
+  const clean = x => 0.14 * Math.sin(4 * Math.PI * x);
   const points = [];
-  const steps = noisy ? 10 : 32;
-  for (let i = 0; i <= steps; i++) {
-    const u = (0.5 * i) / steps;
-    const jitter = noisy ? (i % 2 ? 1 : -1) * (0.08 + 0.06 * hash3(i, 7, 3)) : 0;
-    points.push(from + u, 0.18 * Math.sin(9 * u) + jitter);
+  for (let k = 0; k < 5; k++) {
+    const x = -0.5 + k / 10;
+    points.push(x, clean(x) + (k % 2 ? 1 : -1) * (0.08 + 0.03 * hash3(k, 7, 3)));
+  }
+  for (let k = 0; k <= 32; k++) {
+    const x = k / 64;
+    points.push(x, clean(x));
   }
   return points;
-};
-const NOISY = WAVE(true, -0.6);
-const CLEAN = WAVE(false, 0.08);
-function screen(x, y, z) {
-  const frame = box(x, y, z, 0.72, 0.5, 0.12, 0.05);
-  const glass = box(x, y, z - 0.12, 0.64, 0.42, 0.05, 0.01);
-  const traces = Math.min(polyline(x, y, NOISY), polyline(x, y, CLEAN));
-  return Math.min(
-    Math.max(frame, -glass),
-    Math.hypot(traces, Math.max(Math.abs(z - 0.09) - 0.02, 0)) - 0.085,
-    box(x, y + 0.56, z + 0.03, 0.1, 0.07, 0.06, 0.03),
-    box(x, y + 0.63, z + 0.03, 0.34, 0.03, 0.2, 0.02),
-  );
+})();
+function ribbon(x, y, z) {
+  return extrude(polyline(x, y, SIGNAL) - 0.04, z, 0.1) - 0.012;
 }
 
 // an autoencoder's layers: wide, narrowing to the code, wide again
@@ -404,25 +418,25 @@ const LAYERS = [0.62, 0.42, 0.22, 0.42, 0.62];
 function hourglass(x, y, z) {
   let d = Infinity;
   LAYERS.forEach((half, k) => {
-    d = Math.min(d, box(x, y - 0.66 + 0.33 * k, z, half, 0.06, half, 0.03));
+    d = Math.min(d, box(x, y - 0.66 + 0.33 * k, z, half, 0.1, half, 0.03));
   });
   return d;
 }
 
-// a crossbuck beside a pair of rails on their ties
-const BUCK = [38, -38].map(a => [Math.cos(a * DEG), Math.sin(a * DEG)]);
+// a crossbuck on its post, behind a short piece of track
+const BUCK = [32, -32].map(a => [Math.cos(a * DEG), Math.sin(a * DEG)]);
 function crossing(x, y, z) {
-  const signs = BUCK.map(([c, s], k) => {
-    const bx = x - 0.36;
-    const by = y - 0.25;
-    return box(c * bx + s * by, -s * bx + c * by, z + 0.3 - 0.06 * k, 0.66, 0.17, 0.035, 0.015);
+  const boards = BUCK.map(([c, s], k) => {
+    const by = y - 0.53;
+    const board = roundRect(c * x + s * by, -s * x + c * by, 0.5, 0.135, 0.02);
+    return bevelled(board, z + 0.2 - 0.07 * k, 0.07, 0.05);
   });
-  const tx = x - 0.32 * clamp(Math.round(x / 0.32), -2, 2);
+  const tie = x - 0.3 * clamp(Math.round(x / 0.3), -1, 1);
   return Math.min(
-    ...signs,
-    box(x - 0.36, y + 0.2, z + 0.38, 0.065, 0.62, 0.065, 0.015),
-    box(x, y + 0.76, Math.abs(z) - 0.22, 0.8, 0.05, 0.045, 0.012),
-    box(tx, y + 0.85, z, 0.1, 0.04, 0.46, 0.012),
+    ...boards,
+    box(x, y - 0.26, z + 0.32, 0.07, 0.26, 0.07, 0.015),
+    box(x, y - 0.115, Math.abs(z) - 0.17, 0.45, 0.04, 0.05, 0.035),
+    box(tie, y - 0.045, z, 0.09, 0.045, 0.29, 0.04),
   );
 }
 
@@ -446,21 +460,21 @@ function pills(x, y, z) {
   return Math.min(capsuleBody, tablet);
 }
 
-// each turned to show its designed side to an orbit lens at yaw 0
+// each turned to show its designed side to an orbit lens at yaw 0, looking down from its pitch
 const FIELDS = {
-  drone: turned(tipped(drone, 50), 30),
-  vlm: turned(dog, -135),
-  flowcount: turned(tipped(car, 30), -15),
-  g1: humanoid,
-  isaaclab: turned(stairs, -30),
-  poker: turned(cards, -30),
-  chess: turned(knight, -30),
-  planet: turned(planet, 18),
-  denoise: turned(screen, 30),
-  compression: turned(hourglass, 25),
-  railway: crossing,
-  chemo: turned(pills, 24),
-  seal,
+  drone: { field: turned(drone, -22), pitchDeg: 40 },
+  vlm: { field: turned(pin, -28), pitchDeg: 20 },
+  flowcount: { field: turned(car, -14), pitchDeg: 13 },
+  g1: { field: turned(humanoid, -120), pitchDeg: 10 },
+  isaaclab: { field: turned(stairs, -28), pitchDeg: 28 },
+  poker: { field: turned(cards, -20), pitchDeg: 18 },
+  chess: { field: turned(knight, -25), pitchDeg: 20 },
+  planet: { field: planet, pitchDeg: 15 },
+  denoise: { field: turned(tipped(ribbon, -25), -20), pitchDeg: 15 },
+  compression: { field: turned(hourglass, -30), pitchDeg: 12 },
+  railway: { field: turned(crossing, -42), pitchDeg: 3 },
+  chemo: { field: turned(pills, 24), pitchDeg: 15 },
+  seal: { field: seal, pitchDeg: 15 },
 };
 
 // the box around where a field is below 0, from a coarse grid
@@ -485,6 +499,16 @@ function boundsOf(field) {
   return { low, high };
 }
 
+function faceNormal(positions, a, b, c) {
+  const e1 = [0, 1, 2].map(axis => positions[3 * b + axis] - positions[3 * a + axis]);
+  const e2 = [0, 1, 2].map(axis => positions[3 * c + axis] - positions[3 * a + axis]);
+  return [
+    e1[1] * e2[2] - e1[2] * e2[1],
+    e1[2] * e2[0] - e1[0] * e2[2],
+    e1[0] * e2[1] - e1[1] * e2[0],
+  ];
+}
+
 // each face of a cell as its four corners in order around it; a corner's index is x + 2y + 4z
 const CELL_FACES = [
   [0, 1, 3, 2],
@@ -495,27 +519,15 @@ const CELL_FACES = [
   [1, 3, 7, 5],
 ];
 
-// marching cubes, each cell's triangles found from the segments its six faces cut
-function polygonize(field) {
-  const { low, high } = boundsOf(field);
-  const step = Math.max(...high.map((h, axis) => h - low[axis])) / (GRID - 1);
-  const [nx, ny, nz] = high.map((h, axis) => Math.min(GRID, Math.ceil((h - low[axis]) / step) + 1));
-  const values = new Float64Array(nx * ny * nz);
-  for (let k = 0; k < nz; k++) {
-    for (let j = 0; j < ny; j++) {
-      for (let i = 0; i < nx; i++) {
-        values[(k * ny + j) * nx + i] = field(
-          low[0] + i * step,
-          low[1] + j * step,
-          low[2] + k * step,
-        );
-      }
-    }
-  }
+// marching cubes over samples nx by ny by nz, step apart from low: each cell's triangles found
+// from the segments its six faces cut, and wound to face the way the samples grow
+function surfaceOf(values, [nx, ny, nz], low, step) {
   const positions = [];
   const triangles = [];
-  // a vertex for each grid edge the surface crosses, keyed by the edge's lower point and axis
+  // a vertex for each grid edge the surface crosses, keyed by the edge's lower point and axis,
+  // and the way out of the solid along that edge
   const onEdge = new Map();
+  const wayOut = [];
   const cornerOffsets = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1];
 
   function vertexOn(a, b) {
@@ -532,6 +544,9 @@ function polygonize(field) {
     p[axis] += t * step;
     index = positions.length / 3;
     positions.push(...p);
+    const out = [0, 0, 0];
+    out[axis] = values[from] < 0 ? 1 : -1;
+    wayOut.push(...out);
     onEdge.set(key, index);
     return index;
   }
@@ -585,53 +600,37 @@ function polygonize(field) {
             previous = current;
             current = next;
           }
-          for (let n = 1; n + 1 < loop.length; n++) triangles.push(loop[0], loop[n], loop[n + 1]);
+          const out = [0, 1, 2].map(axis => loop.reduce((sum, v) => sum + wayOut[3 * v + axis], 0));
+          for (let n = 1; n + 1 < loop.length; n++) {
+            const normal = faceNormal(positions, loop[0], loop[n], loop[n + 1]);
+            const outward = normal[0] * out[0] + normal[1] * out[1] + normal[2] * out[2] >= 0;
+            triangles.push(loop[0], loop[outward ? n : n + 1], loop[outward ? n + 1 : n]);
+          }
         }
       }
     }
   }
-  const mesh = { positions: Float64Array.from(positions), triangles: Int32Array.from(triangles) };
-  faceOutward(mesh, field, step);
-  return mesh;
+  return { positions: Float64Array.from(positions), triangles: Int32Array.from(triangles) };
 }
 
-function gradient(field, p, h) {
-  const g = [0, 1, 2].map(axis => {
-    const a = [...p];
-    const b = [...p];
-    a[axis] += h;
-    b[axis] -= h;
-    return field(...a) - field(...b);
-  });
-  const length = Math.hypot(...g) || 1;
-  return g.map(value => value / length);
-}
-
-function faceNormal(positions, a, b, c) {
-  const e1 = [0, 1, 2].map(axis => positions[3 * b + axis] - positions[3 * a + axis]);
-  const e2 = [0, 1, 2].map(axis => positions[3 * c + axis] - positions[3 * a + axis]);
-  return [
-    e1[1] * e2[2] - e1[2] * e2[1],
-    e1[2] * e2[0] - e1[0] * e2[2],
-    e1[0] * e2[1] - e1[1] * e2[0],
-  ];
-}
-
-// winds every triangle so it faces the way the field grows
-function faceOutward(mesh, field, step) {
-  const { positions, triangles } = mesh;
-  for (let t = 0; t < triangles.length; t += 3) {
-    const [a, b, c] = triangles.subarray(t, t + 3);
-    const n = faceNormal(positions, a, b, c);
-    const center = [0, 1, 2].map(
-      axis => (positions[3 * a + axis] + positions[3 * b + axis] + positions[3 * c + axis]) / 3,
-    );
-    const g = gradient(field, center, step / 4);
-    if (n[0] * g[0] + n[1] * g[1] + n[2] * g[2] < 0) {
-      triangles[t + 1] = c;
-      triangles[t + 2] = b;
+function polygonize(field) {
+  const { low, high } = boundsOf(field);
+  const step = Math.max(...high.map((h, axis) => h - low[axis])) / (GRID - 1);
+  const counts = high.map((h, axis) => Math.min(GRID, Math.ceil((h - low[axis]) / step) + 1));
+  const [nx, ny, nz] = counts;
+  const values = new Float64Array(nx * ny * nz);
+  for (let k = 0; k < nz; k++) {
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        values[(k * ny + j) * nx + i] = field(
+          low[0] + i * step,
+          low[1] + j * step,
+          low[2] + k * step,
+        );
+      }
     }
   }
+  return surfaceOf(values, counts, low, step);
 }
 
 // a binary heap of [cost, ...] arrays, cheapest first
@@ -883,7 +882,7 @@ function decimate(mesh, most) {
       for (let k = 0; k < 3; k++) {
         if (triangles[3 * f + k] === b) triangles[3 * f + k] = a;
       }
-      // where the mesh was not a clean surface, a face can land on one a already has
+      // a collapse that pinches the surface lands a face on one a already has
       if (around.has(cornersKey(f))) {
         triangles[3 * f + triangles.subarray(3 * f, 3 * f + 3).indexOf(a)] = b;
         removeFace(f);
@@ -914,14 +913,7 @@ function decimate(mesh, most) {
       faces.push(remap[v]);
     }
   }
-  const out = { positions: Float64Array.from(kept), triangles: Int32Array.from(faces) };
-  if (mesh.groups) {
-    out.groups = new Int32Array(kept.length / 3);
-    remap.forEach((to, from) => {
-      if (to >= 0) out.groups[to] = mesh.groups[from];
-    });
-  }
-  return out;
+  return { positions: Float64Array.from(kept), triangles: Int32Array.from(faces) };
 }
 
 // normals split at creases; a face counts the same either way, as the lattice lights both sides
@@ -1001,16 +993,21 @@ const LEGS = [
 ];
 // mid-trot: one diagonal pair planted and pushing back, the other swinging forward, feet lifted
 const TROT = {
-  FL: { thigh: 0.94, calf: -2.4 },
-  RR: { thigh: 0.94, calf: -2.4 },
-  FR: { thigh: 1.0, calf: -1.78 },
-  RL: { thigh: 1.0, calf: -1.78 },
+  FR: { thigh: 0.7, calf: -2.1 },
+  RL: { thigh: 0.7, calf: -2.1 },
+  FL: { thigh: 1.15, calf: -1.75 },
+  RR: { thigh: 1.15, calf: -1.75 },
 };
 // the thigh links and the calves hang outboard of the hip motors
 const LEG_OUT = 0.118;
 const KNEE_REACH = 0.03;
 // go2.json's materials are white, metal, gray and black
 const METAL = 1;
+// meters between the samples of the Go2's skin, and how far outside its triangles the skin stands:
+// farther for the trotting one, which keeps its legs two squares thick in Work's slots
+const SKIN_STEP = 0.004;
+const STAND_SKIN_OUT = 0.004;
+const TROT_SKIN_OUT = 0.01;
 
 // a point turned about the y axis through center by angle, as MuJoCo turns a positive angle
 function aboutY(p, center, angle) {
@@ -1107,6 +1104,86 @@ function posed(mesh, pose) {
   return { ...mesh, positions };
 }
 
+// one watertight skin around loose triangles: the surface out meters outside them that the outside
+// reaches, so welded parts, doubled faces and everything within are gone
+function skinOf({ positions, triangles }, out) {
+  const reach = out + 2 * SKIN_STEP;
+  const span = Math.ceil(reach / SKIN_STEP);
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  positions.forEach((value, i) => {
+    low[i % 3] = Math.min(low[i % 3], value);
+    high[i % 3] = Math.max(high[i % 3], value);
+  });
+  const from = low.map(value => value - (span + 1) * SKIN_STEP);
+  const counts = high.map((value, axis) => Math.ceil((value - from[axis]) / SKIN_STEP) + span + 2);
+  const [nx, ny, nz] = counts;
+
+  // each sample's squared distance to the triangles, which are sampled every half step
+  const near = new Float32Array(nx * ny * nz).fill(reach * reach);
+  const stamp = (px, py, pz) => {
+    const ci = Math.round((px - from[0]) / SKIN_STEP);
+    const cj = Math.round((py - from[1]) / SKIN_STEP);
+    const ck = Math.round((pz - from[2]) / SKIN_STEP);
+    for (let k = ck - span; k <= ck + span; k++) {
+      const dz = from[2] + k * SKIN_STEP - pz;
+      for (let j = cj - span; j <= cj + span; j++) {
+        const dy = from[1] + j * SKIN_STEP - py;
+        const row = (k * ny + j) * nx;
+        for (let i = ci - span; i <= ci + span; i++) {
+          const dx = from[0] + i * SKIN_STEP - px;
+          const squared = dx * dx + dy * dy + dz * dz;
+          if (squared < near[row + i]) near[row + i] = squared;
+        }
+      }
+    }
+  };
+  for (let t = 0; t < triangles.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => positions.subarray(3 * triangles[t + k]).subarray(0, 3));
+    const longest = Math.max(
+      Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+      Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]),
+      Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]),
+    );
+    const n = Math.max(1, Math.ceil((2 * longest) / SKIN_STEP));
+    for (let i = 0; i <= n; i++) {
+      for (let j = 0; i + j <= n; j++) {
+        const u = i / n;
+        const v = j / n;
+        stamp(
+          a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v,
+          a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v,
+          a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v,
+        );
+      }
+    }
+  }
+
+  // the outside floods in from a corner, through samples farther than out from any triangle
+  const outside = new Uint8Array(near.length);
+  const strides = [1, nx, nx * ny];
+  const reached = [0];
+  outside[0] = 1;
+  while (reached.length) {
+    const index = reached.pop();
+    const at = [index % nx, Math.floor(index / nx) % ny, Math.floor(index / (nx * ny))];
+    for (let axis = 0; axis < 3; axis++) {
+      for (const sign of [-1, 1]) {
+        if (at[axis] + sign < 0 || at[axis] + sign >= counts[axis]) continue;
+        const next = index + sign * strides[axis];
+        if (outside[next] || near[next] <= out * out) continue;
+        outside[next] = 1;
+        reached.push(next);
+      }
+    }
+  }
+  const values = Float64Array.from(near, (squared, index) => {
+    const beyond = Math.sqrt(squared) - out;
+    return outside[index] ? beyond : Math.min(beyond, -1e-6);
+  });
+  return surfaceOf(values, counts, from, SKIN_STEP);
+}
+
 // MuJoCo's x forward, y left, z up turned to y up, the head toward +z turned deg toward +x
 function yUp(mesh, deg) {
   const positions = new Float64Array(mesh.positions.length);
@@ -1124,10 +1201,11 @@ function go2Meshes() {
   const { v, f, m } = JSON.parse(zlib.gunzipSync(fs.readFileSync(GO2)));
   const positions = Float64Array.from(v, value => value / 10000);
   const triangles = Int32Array.from(f);
-  const parts = partsOf(positions, triangles, m);
-  const thin = decimate(splitByPart(positions, triangles, parts), MOST_GO2_TRIANGLES);
-  // the head 24 and 20 degrees left of the lens at yaw 0
-  return { stand: yUp(thin, -24), trot: yUp(posed(thin, TROT), -20) };
+  const loose = splitByPart(positions, triangles, partsOf(positions, triangles, m));
+  const stand = decimate(skinOf(loose, STAND_SKIN_OUT), MOST_GO2_TRIANGLES);
+  const trot = decimate(skinOf(posed(loose, TROT), TROT_SKIN_OUT), MOST_GO2_TRIANGLES);
+  // standing, its head 24 degrees left of the lens at yaw 0; trotting, its right flank to the lens
+  return { stand: yUp(stand, -24), trot: yUp(trot, 55) };
 }
 
 // a box of unit size, a flat normal on each face
@@ -1166,8 +1244,34 @@ function unitBox() {
   };
 }
 
-// centered on the origin, its largest side 1
-function fitted(mesh) {
+// the orbit distance js/solids.js gives a solid in a w x h box, were the solid moved by shift
+function lensDistance(positions, pitchDeg, [w, h], around, shift) {
+  const yaws = around
+    ? Array.from({ length: 24 }, (_, k) => 15 * k)
+    : [-1, -0.5, 0, 0.5, 1].map(share => share * ROCK_DEG);
+  const reach = FILL * Math.tan((FOV_DEG / 2) * DEG);
+  const cp = Math.cos(pitchDeg * DEG);
+  const sp = Math.sin(pitchDeg * DEG);
+  let farthest = 0;
+  for (const yaw of yaws) {
+    const cy = Math.cos(yaw * DEG);
+    const sy = Math.sin(yaw * DEG);
+    for (let i = 0; i < positions.length; i += 3) {
+      const px = positions[i] + shift[0];
+      const py = positions[i + 1] + shift[1];
+      const pz = positions[i + 2] + shift[2];
+      const x = cy * px + sy * pz;
+      const y = sp * sy * px + cp * py - sp * cy * pz;
+      const z = -cp * sy * px + sp * py + cp * cy * pz;
+      farthest = Math.max(farthest, z + Math.max(Math.abs(y), (Math.abs(x) * h) / w) / reach);
+    }
+  }
+  return farthest;
+}
+
+// its largest side 1, and the origin where its picture sits in the middle of the boxes the site
+// gives it: across and up for a save's rock, in depth too for the Go2 that turns all the way round
+function fitted(mesh, pitchDeg, around) {
   const low = [Infinity, Infinity, Infinity];
   const high = [-Infinity, -Infinity, -Infinity];
   mesh.positions.forEach((value, i) => {
@@ -1178,7 +1282,32 @@ function fitted(mesh) {
   const positions = mesh.positions.map(
     (value, i) => (value - (low[i % 3] + high[i % 3]) / 2) * scale,
   );
-  return { ...mesh, positions };
+  const farness = shift =>
+    around
+      ? lensDistance(positions, pitchDeg, POOL, true, shift)
+      : lensDistance(positions, pitchDeg, SLOT, false, shift) +
+        lensDistance(positions, pitchDeg, PHONE, false, shift);
+  let shift = [0, 0, 0];
+  let least = farness(shift);
+  for (let step = 0.08; step > 0.0005; step /= 2) {
+    let closer = true;
+    while (closer) {
+      closer = false;
+      for (let axis = 0; axis < (around ? 3 : 2); axis++) {
+        for (const sign of [-1, 1]) {
+          const trial = [...shift];
+          trial[axis] += sign * step;
+          const far = farness(trial);
+          if (far < least - 1e-9) {
+            least = far;
+            shift = trial;
+            closer = true;
+          }
+        }
+      }
+    }
+  }
+  return { ...mesh, positions: positions.map((value, i) => value + shift[i % 3]) };
 }
 
 // u32 count, then each mesh's name, i8 pitch, u32 vertex and index counts, i16 xyz, i8 normals and
@@ -1193,10 +1322,10 @@ function write(meshes) {
   const out = Buffer.alloc(bytes);
   let at = out.writeUInt32LE(names.length, 0);
   for (const name of names) {
-    const { positions, normals, triangles } = meshes[name];
+    const { positions, normals, triangles, pitchDeg } = meshes[name];
     at = out.writeUInt8(Buffer.byteLength(name), at);
     at += out.write(name, at);
-    at = out.writeInt8(PITCH_DEG, at);
+    at = out.writeInt8(pitchDeg, at);
     at = out.writeUInt32LE(positions.length / 3, at);
     at = out.writeUInt32LE(triangles.length, at);
     for (const value of positions) at = out.writeInt16LE(Math.round(value * 32767), at);
@@ -1207,19 +1336,22 @@ function write(meshes) {
   return bytes;
 }
 
+// fitted, with its normals and the pitch its lens looks down from
+function finished(mesh, pitchDeg, around) {
+  return { ...withNormals(fitted(mesh, pitchDeg, around), CREASE_DEG), pitchDeg };
+}
+
 function main() {
   const go2 = go2Meshes();
-  const meshes = { 'go2-stand': go2.stand, go2: go2.trot };
-  for (const [name, field] of Object.entries(FIELDS)) {
-    meshes[name] = withNormals(
-      fitted(decimate(polygonize(field), MOST_FIELD_TRIANGLES)),
-      CREASE_DEG,
-    );
+  const meshes = {
+    'go2-stand': finished(go2.stand, STAND_PITCH_DEG, true),
+    go2: finished(go2.trot, TROT_PITCH_DEG, false),
+  };
+  for (const [name, { field, pitchDeg }] of Object.entries(FIELDS)) {
+    meshes[name] = finished(decimate(polygonize(field), MOST_FIELD_TRIANGLES), pitchDeg, false);
   }
-  meshes['go2-stand'] = withNormals(fitted(meshes['go2-stand']), GO2_CREASE_DEG);
-  meshes.go2 = withNormals(fitted(meshes.go2), GO2_CREASE_DEG);
-  meshes.tower = unitBox();
-  meshes.plinth = unitBox();
+  meshes.tower = { ...unitBox(), pitchDeg: BOX_PITCH_DEG };
+  meshes.plinth = { ...unitBox(), pitchDeg: BOX_PITCH_DEG };
   const bytes = write(meshes);
   const triangles = Object.values(meshes).reduce((sum, mesh) => sum + mesh.triangles.length / 3, 0);
   process.stdout.write(

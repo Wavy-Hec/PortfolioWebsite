@@ -1,6 +1,7 @@
 // The art's objects, read from media/solids.bin (written by tools/make-solids.js). SOLIDS.load()
-// fetches the file once and resolves to { get(name) }, each mesh centered, its largest side 1, its
-// designed side toward an orbit lens at yaw 0 looking down from its pitchDeg.
+// fetches the file once and resolves to { get(name) }, each mesh with its largest side 1, its
+// designed side toward an orbit lens at yaw 0 looking down from its pitchDeg, and its origin where
+// its picture sits in the middle of the box distance() fits it to.
 (() => {
   'use strict';
 
@@ -75,7 +76,7 @@
     load() {
       loading =
         loading ||
-        fetch('media/solids.bin?v=2')
+        fetch('media/solids.bin?v=3')
           .then(response => {
             if (!response.ok) throw new Error(`media/solids.bin: ${response.status}`);
             return response.arrayBuffer();

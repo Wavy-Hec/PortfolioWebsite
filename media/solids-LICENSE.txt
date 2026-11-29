@@ -1,8 +1,8 @@
 tools/go2-home.json.gz holds the unitree_go2 model from MuJoCo Menagerie
 (https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_go2): its meshes posed in
 the model's home keyframe, vertices clustered at 4 mm. Two meshes in media/solids.bin, go2-stand
-and go2, are derived from it: tools/make-solids.js poses, thins and scales them. That model's
-license follows.
+and go2, are derived from it: tools/make-solids.js poses them, wraps each in one skin, thins and
+scales it. That model's license follows.
 
 ---
 
