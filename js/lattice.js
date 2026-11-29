@@ -158,8 +158,9 @@ void main() {
     float cloud = smoothstep(0.25, 0.75, 0.65 * valueNoise((p + vec2(drift, 0.0)) / CLOUD_PX)
       + 0.35 * valueNoise((p + vec2(0.6 * drift, 0.0)) / 90.0 + 17.0));
     float reach = 1.0;
-    if (pool.z > 0.0) {
-      float r = distance(p, pool.xy) / pool.z;
+    // a pool of no radius holds no fog; no pool at all is sent as a radius below 0
+    if (pool.z >= 0.0) {
+      float r = distance(p, pool.xy) / max(pool.z, 0.001);
       reach = smoothstep(0.15, 0.9, r) * (1.0 - smoothstep(1.0, 1.5, r));
     }
     float density = min(fogAmount * reach * (0.15 + 0.25 * cloud), MOST_FOG);
@@ -537,8 +538,6 @@ void main() {
       const next = {
         ...sizes,
         dpr,
-        left: box.left,
-        top: box.top,
         width,
         height,
         cols: Math.ceil(width / sizes.pitch),
@@ -597,6 +596,19 @@ void main() {
       ]);
     }
 
+    // a rect of CSS px from the canvas's corner, in cells
+    function cellsOf(rect) {
+      const cellsPerPx = layout.dpr / layout.pitch;
+      return [rect.x, rect.y, rect.w, rect.h].map(px => px * cellsPerPx);
+    }
+
+    // the scissor box that holds a rect of cells, on a target of scale texels to the cell
+    function scissorTo([x, y, w, h], scale) {
+      const left = Math.floor(x * scale);
+      const top = Math.floor(y * scale);
+      gl.scissor(left, top, Math.ceil((x + w) * scale) - left, Math.ceil((y + h) * scale) - top);
+    }
+
     function drawItem(item, uniforms) {
       const mesh = uploaded(item.mesh);
       const { view: lens } = item;
@@ -606,24 +618,11 @@ void main() {
       const ahead = -(view[2] * cx + view[6] * cy + view[10] * cz + view[14]);
       const far = ahead + mesh.radius;
       const near = Math.max(ahead - mesh.radius, far / 1000);
-      const cellsPerPx = layout.dpr / layout.pitch;
-      const x = (item.rect.x - layout.left) * cellsPerPx;
-      const y = (item.rect.y - layout.top) * cellsPerPx;
-      const w = item.rect.w * cellsPerPx;
-      const h = item.rect.h * cellsPerPx;
-      gl.scissor(
-        Math.floor(x * SAMPLES),
-        Math.floor(y * SAMPLES),
-        Math.ceil((x + w) * SAMPLES) - Math.floor(x * SAMPLES),
-        Math.ceil((y + h) * SAMPLES) - Math.floor(y * SAMPLES),
-      );
+      const cells = cellsOf(item.rect);
+      scissorTo(cells, SAMPLES);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(uniforms.view, false, view);
-      gl.uniformMatrix4fv(
-        uniforms.projection,
-        false,
-        projection(lens.fovDeg, near, far, x, y, w, h),
-      );
+      gl.uniformMatrix4fv(uniforms.projection, false, projection(lens.fovDeg, near, far, ...cells));
       gl.uniform1f(uniforms.gain, item.gain);
       gl.uniform1f(uniforms.focus, focus);
       gl.bindVertexArray(mesh.vao);
@@ -668,13 +667,18 @@ void main() {
       gl.useProgram(mesh.linked);
       for (const item of scene.items) drawItem(item, mesh.uniforms);
       gl.bindVertexArray(null);
-      gl.disable(gl.SCISSOR_TEST);
       gl.disable(gl.DEPTH_TEST);
+      // a settled item takes no tier from the last frame: that frame's cells under it are emptied
+      gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.tiers[1 - current].framebuffer);
+      for (const item of scene.items) {
+        if (!item.settled) continue;
+        scissorTo(cellsOf(item.rect), 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+      gl.disable(gl.SCISSOR_TEST);
 
       const { fog } = scene;
-      const pool = fog.pool
-        ? [fog.pool.x - layout.left, fog.pool.y - layout.top, fog.pool.r]
-        : [0, 0, 0];
+      const pool = fog.pool ? [fog.pool.x, fog.pool.y, fog.pool.r] : [0, 0, -1];
       gl.bindFramebuffer(gl.FRAMEBUFFER, codes.framebuffer);
       gl.viewport(0, 0, layout.cols, layout.rows);
       gl.useProgram(tiers.linked);

@@ -1,6 +1,6 @@
 // The page's sections as screens, one at a time, each at its own address in the hash: the menu
-// (''), work, work/<slug>, experience, research and about. window.CONSOLE reads and changes the
-// screen and the selection that keys and the pointer move, and tells other scripts of both.
+// (''), work, work/<slug>, experience, research and about. CONSOLE reads and changes the screen and
+// the selection; CONSOLE.on tells other scripts of 'leaving', 'leave', 'enter' and 'select'.
 (() => {
   'use strict';
 
@@ -22,7 +22,7 @@
   }
   if (!screens.has('')) return;
 
-  const handlers = { enter: [], leave: [], select: [] };
+  const handlers = { leaving: [], leave: [], enter: [], select: [] };
   let current = null;
   // the screens scroll between the bands, never the page
   const scroller = document.getElementById('main');
@@ -60,7 +60,15 @@
   function notify(event, route, value = route) {
     for (const [test, fn] of handlers[event]) {
       const hit = typeof test === 'string' ? test === route : test.test(route);
-      if (hit) fn(value);
+      if (!hit) continue;
+      // a handler that throws is reported, and stops neither the change nor the handlers after it
+      try {
+        fn(value);
+      } catch (error) {
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
     }
   }
 
@@ -220,8 +228,8 @@
     notify('select', current, list.value(item));
   }
 
-  // left and right step through a list in order; up and down go to the nearest item that way by
-  // box centres, sideways distance counting double
+  // left and right step through a list in order; up and down go to the nearest item past the
+  // selected one that way, by box centres, sideways distance counting double
   function neighbour(list, key) {
     const at = list.items.indexOf(list.selected);
     if (key === 'ArrowLeft') return list.items[at - 1];
@@ -234,7 +242,8 @@
     let bestScore = Infinity;
     for (const item of list.items) {
       const box = item.getBoundingClientRect();
-      if (down ? box.top <= fromY : box.bottom >= fromY) continue;
+      // only what lies past the selected box that way: a save beside the two-row lead does not
+      if (down ? box.top < from.bottom : box.bottom > from.top) continue;
       const score =
         Math.abs(box.top + box.height / 2 - fromY) + 2 * Math.abs(box.left + box.width / 2 - fromX);
       if (score < bestScore) {
@@ -327,6 +336,7 @@
       show(route, y, true);
       return;
     }
+    notify('leaving', current, { from: current, to: route });
     const out = screens
       .get(current)
       .animate(
@@ -349,9 +359,11 @@
   // any new navigation first jumps a screen change under way to its end
   function settle() {
     if (!fading) return;
-    if (!fading.in) fadeIn();
-    fading.in.cancel();
-    fading = null;
+    // a handler of the screen shown here may start the next change
+    const ending = fading;
+    if (!ending.in) fadeIn();
+    ending.in.cancel();
+    if (fading === ending) fading = null;
   }
 
   // the route the address asks for, with the address replaced by that route's own

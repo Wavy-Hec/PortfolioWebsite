@@ -1,0 +1,123 @@
+// What the art shows on each screen: the Go2 in the menu's pool of fog, Work's saves in their
+// slots, an opened save's object in a pool in its art box. SCENES.of(route) gives the objects and
+// place(area), which reads the pool and their boxes from the page, in CSS px of the window.
+(() => {
+  'use strict';
+
+  const C = window.CONSOLE;
+  // a chosen save stands this much larger about its center
+  const CHOSEN_GROWTH = 0.08;
+  // the lattice ends a pool's fog at one and a half radii
+  const FOG_REACH = 1.5;
+  // an object's square in its pool, in radii, and in cells at most: drawn larger, the squares
+  // read as a dithered picture
+  const OBJECT_SPAN = 1.95;
+  const MOST_CELLS = 120;
+  // the fog stops 16 px before the selection mark, which hangs 19 px left of the type, and a
+  // square reaches a pixel past its cell's center
+  const TYPE_CLEAR_PX = 36;
+  const EDGE_CLEAR_PX = 8;
+
+  // an object the lattice draws: lit unless it stands at rest, and still unless it turns or rocks
+  const object = (name, how) => ({
+    name,
+    turns: false,
+    rocks: false,
+    grows: 0,
+    chosen: true,
+    ...how,
+  });
+
+  function boxOf(el) {
+    const box = el.getBoundingClientRect();
+    return box.width && box.height
+      ? { x: box.left, y: box.top, w: box.width, h: box.height }
+      : null;
+  }
+
+  // a pool of the radius its room allows, up to the one whose object is MOST_CELLS across
+  function poolAt(x, y, room) {
+    const { pitch } = window.LATTICE.table(devicePixelRatio, innerWidth);
+    const most = (MOST_CELLS * pitch) / devicePixelRatio / OBJECT_SPAN;
+    const r = Math.min(room / FOG_REACH, most);
+    return r > 0 ? { x, y, r } : null;
+  }
+
+  // a pool in a box: its fog ends inside the box's nearest edges
+  const poolIn = box =>
+    poolAt(box.x + box.w / 2, box.y + box.h / 2, Math.min(box.w, box.h) / 2 - EDGE_CLEAR_PX);
+
+  function squareIn(pool) {
+    const side = OBJECT_SPAN * pool.r;
+    return { x: pool.x - side / 2, y: pool.y - side / 2, w: side, h: side };
+  }
+
+  // the menu: the Go2 turns in its pool. Over the type the pool has a box of its own; beside it
+  // the pool is centered between the screen's left edge and the type's, on the middle of the
+  // first screen
+  function menu(screen) {
+    const room = screen.querySelector('.pool');
+    const type = screen.querySelector('.screen-h');
+    return {
+      objects: [object('go2-stand', { turns: true })],
+      place(area) {
+        const box = boxOf(room);
+        const left = type.getBoundingClientRect().left;
+        let pool = null;
+        if (box && box.x + box.w > left + 1) {
+          pool = poolIn(box);
+        } else if (box) {
+          const x = (area.left + left) / 2;
+          const y = screen.getBoundingClientRect().top + area.height / 2;
+          pool = poolAt(x, y, Math.min(left - TYPE_CLEAR_PX - x, area.height / 2 - EDGE_CLEAR_PX));
+        }
+        return { pool, boxes: [pool && squareIn(pool)] };
+      },
+    };
+  }
+
+  // Work: every save in its slot, the selected one chosen
+  function work(screen) {
+    const slots = [...screen.querySelectorAll('.slot')];
+    const selected = C.selected();
+    return {
+      objects: slots.map(slot =>
+        object(slot.dataset.slug, {
+          rocks: true,
+          grows: CHOSEN_GROWTH,
+          chosen: slot.dataset.slug === selected,
+        }),
+      ),
+      place: () => ({
+        pool: null,
+        boxes: slots.map(slot => boxOf(slot.querySelector('.slot-art'))),
+      }),
+    };
+  }
+
+  // an opened save: its object in a pool in its art box, rocking, or at rest where a demo is to
+  // take the box
+  function save(screen, slug) {
+    const art = screen.querySelector('.save-art');
+    return {
+      objects: [object(slug, { rocks: !art.querySelector(':scope > :not(.later)') })],
+      sticky: art,
+      place() {
+        const box = boxOf(art);
+        const pool = box && poolIn(box);
+        return { pool, boxes: [pool && squareIn(pool)] };
+      },
+    };
+  }
+
+  window.SCENES = {
+    of(route) {
+      const screen = document.querySelector(`section.screen[data-route="${route}"]`);
+      let scene = { objects: [], place: () => ({ pool: null, boxes: [] }) };
+      if (route === '') scene = menu(screen);
+      if (route === 'work') scene = work(screen);
+      if (route.startsWith('work/')) scene = save(screen, route.slice(5));
+      return { ...scene, route, screen };
+    },
+  };
+})();

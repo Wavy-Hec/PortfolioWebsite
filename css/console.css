@@ -62,7 +62,7 @@ html {
 }
 body {
   margin: 0;
-  background: var(--field);
+  background: var(--void);
   color: var(--ink);
   font: 400 var(--t-body) / 1.55 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -253,7 +253,6 @@ html.js .later {
   display: flex;
   align-items: center;
   padding: 0 var(--gutter);
-  background: var(--void);
   font-size: var(--t-info);
   line-height: 1.4;
 }
@@ -266,13 +265,22 @@ html.js .later {
   z-index: 2;
   gap: 24px;
 }
+/* the bands are the page's own black, with nothing of theirs over the art's canvas: where an
+   opaque band covers part of it, Chromium's software compositor leaves a strip of it undrawn */
 main {
   position: fixed;
   inset: var(--band) 0;
   overflow-y: auto;
+  background: var(--field);
   overscroll-behavior: contain;
   scrollbar-color: var(--fog) transparent;
   scrollbar-width: thin;
+}
+/* the art's canvas lies behind the screens; js/console-art.js gives it its box in whole device
+   pixels, held between the bands or riding with a screen that scrolls */
+canvas.lattice {
+  left: 0;
+  z-index: -1;
 }
 section.screen {
   padding: var(--pad) var(--gutter);
@@ -334,7 +342,9 @@ a.skip:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* Pause and Play in a box no narrower than a finger, so the control keeps its place */
 .band.bottom .pause {
+  min-width: 40px;
   margin-left: auto;
 }
 
@@ -397,6 +407,17 @@ section.screen[data-route=''] {
   height: clamp(120px, 30vh, 300px);
   order: -1;
 }
+/* a short window keeps its height for the words, and a tall one gives the pool more of it */
+@media (height < 500px) {
+  .pool {
+    display: none;
+  }
+}
+@media (width >= 900px) and (aspect-ratio <= 3 / 4) {
+  .pool {
+    height: 30vh;
+  }
+}
 .sub {
   max-width: 34em;
   margin-top: clamp(8px, 1.6vh, 14px);
@@ -440,14 +461,20 @@ section.screen[data-route=''] {
     display: none;
   }
 }
-@media (width >= 900px) {
+/* the type starts on the line a save's art ends on, never narrower than the headline; the pool
+   has the rest, in a window tall enough to leave the Go2 forty cells across, and not so tall
+   that the pool would have more room over the type */
+@media (width >= 900px) and (height >= 420px) and (aspect-ratio > 3 / 4) {
   section.screen[data-route=''] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns:
+      minmax(0, 1fr)
+      max(calc(100% - (100% - var(--column-gap)) * 7 / 12), calc(var(--t-title) * 20.2));
   }
   section.screen[data-route=''] > :not(.pool) {
     grid-column: 2;
   }
   .pool {
+    display: block;
     grid-column: 1;
     grid-row: 1 / span 4;
     height: auto;
@@ -522,6 +549,15 @@ section.screen[data-route=''] {
     color: var(--ink-dim);
   }
 }
+/* a phone's rows are words alone: their art waits for one pool of its own */
+@media (width < 720px) {
+  html.js .slot {
+    display: block;
+  }
+  html.js .slot-art {
+    display: none;
+  }
+}
 @media (width >= 720px) {
   .saves {
     display: grid;
@@ -556,32 +592,42 @@ section.screen[data-route=''] {
 }
 /* with a fine pointer the selected save's data has a fixed place, beside the grid */
 @media (width >= 1025px) and (hover: hover) and (pointer: fine) {
+  /* the title and its sentence share a baseline over the grid and the panel */
   section.screen[data-route='work'] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--side);
-    column-gap: var(--column-gap);
+    grid-template-columns: max-content minmax(0, 1fr) calc(var(--column-gap) + var(--side));
     align-content: start;
+    align-items: baseline;
   }
-  section.screen[data-route='work'] > :not(.save-data) {
-    grid-column: 1;
+  section.screen[data-route='work'] > .intro {
+    grid-column: 2 / -1;
+    margin: 0 0 0 24px;
+  }
+  .saves {
+    grid-column: 1 / 3;
+    align-self: start;
   }
   html.js .slot {
     align-items: center;
     text-align: center;
   }
+  /* on a tall, wide display the art goes on growing past 132 px into the height four rows
+     leave, while a box stays no wider than 7:4 (four slots share 100vw - 768px there) */
   html.js .slot-art {
     align-self: stretch;
+    height: max(clamp(80px, 13vh - 13px, 132px), min(23vh - 125px, (100vw - 768px) / 7));
   }
   html.js .slot-line {
     display: none;
   }
   .save-data {
     display: block;
-    grid-column: 2;
-    grid-row: 3;
+    grid-column: 3;
     align-self: start;
     position: sticky;
     top: var(--pad);
+    margin-top: clamp(14px, 3vh, 28px);
+    padding-left: var(--column-gap);
   }
   .save-data h3 {
     color: var(--ink-hi);
@@ -589,6 +635,23 @@ section.screen[data-route=''] {
     line-height: 1.2;
     letter-spacing: 0.01em;
     text-wrap: balance;
+  }
+}
+
+/* where the window holds four rows the lead save takes two of them, and the saves close into a
+   block four across and four down: from 790 px tall, or 908 px where narrow slots wrap their
+   titles onto a third line */
+@media (width >= 1250px) and (height >= 790px) and (hover: hover) and (pointer: fine),
+  (width >= 1025px) and (height >= 908px) and (hover: hover) and (pointer: fine) {
+  section.screen[data-route='work'] {
+    padding-bottom: 12px;
+  }
+  .slot[data-slug='drone'] {
+    grid-row: span 2;
+  }
+  html.js .slot[data-slug='drone'] .slot-art {
+    flex: 1;
+    height: auto;
   }
 }
 

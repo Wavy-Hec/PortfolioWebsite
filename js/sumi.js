@@ -1,5 +1,6 @@
-// The page's one frame loop (about 30 fps, asleep while nothing is subscribed), the scripts
-// that load on approach, and the dial that opens the hidden game.
+// The page's one frame loop (about 30 fps, or the display's rate for what answers input; asleep
+// while nothing is subscribed), the scripts that load on approach, and the dial that opens the
+// hidden game.
 (() => {
   'use strict';
 
@@ -8,27 +9,51 @@
   const gameOpen = () => document.body.classList.contains('game-open');
 
   const subscribers = [];
+  const everyFrame = [];
   let frame = 0;
   let timer = 0;
   let last = 0;
+  let lastSteady = 0;
 
+  const secondsSince = (then, now) => Math.min(0.05, (now - then) / 1000 || 0.016);
+
+  // frame stays set until a tick has run its subscribers, so one added inside it starts no
+  // second loop
   function tick(now) {
-    frame = 0;
-    if (!subscribers.length) return;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    // beside a subscriber at the display's rate the others still run about 30 times a second
+    const due = !everyFrame.length || now - lastSteady > FRAME_MS - 4;
+    if (subscribers.length && due) {
+      const dt = secondsSince(lastSteady, now);
+      lastSteady = now;
+      // a copy, because a drawing may unsubscribe inside its own tick
+      for (const fn of subscribers.slice()) fn(dt, now);
+    }
+    const dt = secondsSince(last, now);
     last = now;
-    // a copy, because a drawing may unsubscribe inside its own tick
-    for (const fn of subscribers.slice()) fn(dt, now);
-    const wait = Math.max(0, FRAME_MS - (performance.now() - now));
-    timer = setTimeout(() => {
-      timer = 0;
+    for (const fn of everyFrame.slice()) fn(dt, now);
+    frame = 0;
+    if (everyFrame.length) {
       frame = requestAnimationFrame(tick);
-    }, wait);
+    } else if (subscribers.length) {
+      const wait = Math.max(0, FRAME_MS - (performance.now() - now));
+      timer = setTimeout(() => {
+        timer = 0;
+        frame = requestAnimationFrame(tick);
+      }, wait);
+    }
   }
 
   function start() {
-    if (REDUCED || frame || timer || document.hidden || gameOpen()) return;
-    last = performance.now();
+    if (REDUCED || frame || document.hidden || gameOpen()) return;
+    if (timer) {
+      // a subscriber at the display's rate does not wait out the 30 fps pause
+      if (!everyFrame.length) return;
+      clearTimeout(timer);
+      timer = 0;
+    } else {
+      last = performance.now();
+      lastSteady = last;
+    }
     frame = requestAnimationFrame(tick);
   }
 
@@ -39,16 +64,22 @@
     timer = 0;
   }
 
+  function remove(fn) {
+    for (const list of [subscribers, everyFrame]) {
+      const i = list.indexOf(fn);
+      if (i >= 0) list.splice(i, 1);
+    }
+  }
+
   window.SUMI = {
     REDUCED,
-    add(fn) {
-      if (!subscribers.includes(fn)) subscribers.push(fn);
+    // fn(dt, now) about 30 times a second, or with { rate: 'display' } on every animation frame
+    add(fn, { rate } = {}) {
+      remove(fn);
+      (rate === 'display' ? everyFrame : subscribers).push(fn);
       start();
     },
-    remove(fn) {
-      const i = subscribers.indexOf(fn);
-      if (i >= 0) subscribers.splice(i, 1);
-    },
+    remove,
   };
 
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
@@ -62,7 +93,7 @@
     ['.results', 'js/sumi-results.js?v=2'],
     ['.search', 'js/sumi-search.js?v=2'],
     ['.xray', 'js/sumi-xray.js?v=17'],
-    ['.track', 'js/sumi-track.js?v=3'],
+    ['.track', 'js/sumi-track.js?v=4'],
     ['.ridge', 'js/sumi-ridge.js?v=3'],
   ];
   const waiting = new Map();

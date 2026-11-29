@@ -976,6 +976,8 @@
     if (S.REDUCED) root.classList.add('still');
     root.classList.add('live');
     summary.hidden = false;
+    // the object that stood in the plate's place leaves (js/console-art.js)
+    root.dispatchEvent(new Event('demodrawn', { bubbles: true }));
 
     toggle.addEventListener('click', () => {
       showRaw = !showRaw;
