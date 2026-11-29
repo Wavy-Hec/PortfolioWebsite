@@ -24,6 +24,8 @@
 
   const handlers = { enter: [], leave: [], select: [] };
   let current = null;
+  // the screens scroll between the bands, never the page
+  const scroller = document.getElementById('main');
 
   // an unknown route shows its closest parent: work/zzz shows work, anything else the menu
   function closest(route) {
@@ -283,7 +285,7 @@
     saveTimer = 0;
     // while a screen fades out, the address already belongs to the next one
     if (fading && !fading.in) return;
-    history.replaceState({ ...history.state, y: Math.round(scrollY) }, '');
+    history.replaceState({ ...history.state, y: Math.round(scroller.scrollTop) }, '');
   }
 
   function show(route, y, focus) {
@@ -301,7 +303,7 @@
     where.textContent = whereOf(route);
     backControl.hidden = !route;
     if (route) backControl.setAttribute('href', addressOf(parentOf(route)));
-    scrollTo({ top: y, behavior: 'instant' });
+    scroller.scrollTo({ top: y, behavior: 'instant' });
     if (focus) headingOf(route).focus({ preventScroll: true });
     notify('enter', route);
   }
@@ -397,7 +399,7 @@
   document.documentElement.style.setProperty('--select-ms', (REDUCED ? 0 : SELECT_MS) + 'ms');
 
   addEventListener('hashchange', () => change(routeFromAddress(), savedY()));
-  addEventListener(
+  scroller.addEventListener(
     'scroll',
     () => {
       if (!saveTimer) saveTimer = setTimeout(saveScroll, SCROLL_SAVE_MS);

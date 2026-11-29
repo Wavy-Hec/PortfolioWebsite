@@ -1,0 +1,159 @@
+/* What the page's demos need beside the look: FlowCount's plate, the poker table's clip, the summit
+   at the foot of About, the alert that opens the hidden game, and the figures without scripting. */
+
+/* FlowCount's plate (js/sumi-track.js) draws its own ground; its box holds its place until then */
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 28px;
+}
+.track .plate {
+  position: relative;
+  flex: 1 0 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 16px;
+}
+.track canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.track canvas,
+.track button,
+.track figcaption {
+  visibility: hidden;
+}
+.track.live canvas,
+.track.live button,
+.track.live figcaption {
+  visibility: visible;
+}
+.track .raw {
+  margin-right: auto;
+}
+.track figcaption {
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  letter-spacing: 0.02em;
+}
+.track.still .pause {
+  display: none;
+}
+
+/* the poker table's clip (js/sumi-clips.js): its button waits unseen in its place for the script */
+.watch[hidden] {
+  display: inline-block !important;
+  visibility: hidden;
+}
+.clip {
+  max-width: 640px;
+  margin-top: 20px;
+}
+
+/* the summit (js/sumi-ridge.js), out to the screen's edges, veiled until it is painted */
+.ridge {
+  position: relative;
+  height: clamp(200px, 46vh, 56vw);
+  margin: 0 calc(-1 * var(--gutter));
+  overflow: hidden;
+  pointer-events: none;
+}
+.ridge canvas {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+.ridge .mist {
+  width: 200%;
+}
+.ridge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--field);
+  transition: opacity 0.9s;
+}
+.ridge.painted::after {
+  opacity: 0;
+}
+
+/* the alert that answers the dial, before the hidden game opens (js/sumi.js) */
+.mgs-alert {
+  position: fixed;
+  top: 16vh;
+  left: 50%;
+  z-index: 3000;
+  padding: 0.1em 0.35em;
+  border: 3px solid var(--ink-hi);
+  background: var(--void);
+  color: var(--ink-hi);
+  font:
+    700 8rem/1 'Share Tech Mono',
+    ui-monospace,
+    monospace;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation:
+    alertPop 0.15s ease-out,
+    alertFade 0.4s ease-in 1.1s forwards;
+}
+@keyframes alertPop {
+  from {
+    transform: translateX(-50%) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes alertFade {
+  from {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-50%) translateY(-10px);
+    opacity: 0;
+  }
+}
+@media (width < 720px) {
+  .mgs-alert {
+    font-size: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track:not(.live) .pause {
+    display: none;
+  }
+  .ridge::after {
+    transition: none;
+  }
+  .mgs-alert {
+    animation: none;
+  }
+}
+
+/* without scripting a figure shows its words and stills, never a control that cannot answer */
+@media (scripting: none) {
+  .track,
+  .hold,
+  .reel video,
+  .xray,
+  .cmd,
+  .band-cap,
+  .lamp,
+  .res-tabs,
+  .res-legend,
+  .res-plots,
+  .search figure {
+    display: none;
+  }
+  .watch[hidden] {
+    display: none !important;
+  }
+}

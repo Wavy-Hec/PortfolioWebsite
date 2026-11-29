@@ -1,0 +1,880 @@
+/* The console's look: a near-black field between two black bands, cool white type, one item lit
+   in pale blue at a time, and each screen's layout from a phone to a wide desktop. */
+:root {
+  --field: #07060c;
+  --void: #000000;
+  --well: #14151a;
+  --fog-low: #24262e;
+  --fog: #363844;
+  --fog-lit: #4c5061;
+  --sq-dim: #3e4c63;
+  --sq-mid: #96abc6;
+  --sq-bright: #eef5ff;
+  --halo: #acd0ff;
+  --accent-dim: #1d3a63;
+  --accent-mid: #478cda;
+  --accent: #7fd3ff;
+  --ink-hi: #e9eef5;
+  --ink: #c4cad4;
+  --ink-dim: #8a91a0;
+
+  /* type and spacing run from their 390 px values to their 1440 px values */
+  --t-item: clamp(30px, 1.333vw + 24.8px, 44px);
+  --t-title: clamp(22px, 0.571vw + 19.77px, 28px);
+  --t-body: clamp(16px, 0.19vw + 15.26px, 18px);
+  --t-info: clamp(13px, 0.19vw + 12.26px, 15px);
+  --t-hint: clamp(13px, 0.095vw + 12.63px, 14px);
+  --font: 'Albert Sans', 'Albert Sans fallback', sans-serif;
+  --gutter: clamp(16px, 7.619vw - 13.71px, 96px);
+  --band: clamp(40px, 1.524vw + 34.06px, 56px);
+  --seal: clamp(26px, 0.571vw + 23.77px, 32px);
+  --area: calc(100dvh - 2 * var(--band));
+  --pad: clamp(16px, 4.4vh, 40px);
+  --column-gap: clamp(32px, 5.5vw, 88px);
+  --side: clamp(300px, 27vw, 440px);
+
+  /* the selection's mark: 2 x 2 cells of the lattice, lit in bright accent squares */
+  --cell: 4px;
+  --square: 3.5px;
+  --mark: calc(var(--cell) + var(--square));
+  --mark-gap: 12px;
+  --select-ms: 200ms;
+}
+
+/* Albert Sans's widths on the fallback, so lines keep their length when the web font arrives */
+@font-face {
+  font-family: 'Albert Sans fallback';
+  src: local('Arial'), local('Helvetica'), local('Liberation Sans');
+  size-adjust: 103.1%;
+  ascent-override: 92.2%;
+  descent-override: 24.3%;
+  line-gap-override: 0%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--field);
+  color: var(--ink);
+  font: 400 var(--t-body) / 1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-size: inherit;
+  font-weight: 400;
+}
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+[hidden] {
+  display: none !important;
+}
+::selection {
+  background: var(--accent-dim);
+  color: var(--ink-hi);
+}
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+/* a screen's heading takes the focus for screen readers; it is not a control */
+.screen-h:focus,
+main:focus {
+  outline: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.nw {
+  white-space: nowrap;
+}
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+html.js .later {
+  display: none;
+}
+@media (scripting: none) {
+  .needs-js {
+    display: none;
+  }
+}
+
+/* the one control style: ink-dim at rest, lit with the mark on hover and focus, no box */
+.ctl {
+  display: inline-block;
+  padding: 10px 0;
+  margin: -10px 0;
+  color: var(--ink-dim);
+  transition: color var(--select-ms);
+}
+.ctl:focus-visible {
+  outline: none;
+  text-decoration: underline var(--accent) 1px;
+  text-underline-offset: 0.3em;
+}
+.ctl:focus-visible,
+.ctl[aria-pressed='true'],
+.ctl[aria-expanded='true'],
+.freq.dialed {
+  color: var(--ink-hi);
+}
+@media (hover: hover) {
+  .ctl:hover {
+    color: var(--ink-hi);
+  }
+}
+
+/* the mark hangs in the margin before its label, so the label never moves */
+.ctl::before,
+.item-name::before,
+.slot-title::before,
+.role-title::before {
+  content: '';
+  display: inline-block;
+  width: var(--mark);
+  height: var(--mark);
+  margin: 0 var(--mark-gap) 0 calc(-1 * (var(--mark) + var(--mark-gap)));
+  vertical-align: calc(0.3em - var(--mark) / 2);
+  background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--square) var(--square) space;
+  opacity: 0;
+  transition: opacity var(--select-ms);
+}
+.ctl:focus-visible::before,
+.ctl[aria-pressed='true']::before,
+.ctl[aria-expanded='true']::before,
+.freq.dialed::before,
+.item[aria-current='true'] .item-name::before,
+.slot.is-selected .slot-title::before,
+.role.is-selected .role-title::before {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .ctl:hover::before {
+    opacity: 1;
+  }
+}
+.item,
+.slot,
+.role {
+  outline: none;
+}
+.item,
+.slot-title,
+.role,
+.role-title {
+  transition: color var(--select-ms);
+}
+.item:focus-visible .item-name,
+.slot:focus-visible .slot-title,
+.role:focus-visible .role-title {
+  text-decoration: underline var(--accent) 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* the frame: two black bands, and the screen between them scrolls on its own */
+.band.top,
+.band.bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: var(--band);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--gutter);
+  background: var(--void);
+  font-size: var(--t-info);
+  line-height: 1.4;
+}
+.band.top {
+  top: 0;
+  z-index: 3;
+}
+.band.bottom {
+  bottom: 0;
+  z-index: 2;
+  gap: 24px;
+}
+main {
+  position: fixed;
+  inset: var(--band) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--fog) transparent;
+  scrollbar-width: thin;
+}
+section.screen {
+  padding: var(--pad) var(--gutter);
+}
+html.js section.screen {
+  min-height: 100%;
+}
+/* the browser's own scroll to a deep link's heading stops at the top, where the screen begins */
+html.js .screen-h {
+  scroll-margin-top: 100vh;
+}
+a.skip {
+  position: fixed;
+  top: 0;
+  left: var(--gutter);
+  z-index: 4;
+  padding: 0 12px 0 0;
+  margin: 0;
+  line-height: var(--band);
+  background: var(--void);
+  font-size: var(--t-info);
+  transform: translateY(-100%);
+}
+a.skip:focus-visible {
+  transform: none;
+}
+
+#seal-slot {
+  flex: none;
+  width: var(--seal);
+  height: var(--seal);
+}
+.seal {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.band-name {
+  margin-left: 14px;
+  color: var(--ink-hi);
+  font-size: var(--t-body);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.band-menu {
+  display: none;
+}
+.band-links {
+  display: flex;
+  gap: 32px;
+  margin-left: auto;
+}
+.band-where {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-dim);
+  font-size: var(--t-hint);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.band.bottom .pause {
+  margin-left: auto;
+}
+
+/* titles, words and small print, shared by every screen */
+.screen-h {
+  color: var(--ink-hi);
+  font-size: var(--t-title);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+.intro,
+.lede {
+  max-width: 62ch;
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+.save-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 20px;
+  margin-top: 14px;
+  font-size: var(--t-info);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+.save-meta div {
+  display: contents;
+}
+.save-meta dt {
+  color: var(--ink-dim);
+}
+.save-line {
+  margin-top: 16px;
+  text-wrap: pretty;
+}
+.save-body p {
+  margin-top: 0.8em;
+  text-wrap: pretty;
+}
+.save-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin-top: 20px;
+}
+.save-meta:empty,
+.save-body:empty,
+.save-links:empty {
+  display: none;
+}
+
+/* the menu: the pool beside a column of type */
+section.screen[data-route=''] {
+  display: grid;
+  align-content: center;
+  --step: clamp(44px, 20vh - 88px, 64px);
+}
+.pool {
+  height: clamp(120px, 30vh, 300px);
+  order: -1;
+}
+.sub {
+  max-width: 34em;
+  margin-top: clamp(8px, 1.6vh, 14px);
+  text-wrap: pretty;
+}
+.who {
+  color: var(--ink-hi);
+}
+.status {
+  margin-top: clamp(6px, 1.2vh, 12px);
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+.menu {
+  margin-top: clamp(20px, 4.4vh, 40px);
+}
+.menu li + li {
+  margin-top: 14px;
+}
+.item {
+  display: block;
+  color: var(--ink);
+  font-size: var(--t-item);
+  line-height: 1.1;
+}
+.item-value {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-dim);
+  font-size: var(--t-body);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.item[aria-current='true'] {
+  color: var(--accent);
+}
+@media (width < 720px) {
+  .sub .more {
+    display: none;
+  }
+}
+@media (width >= 900px) {
+  section.screen[data-route=''] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  section.screen[data-route=''] > :not(.pool) {
+    grid-column: 2;
+  }
+  .pool {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    height: auto;
+  }
+}
+/* with a fine pointer the selected item's value line has one fixed place, under the list */
+@media (hover: hover) and (pointer: fine) {
+  html.js .menu ul {
+    position: relative;
+    padding-bottom: calc(var(--step) - 1.1 * var(--t-item) + 2 * 1.55 * var(--t-body));
+  }
+  html.js .menu li + li {
+    margin-top: calc(var(--step) - 1.1 * var(--t-item));
+  }
+  html.js .item:not([aria-current='true']) {
+    color: var(--ink-dim);
+  }
+  html.js .item-value {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(2 * 1.55 * var(--t-body));
+    margin: 0;
+    color: var(--ink);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--select-ms),
+      visibility var(--select-ms);
+  }
+  html.js .item[aria-current='true'] .item-value {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+/* Work: the saves, each with its art, its title and, where there is room, its line */
+.saves {
+  margin-top: clamp(14px, 3vh, 28px);
+}
+.slot {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 16px;
+  padding: 10px 0;
+}
+.slot-art {
+  grid-row: 1 / 3;
+  height: 64px;
+}
+.slot-title {
+  color: var(--ink);
+  line-height: 1.3;
+}
+.slot-line {
+  margin-top: 2px;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.slot.is-selected .slot-title {
+  color: var(--accent);
+}
+.save-data {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  html.js .slot:not(.is-selected) .slot-title {
+    color: var(--ink-dim);
+  }
+}
+@media (width >= 720px) {
+  .saves {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    gap: 28px 24px;
+  }
+  .slot {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+  .slot[data-slug='drone'] {
+    grid-column: span 2;
+  }
+  .slot-art {
+    height: clamp(80px, 13vh - 17px, 132px);
+  }
+  .slot-title {
+    margin-top: 10px;
+    font-size: var(--t-info);
+    letter-spacing: 0.02em;
+  }
+  .slot-line {
+    font-size: var(--t-hint);
+  }
+}
+@media (width >= 1025px) {
+  .saves {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(14px, 2.4vh, 24px) 16px;
+  }
+}
+/* with a fine pointer the selected save's data has a fixed place, beside the grid */
+@media (width >= 1025px) and (hover: hover) and (pointer: fine) {
+  section.screen[data-route='work'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--side);
+    column-gap: var(--column-gap);
+    align-content: start;
+  }
+  section.screen[data-route='work'] > :not(.save-data) {
+    grid-column: 1;
+  }
+  html.js .slot {
+    align-items: center;
+    text-align: center;
+  }
+  html.js .slot-art {
+    align-self: stretch;
+  }
+  html.js .slot-line {
+    display: none;
+  }
+  .save-data {
+    display: block;
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    position: sticky;
+    top: var(--pad);
+  }
+  .save-data h3 {
+    color: var(--ink-hi);
+    font-size: var(--t-title);
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+}
+
+/* an opened save: its art or demo beside its words, the art held still while the words scroll */
+section.screen[data-route^='work/'] {
+  display: flex;
+  flex-direction: column;
+}
+.save-art {
+  order: -1;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 24px;
+}
+@media (width >= 1025px) {
+  section.screen[data-route^='work/'] {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--column-gap);
+    align-items: start;
+  }
+  .save-art {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: var(--pad);
+    aspect-ratio: auto;
+    min-height: calc(var(--area) - 2 * var(--pad));
+    margin: 0;
+  }
+  .save-text {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* Experience: the selected role's description beside the list, or under its role on touch */
+.jobs {
+  margin-top: clamp(12px, 2.4vh, 24px);
+}
+.role {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 24px;
+  width: 100%;
+  padding: 12px 0;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+.role-title {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  font-size: var(--t-title);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+.role .when {
+  text-align: right;
+  white-space: nowrap;
+}
+.role[aria-expanded='true'] .role-title {
+  color: var(--ink-hi);
+}
+.role.is-selected .role-title {
+  color: var(--accent);
+}
+.role.is-selected .org,
+.role.is-selected .when {
+  color: var(--ink);
+}
+.role-text,
+.role-data {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+.role-text {
+  padding-bottom: 16px;
+}
+.role-data {
+  margin-top: 16px;
+}
+.role-text p + p,
+.role-data p + p {
+  margin-top: 12px;
+}
+/* without scripting each role reads as a block: dates, title, place, description */
+.jobs > li > .when,
+.jobs .org {
+  display: block;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+html:not(.js) .jobs > li {
+  padding: 12px 0;
+}
+.jobs > li > div > h3 {
+  color: var(--ink-hi);
+  font-size: var(--t-title);
+  line-height: 1.2;
+}
+.jobs > li > div > p:not(.org) {
+  max-width: 62ch;
+  margin-top: 8px;
+}
+.after {
+  margin-top: 24px;
+}
+@media (hover: hover) and (pointer: fine) {
+  html.js .role:not(.is-selected) .role-title {
+    color: var(--ink-dim);
+  }
+}
+@media (width >= 720px) and (hover: hover) and (pointer: fine) {
+  section.screen[data-route='experience'] {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--column-gap);
+    align-content: start;
+  }
+  section.screen[data-route='experience'] > :not(.role-data) {
+    grid-column: 1;
+  }
+  .role-data {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: start;
+    position: sticky;
+    top: var(--pad);
+    margin-top: clamp(24px, 3.6vh, 36px);
+  }
+}
+
+/* Research: the two threads, then the papers */
+.fig-h {
+  margin-top: clamp(24px, 4vh, 40px);
+  color: var(--ink-hi);
+}
+.pubs li {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 24px;
+  padding: 12px 0;
+}
+.pubs .venue {
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  letter-spacing: 0.02em;
+}
+.pubs .t {
+  max-width: 62ch;
+}
+/* inline, so the venue sits on the first line of a title that wraps */
+.pubs .t > .ctl {
+  display: inline;
+}
+.pubs .note,
+.pubs .doi {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+@media (width < 720px) {
+  .role,
+  .pubs li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .role .when {
+    text-align: left;
+  }
+}
+
+/* About: the photograph, his own words, the summit, and how to reach him */
+.about-top {
+  display: grid;
+  gap: 24px;
+  margin-top: clamp(16px, 3vh, 28px);
+}
+.print img {
+  width: auto;
+  max-height: calc(var(--area) - 2 * var(--pad) - 64px);
+  /* the print's average brightness held under about 40% */
+  filter: brightness(0.66);
+}
+.print figcaption {
+  margin-top: 8px;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  letter-spacing: 0.02em;
+}
+.about-text {
+  max-width: 62ch;
+}
+.about-text p + p {
+  margin-top: 0.8em;
+}
+.foot {
+  display: grid;
+  gap: 24px;
+  margin-top: 24px;
+}
+.sign h3 {
+  color: var(--ink-hi);
+}
+.sign small,
+.cols h4,
+.legal {
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+.sign small .cl {
+  display: block;
+}
+.cols {
+  display: grid;
+  gap: 20px;
+}
+.brand {
+  max-width: 44ch;
+}
+.brand .mail {
+  display: block;
+  width: fit-content;
+}
+.cols ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: 4px;
+  font-size: var(--t-body);
+}
+.legal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.legal .seal {
+  width: 28px;
+  height: 28px;
+}
+.freq {
+  margin-left: auto;
+}
+@media (width >= 1025px) {
+  .about-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--column-gap);
+    align-items: start;
+  }
+  .cols {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--column-gap);
+  }
+}
+
+/* phones: Résumé and Email move down to the bottom band, and Menu takes their place on top */
+@media (width < 720px) {
+  :root {
+    --cell: 3px;
+    --square: 2.5px;
+    --mark-gap: 8px;
+  }
+  .band-menu {
+    display: inline-block;
+    margin-left: auto;
+  }
+  :root:has(section.screen[data-route='']:not([hidden])) .band-menu {
+    display: none;
+  }
+  .band-links {
+    position: fixed;
+    right: var(--gutter);
+    bottom: 0;
+    height: var(--band);
+    align-items: center;
+    gap: 24px;
+  }
+  .band-where {
+    display: none;
+  }
+  .band.bottom .pause {
+    margin-left: 0;
+  }
+}
+/* squares of whole device pixels on screens of one pixel per css pixel */
+@media (resolution < 1.5dppx) {
+  :root {
+    --square: 3px;
+  }
+}
+@media (resolution < 1.5dppx) and (width < 720px) {
+  :root {
+    --square: 2px;
+  }
+}
