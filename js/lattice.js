@@ -1,0 +1,747 @@
+// The art: meshes under one light, drawn as squares of light on one lattice of whole device
+// pixels, with sparse fog and a soft glow (WebGL2). LATTICE.create(canvas) gives the renderer, or
+// null where there is no usable GPU.
+(() => {
+  'use strict';
+
+  // device px at each pixel ratio: [pitch, dim, mid, bright]. The CSS pitch is 4 from 720 px wide
+  // and 3 below, which only ratio 2 needs a second row for
+  const RATIOS = [
+    { dpr: 1, wide: [5, 2, 3, 4] },
+    { dpr: 1.25, wide: [5, 2, 3, 4] },
+    { dpr: 1.5, wide: [6, 2, 4, 5] },
+    { dpr: 2, wide: [8, 3, 5, 7], narrow: [6, 3, 4, 5] },
+    { dpr: 2.625, wide: [8, 3, 5, 7] },
+    { dpr: 3, wide: [9, 3, 6, 8] },
+  ];
+  const NARROW_PX = 720;
+
+  const PALETTE = {
+    field: '#07060c',
+    dim: '#3e4c63',
+    mid: '#96abc6',
+    bright: '#eef5ff',
+    fogLow: '#24262e',
+    fog: '#363844',
+    fogLit: '#4c5061',
+    halo: '#acd0ff',
+  };
+
+  // sigma of the glow's two blurs in CSS px, [from 720 px wide, below], and how far either reaches
+  const NEAR_GLOW_PX = [6, 5];
+  const WIDE_GLOW_PX = [40, 30];
+  const GLOW_REACH_CELLS = 26;
+  // the glow is blurred at a quarter of the device resolution
+  const GLOW_TEXEL_PX = 4;
+  const MOST_TAPS = 32;
+  const BLUE_SIZE = 64;
+  const DEG = Math.PI / 180;
+
+  const vec3Of = hex =>
+    `vec3(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')}) / 255.0`;
+
+  const MESH_VERTEX = `#version 300 es
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+uniform mat4 view;
+uniform mat4 projection;
+out vec3 viewPosition;
+out vec3 viewNormal;
+
+void main() {
+  vec4 placed = view * vec4(position, 1.0);
+  viewPosition = placed.xyz;
+  viewNormal = mat3(view) * normal;
+  gl_Position = projection * placed;
+}`;
+
+  // the tone of each cell an item covers: one light from the upper left, a rim, and the fog's depth
+  const MESH_FRAGMENT = `#version 300 es
+precision highp float;
+uniform float gain;
+uniform float focus;
+in vec3 viewPosition;
+in vec3 viewNormal;
+out vec4 tone;
+
+const vec3 LIGHT = normalize(vec3(-0.55, 0.7, 0.45));
+
+void main() {
+  vec3 toEye = normalize(-viewPosition);
+  vec3 normal = normalize(viewNormal);
+  if (dot(normal, toEye) < 0.0) normal = -normal;
+  float rim = pow(1.0 - dot(normal, toEye), 3.0);
+  float shade = 0.16 + 0.66 * max(dot(normal, LIGHT), 0.0) + 0.45 * rim;
+  // the fog's depth grows from 0.85 of the way to what the lens looks at
+  float depth = clamp((length(viewPosition) / focus - 0.85) * 0.4, 0.0, 1.0);
+  // never 0, which marks a cell no item covers
+  tone = vec4(max(shade * gain * pow(1.0 - depth, 3.0), 1.0 / 255.0));
+}`;
+
+  // one triangle over the whole target
+  const FULL_VERTEX = `#version 300 es
+void main() {
+  gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
+}`;
+
+  // a code for each cell: 0 nothing; 1 to 4 an item with no square, a dim, a mid or a bright one;
+  // 5 to 7 fog in fog-low, fog and fog-lit. An item's tier is dithered with a 4 x 4 Bayer matrix
+  // and, where an item showed last frame, moves only past a margin. Fog is value noise thinned by
+  // blue noise
+  const TIER_FRAGMENT = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D tones;
+uniform sampler2D previous;
+uniform sampler2D blue;
+uniform float cellPx;
+uniform float fogAmount;
+uniform vec3 pool;
+uniform float time;
+out vec4 code;
+
+const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0,
+  15.0, 7.0, 13.0, 5.0);
+const float MARGIN = 0.03;
+const float CLOUD_PX = 220.0;
+// one cloud drifts by in 28 s
+const float DRIFT_PX = CLOUD_PX / 28.0;
+const float MOST_FOG = 0.45;
+
+int tierOf(float tone) {
+  return int(tone >= 0.12) + int(tone >= 0.3) + int(tone >= 0.62);
+}
+
+float hash(ivec2 p) {
+  uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u;
+  h = (h ^ (h >> 13u)) * 1274126177u;
+  return float(h ^ (h >> 16u)) / 4294967295.0;
+}
+
+float valueNoise(vec2 p) {
+  vec2 floored = floor(p);
+  ivec2 corner = ivec2(floored);
+  vec2 f = p - floored;
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float top = mix(hash(corner), hash(corner + ivec2(1, 0)), u.x);
+  float bottom = mix(hash(corner + ivec2(0, 1)), hash(corner + ivec2(1, 1)), u.x);
+  return mix(top, bottom, u.y);
+}
+
+void main() {
+  ivec2 cell = ivec2(gl_FragCoord.xy);
+  float tone = texelFetch(tones, cell, 0).r;
+  int result = 0;
+  if (tone > 0.5 / 255.0) {
+    float dithered = tone - (BAYER[(cell.y & 3) * 4 + (cell.x & 3)] / 15.0 - 0.5) * 0.1;
+    int tier = tierOf(dithered);
+    int last = int(texelFetch(previous, cell, 0).r * 255.0 + 0.5);
+    if (last >= 1 && last <= 4) {
+      tier = clamp(last - 1, tierOf(dithered - MARGIN), tierOf(dithered + MARGIN));
+    }
+    result = 1 + tier;
+  } else if (fogAmount > 0.0) {
+    vec2 p = (vec2(cell) + 0.5) * cellPx;
+    float drift = time * DRIFT_PX;
+    float cloud = smoothstep(0.25, 0.75, 0.65 * valueNoise((p + vec2(drift, 0.0)) / CLOUD_PX)
+      + 0.35 * valueNoise((p + vec2(0.6 * drift, 0.0)) / 90.0 + 17.0));
+    float reach = 1.0;
+    if (pool.z > 0.0) {
+      float r = distance(p, pool.xy) / pool.z;
+      reach = smoothstep(0.15, 0.9, r) * (1.0 - smoothstep(1.0, 1.5, r));
+    }
+    float density = min(fogAmount * reach * (0.15 + 0.25 * cloud), MOST_FOG);
+    if (density > texelFetch(blue, cell & ${BLUE_SIZE - 1}, 0).r) {
+      result = 5 + int(cloud > 0.4) + int(cloud > 0.75);
+    }
+  }
+  code = vec4(float(result) / 255.0);
+}`;
+
+  // how much of each 4 x 4 block of device px the bright squares cover, the mid ones at 0.22
+  const GLOW_FRAGMENT = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D tiers;
+uniform int pitch;
+uniform int sideOf[8];
+out vec4 glow;
+
+const float WEIGHT[8] = float[8](0.0, 0.0, 0.0, 0.22, 1.0, 0.0, 0.0, 0.0);
+const int BLOCK = ${GLOW_TEXEL_PX};
+
+void main() {
+  ivec2 block = ivec2(gl_FragCoord.xy) * BLOCK;
+  ivec2 cells = textureSize(tiers, 0);
+  float lit = 0.0;
+  for (int k = 0; k < 4; k++) {
+    ivec2 cell = block / pitch + ivec2(k & 1, k >> 1);
+    if (cell.x >= cells.x || cell.y >= cells.y) continue;
+    int code = int(texelFetch(tiers, cell, 0).r * 255.0 + 0.5);
+    int side = sideOf[code];
+    ivec2 from = cell * pitch + (pitch - side) / 2;
+    ivec2 overlap = clamp(min(from + side, block + BLOCK) - max(from, block), 0, BLOCK);
+    lit += WEIGHT[code] * float(overlap.x * overlap.y);
+  }
+  glow = vec4(lit / float(BLOCK * BLOCK));
+}`;
+
+  // half of a separable gaussian; each tap reads between two texels
+  const BLUR_FRAGMENT = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+uniform sampler2D source;
+uniform vec2 direction;
+uniform float center;
+uniform vec2 taps[${MOST_TAPS}];
+uniform int tapCount;
+out vec4 glow;
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / vec2(textureSize(source, 0));
+  float sum = texture(source, uv).r * center;
+  for (int k = 0; k < ${MOST_TAPS}; k++) {
+    if (k == tapCount) break;
+    vec2 offset = direction * taps[k].x;
+    sum += (texture(source, uv + offset).r + texture(source, uv - offset).r) * taps[k].y;
+  }
+  glow = vec4(sum);
+}`;
+
+  // each device px: its cell's square or the field, plus the near glow at 0.55 and the wide at 0.85
+  const SQUARE_FRAGMENT = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D tiers;
+uniform sampler2D near;
+uniform sampler2D wide;
+uniform int pitch;
+uniform int sideOf[8];
+uniform float height;
+uniform vec2 glowSpan;
+out vec4 color;
+
+const vec3 FIELD = ${vec3Of(PALETTE.field)};
+const vec3 BRIGHT = ${vec3Of(PALETTE.bright)};
+const vec3 HALO = ${vec3Of(PALETTE.halo)};
+const vec3 COLORS[8] = vec3[8](FIELD, FIELD, ${vec3Of(PALETTE.dim)}, ${vec3Of(PALETTE.mid)},
+  BRIGHT, ${vec3Of(PALETTE.fogLow)}, ${vec3Of(PALETTE.fog)}, ${vec3Of(PALETTE.fogLit)});
+
+void main() {
+  vec2 fromTop = vec2(gl_FragCoord.x, height - gl_FragCoord.y);
+  ivec2 pixel = ivec2(fromTop);
+  ivec2 cell = pixel / pitch;
+  ivec2 within = pixel - cell * pitch;
+  int code = int(texelFetch(tiers, cell, 0).r * 255.0 + 0.5);
+  int side = sideOf[code];
+  int inset = (pitch - side) / 2;
+  bool inside = all(greaterThanEqual(within, ivec2(inset)))
+    && all(lessThan(within, ivec2(inset + side)));
+  vec2 uv = fromTop / glowSpan;
+  vec3 glow = 0.55 * texture(near, uv).r * BRIGHT + 0.85 * texture(wide, uv).r * HALO;
+  color = vec4((inside ? COLORS[code] : FIELD) + glow, 1.0);
+}`;
+
+  // the nearest row of the pixel-ratio table, a tie going to the higher ratio
+  function table(dpr, cssWidth) {
+    let row = RATIOS[0];
+    for (const candidate of RATIOS) {
+      if (Math.abs(candidate.dpr - dpr) <= Math.abs(row.dpr - dpr)) row = candidate;
+    }
+    const [pitch, dim, mid, bright] = cssWidth < NARROW_PX && row.narrow ? row.narrow : row.wide;
+    return { pitch, dim, mid, bright };
+  }
+
+  // mulberry32
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // blue-noise thresholds by void and cluster: cells are taken one at a time, each where the taken
+  // ones are thinnest (a gaussian of sigma 1.5 on the torus), and a cell's threshold is its turn
+  function blueNoise() {
+    const REACH = 5;
+    const kernel = [];
+    for (let dy = -REACH; dy <= REACH; dy++) {
+      for (let dx = -REACH; dx <= REACH; dx++) kernel.push(Math.exp(-(dx * dx + dy * dy) / 4.5));
+    }
+    const crowd = new Float32Array(BLUE_SIZE * BLUE_SIZE);
+    // a trace of seeded noise decides between cells that are equally empty
+    const random = seeded(64);
+    for (let i = 0; i < crowd.length; i++) crowd[i] = random() * 1e-3;
+    const emptiest = new Int32Array(BLUE_SIZE);
+    const findEmptiest = y => {
+      let best = y * BLUE_SIZE;
+      for (let i = best + 1; i < (y + 1) * BLUE_SIZE; i++) {
+        if (crowd[i] < crowd[best]) best = i;
+      }
+      emptiest[y] = best;
+    };
+    for (let y = 0; y < BLUE_SIZE; y++) findEmptiest(y);
+    const thresholds = new Uint8Array(BLUE_SIZE * BLUE_SIZE);
+    for (let turn = 0; turn < thresholds.length; turn++) {
+      let taken = emptiest[0];
+      for (let y = 1; y < BLUE_SIZE; y++) {
+        if (crowd[emptiest[y]] < crowd[taken]) taken = emptiest[y];
+      }
+      thresholds[taken] = Math.floor((turn * 256) / thresholds.length);
+      const tx = taken % BLUE_SIZE;
+      const ty = (taken - tx) / BLUE_SIZE;
+      let k = 0;
+      for (let dy = -REACH; dy <= REACH; dy++) {
+        const row = ((ty + dy + BLUE_SIZE) % BLUE_SIZE) * BLUE_SIZE;
+        for (let dx = -REACH; dx <= REACH; dx++) {
+          crowd[row + ((tx + dx + BLUE_SIZE) % BLUE_SIZE)] += kernel[k++];
+        }
+      }
+      crowd[taken] = Infinity;
+      // a row's emptiest cell changes only when this turn crowded it
+      for (let dy = -REACH; dy <= REACH; dy++) {
+        const y = (ty + dy + BLUE_SIZE) % BLUE_SIZE;
+        const apart = Math.abs((emptiest[y] % BLUE_SIZE) - tx);
+        if (Math.min(apart, BLUE_SIZE - apart) <= REACH) findEmptiest(y);
+      }
+    }
+    return thresholds;
+  }
+
+  // a gaussian of sigma texels cut at reach texels, as pairs of taps that each read between two
+  // texels through linear filtering
+  function gaussian(sigma, reach) {
+    const radius = Math.min(Math.ceil(3 * sigma), Math.floor(reach));
+    const weight = k => (k > radius ? 0 : Math.exp(-(k * k) / (2 * sigma * sigma)));
+    let total = weight(0);
+    for (let k = 1; k <= radius; k++) total += 2 * weight(k);
+    const taps = [];
+    for (let k = 1; k <= radius; k += 2) {
+      const pair = weight(k) + weight(k + 1);
+      taps.push((k * weight(k) + (k + 1) * weight(k + 1)) / pair, pair / total);
+    }
+    return { center: weight(0) / total, taps: new Float32Array(taps), count: taps.length / 2 };
+  }
+
+  const subtract = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const normalize = a => {
+    const length = Math.hypot(a[0], a[1], a[2]);
+    return [a[0] / length, a[1] / length, a[2] / length];
+  };
+
+  // view matrices, column-major as WebGL takes them: a camera at eye looking at target, y up
+  function lookAt(eye, target) {
+    const forward = normalize(subtract(target, eye));
+    const right = normalize(cross(forward, [0, 1, 0]));
+    const up = cross(right, forward);
+    // prettier-ignore
+    return new Float32Array([
+      right[0], up[0], -forward[0], 0,
+      right[1], up[1], -forward[1], 0,
+      right[2], up[2], -forward[2], 0,
+      -dot(right, eye), -dot(up, eye), dot(forward, eye), 1,
+    ]);
+  }
+
+  // or the mesh turned by yaw about y, seen from pitch above and distance away
+  function orbit({ yawDeg, pitchDeg, distance }) {
+    const cy = Math.cos(yawDeg * DEG);
+    const sy = Math.sin(yawDeg * DEG);
+    const cp = Math.cos(pitchDeg * DEG);
+    const sp = Math.sin(pitchDeg * DEG);
+    // prettier-ignore
+    return new Float32Array([
+      cy, sp * sy, -cp * sy, 0,
+      0, cp, sp, 0,
+      sy, -sp * cy, cp * cy, 0,
+      0, 0, -distance, 1,
+    ]);
+  }
+
+  // the center of a mesh's bounding box and the radius of a sphere around it
+  function bounds(positions) {
+    const low = [Infinity, Infinity, Infinity];
+    const high = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < positions.length; i++) {
+      low[i % 3] = Math.min(low[i % 3], positions[i]);
+      high[i % 3] = Math.max(high[i % 3], positions[i]);
+    }
+    const center = [0, 1, 2].map(axis => (low[axis] + high[axis]) / 2);
+    let radius = 0;
+    for (let i = 0; i < positions.length; i += 3) {
+      radius = Math.max(radius, Math.hypot(...subtract(positions.subarray(i, i + 3), center)));
+    }
+    return { center, radius };
+  }
+
+  let thresholds = null;
+
+  function create(canvas) {
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      failIfMajorPerformanceCaveat: true,
+      premultipliedAlpha: false,
+    });
+    if (!gl) return null;
+    thresholds = thresholds || blueNoise();
+    const lostListeners = [];
+    const restoredListeners = [];
+    let gpu = build();
+    if (!gpu) return null;
+    let meshes = new WeakMap();
+    let layout = null;
+    let lastScene = null;
+    let lost = false;
+    // the two tier targets take turns being this frame's and the last frame's
+    let current = 0;
+
+    function program(vertexSource, fragmentSource) {
+      const linked = gl.createProgram();
+      for (const [type, source] of [
+        [gl.VERTEX_SHADER, vertexSource],
+        [gl.FRAGMENT_SHADER, fragmentSource],
+      ]) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(linked, shader);
+      }
+      gl.linkProgram(linked);
+      const uniforms = {};
+      const count = gl.getProgramParameter(linked, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < count; i++) {
+        const name = gl.getActiveUniform(linked, i).name.replace('[0]', '');
+        uniforms[name] = gl.getUniformLocation(linked, name);
+      }
+      return { linked, uniforms, ok: gl.getProgramParameter(linked, gl.LINK_STATUS) };
+    }
+
+    function texture(format, filter) {
+      const made = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, made);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return { texture: made, format };
+    }
+
+    // a texture that passes draw into
+    function target(format, filter) {
+      const into = texture(format, filter);
+      into.framebuffer = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, into.framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into.texture, 0);
+      return into;
+    }
+
+    function store(into, width, height, pixels = null) {
+      const [internalFormat, format, type] = into.format;
+      gl.bindTexture(gl.TEXTURE_2D, into.texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, width, height, 0, format, type, pixels);
+    }
+
+    // every GPU resource; a lost context takes them all, so they are made again on its return
+    function build() {
+      const programs = {
+        mesh: program(MESH_VERTEX, MESH_FRAGMENT),
+        tiers: program(FULL_VERTEX, TIER_FRAGMENT),
+        glow: program(FULL_VERTEX, GLOW_FRAGMENT),
+        blur: program(FULL_VERTEX, BLUR_FRAGMENT),
+        squares: program(FULL_VERTEX, SQUARE_FRAGMENT),
+      };
+      if (Object.values(programs).some(compiled => !compiled.ok)) return null;
+      // tones want a float target; without one, 8 bits still resolve the 0.03 margin
+      const floats =
+        gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+      const toneFormat = floats
+        ? [gl.R16F, gl.RED, gl.HALF_FLOAT]
+        : [gl.R8, gl.RED, gl.UNSIGNED_BYTE];
+      const codeFormat = [gl.R8, gl.RED, gl.UNSIGNED_BYTE];
+      const resources = {
+        programs,
+        tones: target(toneFormat, gl.NEAREST),
+        depth: gl.createRenderbuffer(),
+        tiers: [target(codeFormat, gl.NEAREST), target(codeFormat, gl.NEAREST)],
+        glow: target(toneFormat, gl.LINEAR),
+        across: target(toneFormat, gl.LINEAR),
+        near: target(toneFormat, gl.LINEAR),
+        wide: target(toneFormat, gl.LINEAR),
+        blue: texture(codeFormat, gl.NEAREST),
+      };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, resources.tones.framebuffer);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, resources.depth);
+      gl.framebufferRenderbuffer(
+        gl.FRAMEBUFFER,
+        gl.DEPTH_ATTACHMENT,
+        gl.RENDERBUFFER,
+        resources.depth,
+      );
+      store(resources.blue, BLUE_SIZE, BLUE_SIZE, thresholds);
+      gl.useProgram(programs.tiers.linked);
+      gl.uniform1i(programs.tiers.uniforms.previous, 1);
+      gl.uniform1i(programs.tiers.uniforms.blue, 2);
+      gl.useProgram(programs.squares.linked);
+      gl.uniform1i(programs.squares.uniforms.near, 1);
+      gl.uniform1i(programs.squares.uniforms.wide, 2);
+      return resources;
+    }
+
+    // sizes every target to the lattice and the glow; new storage is zeros, so no cell holds a tier
+    function allocate() {
+      const { cols, rows, glowWidth, glowHeight } = layout;
+      store(gpu.tones, cols, rows);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, gpu.depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, cols, rows);
+      for (const tiers of gpu.tiers) store(tiers, cols, rows);
+      for (const glow of [gpu.glow, gpu.across, gpu.near, gpu.wide]) {
+        store(glow, glowWidth, glowHeight);
+      }
+    }
+
+    function resize() {
+      const dpr = devicePixelRatio;
+      const box = canvas.getBoundingClientRect();
+      const width = Math.max(1, Math.round(box.width * dpr));
+      const height = Math.max(1, Math.round(box.height * dpr));
+      const sizes = table(dpr, box.width);
+      const narrow = box.width < NARROW_PX ? 1 : 0;
+      const reach = (GLOW_REACH_CELLS * sizes.pitch) / GLOW_TEXEL_PX;
+      const next = {
+        ...sizes,
+        dpr,
+        left: box.left,
+        top: box.top,
+        width,
+        height,
+        cols: Math.ceil(width / sizes.pitch),
+        rows: Math.ceil(height / sizes.pitch),
+        glowWidth: Math.ceil(width / GLOW_TEXEL_PX),
+        glowHeight: Math.ceil(height / GLOW_TEXEL_PX),
+        sideOf: [0, 0, sizes.dim, sizes.mid, sizes.bright, sizes.dim, sizes.dim, sizes.dim],
+        near: gaussian((NEAR_GLOW_PX[narrow] * dpr) / GLOW_TEXEL_PX, reach),
+        wide: gaussian((WIDE_GLOW_PX[narrow] * dpr) / GLOW_TEXEL_PX, reach),
+      };
+      const resized =
+        !layout || ['width', 'height', 'cols', 'rows'].some(key => next[key] !== layout[key]);
+      layout = next;
+      if (!resized) return;
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      if (!lost) allocate();
+    }
+
+    // a mesh goes to the GPU once, the first time it is drawn
+    function uploaded(mesh) {
+      let found = meshes.get(mesh);
+      if (found) return found;
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      for (const [location, values] of [
+        [0, mesh.positions],
+        [1, mesh.normals],
+      ]) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 0, 0);
+      }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      const type = mesh.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
+      found = { vao, type, count: mesh.indices.length, ...bounds(mesh.positions) };
+      meshes.set(mesh, found);
+      return found;
+    }
+
+    // an item's lens, framed to its rect of the tone target: x, y, w, h in cells with rows counted
+    // from the top, so the lens is turned upside down
+    function projection(fovDeg, near, far, x, y, w, h) {
+      const { cols, rows } = layout;
+      const f = 1 / Math.tan((fovDeg * DEG) / 2);
+      const depth = near - far;
+      // prettier-ignore
+      return new Float32Array([
+        (f * h) / cols, 0, 0, 0,
+        0, (-f * h) / rows, 0, 0,
+        1 - (2 * x + w) / cols, 1 - (2 * y + h) / rows, (far + near) / depth, -1,
+        0, 0, (2 * far * near) / depth, 0,
+      ]);
+    }
+
+    function drawItem(item, uniforms) {
+      const mesh = uploaded(item.mesh);
+      const { view: lens } = item;
+      const view = lens.eye ? lookAt(lens.eye, lens.target) : orbit(lens);
+      const focus = lens.eye ? Math.hypot(...subtract(lens.target, lens.eye)) : lens.distance;
+      const [cx, cy, cz] = mesh.center;
+      const ahead = -(view[2] * cx + view[6] * cy + view[10] * cz + view[14]);
+      const far = ahead + mesh.radius;
+      const near = Math.max(ahead - mesh.radius, far / 1000);
+      const cellsPerPx = layout.dpr / layout.pitch;
+      const x = (item.rect.x - layout.left) * cellsPerPx;
+      const y = (item.rect.y - layout.top) * cellsPerPx;
+      const w = item.rect.w * cellsPerPx;
+      const h = item.rect.h * cellsPerPx;
+      gl.scissor(
+        Math.floor(x),
+        Math.floor(y),
+        Math.ceil(x + w) - Math.floor(x),
+        Math.ceil(y + h) - Math.floor(y),
+      );
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(uniforms.view, false, view);
+      gl.uniformMatrix4fv(
+        uniforms.projection,
+        false,
+        projection(lens.fovDeg, near, far, x, y, w, h),
+      );
+      gl.uniform1f(uniforms.gain, item.gain);
+      gl.uniform1f(uniforms.focus, focus);
+      gl.bindVertexArray(mesh.vao);
+      gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
+    }
+
+    function bindTextures(...sources) {
+      sources.forEach((source, unit) => {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, source.texture);
+      });
+    }
+
+    // the glow source blurred across, then down, into one of the two glow layers
+    function blur(kernel, into) {
+      const { linked, uniforms } = gpu.programs.blur;
+      gl.useProgram(linked);
+      gl.uniform1f(uniforms.center, kernel.center);
+      gl.uniform2fv(uniforms.taps, kernel.taps);
+      gl.uniform1i(uniforms.tapCount, kernel.count);
+      for (const [from, to, direction] of [
+        [gpu.glow, gpu.across, [1 / layout.glowWidth, 0]],
+        [gpu.across, into, [0, 1 / layout.glowHeight]],
+      ]) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, to.framebuffer);
+        bindTextures(from);
+        gl.uniform2fv(uniforms.direction, direction);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    }
+
+    function draw(scene) {
+      const { mesh, tiers, glow, squares } = gpu.programs;
+      const codes = gpu.tiers[current];
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.tones.framebuffer);
+      gl.viewport(0, 0, layout.cols, layout.rows);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.useProgram(mesh.linked);
+      for (const item of scene.items) drawItem(item, mesh.uniforms);
+      gl.bindVertexArray(null);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.disable(gl.DEPTH_TEST);
+
+      const { fog } = scene;
+      const pool = fog.pool
+        ? [fog.pool.x - layout.left, fog.pool.y - layout.top, fog.pool.r]
+        : [0, 0, 0];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, codes.framebuffer);
+      gl.useProgram(tiers.linked);
+      bindTextures(gpu.tones, gpu.tiers[1 - current], gpu.blue);
+      gl.uniform1f(tiers.uniforms.cellPx, layout.pitch / layout.dpr);
+      gl.uniform1f(tiers.uniforms.fogAmount, fog.amount);
+      gl.uniform3fv(tiers.uniforms.pool, pool);
+      gl.uniform1f(tiers.uniforms.time, fog.t);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.glow.framebuffer);
+      gl.viewport(0, 0, layout.glowWidth, layout.glowHeight);
+      gl.useProgram(glow.linked);
+      bindTextures(codes);
+      gl.uniform1i(glow.uniforms.pitch, layout.pitch);
+      gl.uniform1iv(glow.uniforms.sideOf, layout.sideOf);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      blur(layout.near, gpu.near);
+      blur(layout.wide, gpu.wide);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, layout.width, layout.height);
+      gl.useProgram(squares.linked);
+      bindTextures(codes, gpu.near, gpu.wide);
+      gl.uniform1i(squares.uniforms.pitch, layout.pitch);
+      gl.uniform1iv(squares.uniforms.sideOf, layout.sideOf);
+      gl.uniform1f(squares.uniforms.height, layout.height);
+      gl.uniform2f(
+        squares.uniforms.glowSpan,
+        layout.glowWidth * GLOW_TEXEL_PX,
+        layout.glowHeight * GLOW_TEXEL_PX,
+      );
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      current = 1 - current;
+    }
+
+    function frame(scene) {
+      lastScene = scene;
+      if (!lost) draw(scene);
+    }
+
+    function contextLost(event) {
+      // without this the browser never gives the context back
+      event.preventDefault();
+      lost = true;
+      for (const listener of lostListeners) listener();
+    }
+
+    function contextRestored() {
+      gpu = build();
+      if (!gpu) return;
+      lost = false;
+      meshes = new WeakMap();
+      allocate();
+      if (lastScene) draw(lastScene);
+      for (const listener of restoredListeners) listener();
+    }
+
+    canvas.addEventListener('webglcontextlost', contextLost);
+    canvas.addEventListener('webglcontextrestored', contextRestored);
+    resize();
+
+    return {
+      resize,
+      frame,
+      onLost(listener) {
+        lostListeners.push(listener);
+      },
+      onRestored(listener) {
+        restoredListeners.push(listener);
+      },
+      destroy() {
+        canvas.removeEventListener('webglcontextlost', contextLost);
+        canvas.removeEventListener('webglcontextrestored', contextRestored);
+        lost = true;
+        lastScene = null;
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      },
+    };
+  }
+
+  window.LATTICE = { table, create };
+})();
