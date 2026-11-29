@@ -1,0 +1,454 @@
+// The drawings tools/make-solids.js builds: each save's object and the seal as a distance field,
+// below 0 inside and turned to show its designed side to the lens, and the Go2's two poses.
+'use strict';
+
+const DEG = Math.PI / 180;
+
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+// half sizes bx, by, bz, edges rounded by r
+function box(x, y, z, bx, by, bz, r) {
+  const qx = Math.abs(x) - bx + r;
+  const qy = Math.abs(y) - by + r;
+  const qz = Math.abs(z) - bz + r;
+  const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0));
+  return outside + Math.min(Math.max(qx, qy, qz), 0) - r;
+}
+
+// radial over (a, c), axial along b: radius r, half length h, edges rounded by e
+function cylinder(a, b, c, r, h, e) {
+  const dx = Math.hypot(a, c) - r + e;
+  const dy = Math.abs(b) - h + e;
+  return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - e;
+}
+
+// a flat 2D distance d2 given thickness along z, half thickness h
+function extrude(d2, z, h) {
+  const dz = Math.abs(z) - h;
+  return Math.min(Math.max(d2, dz), 0) + Math.hypot(Math.max(d2, 0), Math.max(dz, 0));
+}
+
+// the same, its edges cut by a 45 degree bevel c wide
+function beveled(d2, z, h, c) {
+  const dz = Math.abs(z) - h;
+  return Math.max(d2, dz, (d2 + dz + c) * Math.SQRT1_2);
+}
+
+function roundRect(x, y, bx, by, r) {
+  const qx = Math.abs(x) - bx + r;
+  const qy = Math.abs(y) - by + r;
+  return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
+}
+
+// signed distance to a polygon given as flat [x0, y0, x1, y1, ...]
+function polygon(px, py, v) {
+  const n = v.length / 2;
+  let d = (px - v[0]) ** 2 + (py - v[1]) ** 2;
+  let sign = 1;
+  for (let i = 0; i < n; i++) {
+    const j = (i + n - 1) % n;
+    const vx = v[2 * i];
+    const vy = v[2 * i + 1];
+    const ex = v[2 * j] - vx;
+    const ey = v[2 * j + 1] - vy;
+    const wx = px - vx;
+    const wy = py - vy;
+    const t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1);
+    d = Math.min(d, (wx - ex * t) ** 2 + (wy - ey * t) ** 2);
+    const above = py >= vy;
+    const below = py < v[2 * j + 1];
+    const left = ex * wy > ey * wx;
+    if ((above && below && left) || (!above && !below && !left)) sign = -sign;
+  }
+  return sign * Math.sqrt(d);
+}
+
+// distance to a polyline given as flat [x0, y0, x1, y1, ...]
+function polyline(px, py, v) {
+  let d = Infinity;
+  for (let i = 0; i + 3 < v.length; i += 2) {
+    const ex = v[i + 2] - v[i];
+    const ey = v[i + 3] - v[i + 1];
+    const wx = px - v[i];
+    const wy = py - v[i + 1];
+    const t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1);
+    d = Math.min(d, (wx - ex * t) ** 2 + (wy - ey * t) ** 2);
+  }
+  return Math.sqrt(d);
+}
+
+function hash3(i, j, k) {
+  let h = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function noise3(x, y, z) {
+  const i = Math.floor(x);
+  const j = Math.floor(y);
+  const k = Math.floor(z);
+  const smooth = t => t * t * (3 - 2 * t);
+  const u = smooth(x - i);
+  const v = smooth(y - j);
+  const w = smooth(z - k);
+  const mix = (a, b, t) => a + (b - a) * t;
+  const layer = kk =>
+    mix(
+      mix(hash3(i, j, kk), hash3(i + 1, j, kk), u),
+      mix(hash3(i, j + 1, kk), hash3(i + 1, j + 1, kk), u),
+      v,
+    );
+  return mix(layer(k), layer(k + 1), w);
+}
+
+// a field turned about y by deg, carrying +z toward +x
+function turned(field, deg) {
+  const c = Math.cos(deg * DEG);
+  const s = Math.sin(deg * DEG);
+  return (x, y, z) => field(x * c - z * s, y, x * s + z * c);
+}
+
+// a field tipped about x by deg, its top toward +z
+function tipped(field, deg) {
+  const c = Math.cos(deg * DEG);
+  const s = Math.sin(deg * DEG);
+  return (x, y, z) => field(x, y * c + z * s, -y * s + z * c);
+}
+
+// a field rolled about z by deg, carrying +x toward +y
+function rolled(field, deg) {
+  const c = Math.cos(deg * DEG);
+  const s = Math.sin(deg * DEG);
+  return (x, y, z) => field(x * c + y * s, -x * s + y * c, z);
+}
+
+// a field moved by dx, dy and dz
+function shifted(field, dx, dy, dz) {
+  return (x, y, z) => field(x - dx, y - dy, z - dz);
+}
+
+// the seal: index.html's #seal as a coin, the H and the L cut through
+const SEAL_PATHS = (() => {
+  const curves = [
+    [32.4, 2.2, 48.6, 1.3, 62.6, 14.6, 62, 31.4],
+    [62, 31.4, 61.5, 47.9, 49.2, 61.4, 32.6, 62],
+    [32.6, 62, 16, 62.6, 2.2, 49.4, 2, 32.8],
+    [2, 32.8, 1.8, 16.6, 16, 3, 32.4, 2.2],
+  ];
+  const rim = [];
+  for (const c of curves) {
+    for (let k = 0; k < 24; k++) {
+      const t = k / 24;
+      const u = 1 - t;
+      const w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      rim.push(w[0] * c[0] + w[1] * c[2] + w[2] * c[4] + w[3] * c[6]);
+      rim.push(w[0] * c[1] + w[1] * c[3] + w[2] * c[5] + w[3] * c[7]);
+    }
+  }
+  // the symbol's 64 units across to about 2, y up
+  const scaled = points => points.map((v, i) => (i % 2 ? 32 - v : v - 32) / 30);
+  return {
+    rim: scaled(rim),
+    cuts: [
+      [14.2, 14.4, 23, 14, 23.6, 50.2, 14.6, 50.6],
+      [22, 29.2, 32.6, 28.8, 32.8, 36, 22.2, 36.4],
+      [31.4, 14.2, 40.4, 13.8, 40.8, 42.6, 51.6, 42.2, 52, 49.6, 31.8, 50.6],
+    ].map(scaled),
+  };
+})();
+
+function seal(x, y, z) {
+  // a flat face and a fully rounded rim, which takes the light at the upper left
+  const ROUND = 0.14;
+  const coin = extrude(polygon(x, y, SEAL_PATHS.rim) + ROUND, z, 0) - ROUND;
+  const letters = Math.min(...SEAL_PATHS.cuts.map(cut => polygon(x, y, cut)));
+  return Math.max(coin, -extrude(letters, z, 1));
+}
+
+// a quadrotor seen from above: a hub, and four arms out to a guard ring around each rotor
+const ROTOR_AT = 0.3;
+function drone(x, y, z) {
+  const ax = Math.abs(x);
+  const az = Math.abs(z);
+  const mx = ax - ROTOR_AT;
+  const mz = az - ROTOR_AT;
+  // each arm runs out along its diagonal, and each two-blade bar lies across it
+  const out = (ax + az) * Math.SQRT1_2;
+  const off = (ax - az) * Math.SQRT1_2;
+  return Math.min(
+    box(x, y, z, 0.09, 0.045, 0.13, 0.03),
+    box(x, y - 0.045, z + 0.01, 0.05, 0.02, 0.075, 0.012),
+    box(out - 0.18, y, off, 0.09, 0.03, 0.04, 0.015),
+    Math.hypot(Math.hypot(mx, mz) - 0.135, y) - 0.065,
+    box((mx - mz) * Math.SQRT1_2, y + 0.02, (mx + mz) * Math.SQRT1_2, 0.09, 0.012, 0.015, 0.006),
+    cylinder(mx, y + 0.015, mz, 0.028, 0.035, 0.008),
+    box(x, y + 0.05, z - 0.14, 0.045, 0.03, 0.04, 0.012),
+  );
+}
+
+// a waypoint pin as a map drops it on a goal: a heavy teardrop with a small hole through its head
+const PIN_HEAD_AT = 0.7;
+const PIN = (() => {
+  const points = [0, 0.02];
+  for (let k = 0; k <= 32; k++) {
+    const angle = (-24.3 + (228.6 * k) / 32) * DEG;
+    points.push(0.28 * Math.cos(angle), PIN_HEAD_AT + 0.28 * Math.sin(angle));
+  }
+  return points;
+})();
+function pin(x, y, z) {
+  const hole = Math.hypot(x, y - PIN_HEAD_AT) - 0.075;
+  return beveled(Math.max(polygon(x, y, PIN), -hole), z, 0.06, 0.04);
+}
+// the pin leans back about its tip, which stands in a flat ring wider than its head
+const leaningPin = tipped(pin, -25);
+function waypoint(x, y, z) {
+  const ring = roundRect(Math.hypot(x, z) - 0.38, y - 0.03, 0.06, 0.03, 0.012);
+  return Math.min(leaningPin(x, y, z), ring);
+}
+
+// a toy hatchback in profile, its nose toward +x, inside the corners of a tracker's box
+const CABIN = [-0.47, 0.35, 0.19, 0.35, 0, 0.56, -0.44, 0.56];
+const WINDOW = [-0.385, 0.4, 0.095, 0.4, -0.005, 0.51, -0.385, 0.51];
+const CAR_LEAN = [Math.cos(12 * DEG), Math.sin(12 * DEG)];
+const BRACKET_ARM = 0.16;
+const BRACKET_HALF = 0.04;
+function car(x, y, z) {
+  const az = Math.abs(z);
+  const wx = Math.abs(x) - 0.29;
+  const fromAxle = Math.hypot(wx, y - 0.13);
+  // the sides lean in toward the roof, which turns them to the lens
+  const side = CAR_LEAN[0] * (az - 0.2) + CAR_LEAN[1] * (y - 0.14);
+  const body = Math.max(roundRect(x, y - 0.245, 0.5, 0.105, 0.04), side, 0.185 - fromAxle);
+  const cabin = Math.max(polygon(x, y, CABIN), side, -polygon(x, y, WINDOW));
+  const wheels = Math.min(
+    cylinder(wx, az - 0.15, y - 0.13, 0.13, 0.05, 0.02),
+    cylinder(wx, az - 0.15, y - 0.13, 0.045, 0.065, 0.01),
+    cylinder(wx, z, y - 0.13, 0.03, 0.15, 0.005),
+  );
+  return Math.min(body, cabin, wheels, leaningBrackets(x, y - 0.28, z));
+}
+
+// the corners of the box a tracker draws around the car, which lean back as the car's sides do
+function brackets(x, y, z) {
+  const cx = Math.abs(x) - 0.63;
+  const cy = Math.abs(y) - 0.38;
+  return Math.min(
+    box(cx + BRACKET_ARM / 2, cy, z, BRACKET_ARM / 2, BRACKET_HALF, BRACKET_HALF, 0.01),
+    box(cx, cy + BRACKET_ARM / 2, z, BRACKET_HALF, BRACKET_ARM / 2, BRACKET_HALF, 0.01),
+  );
+}
+const leaningBrackets = tipped(brackets, -12);
+
+// a bar from a to b at depth a[2], w wide and d deep
+function bar(x, y, z, a, b, w, d) {
+  const ex = b[0] - a[0];
+  const ey = b[1] - a[1];
+  const length = Math.hypot(ex, ey);
+  const px = x - (a[0] + b[0]) / 2;
+  const py = y - (a[1] + b[1]) / 2;
+  const along = (px * ex + py * ey) / length;
+  const across = (py * ex - px * ey) / length;
+  return box(along, across, z - a[2], (length + w) / 2, w / 2, d / 2, 0.02);
+}
+
+// a toy humanoid mid-stride toward +x, its right side toward +z: right leg and left arm forward
+function humanoid(x, y, z) {
+  const az = Math.abs(z);
+  // the visor: a band around the head that slopes in under its brow
+  const band = Math.max(y - 0.94, 0.88 - y, -x - 0.03);
+  const brow = Math.max(Math.abs(x), az) - 0.12 + 0.4 * (0.94 - y);
+  const head = Math.max(box(x, y - 0.88, z, 0.12, 0.11, 0.12, 0.03), -Math.max(band, -brow));
+  // the torso is wider at the shoulders than at the waist
+  const taper = (az - 0.15 - 0.17 * (y - 0.45)) * 0.986;
+  const torso = Math.max(box(x, y - 0.6, z, 0.11, 0.15, 0.21, 0.03), taper);
+  return Math.min(
+    head,
+    box(x, y - 0.76, z, 0.06, 0.03, 0.06, 0.01),
+    torso,
+    box(x, y - 0.43, z, 0.1, 0.05, 0.15, 0.03),
+    cylinder(x, az - 0.3, y - 0.69, 0.045, 0.045, 0.01),
+    cylinder(x, az - 0.14, y - 0.4, 0.05, 0.05, 0.01),
+    bar(x, y, z, [0, 0.69, 0.27], [-0.08, 0.55, 0.27], 0.12, 0.12),
+    bar(x, y, z, [-0.08, 0.55, 0.27], [-0.12, 0.42, 0.27], 0.11, 0.11),
+    bar(x, y, z, [0, 0.69, -0.27], [0.09, 0.56, -0.27], 0.12, 0.12),
+    bar(x, y, z, [0.09, 0.56, -0.27], [0.21, 0.47, -0.27], 0.11, 0.11),
+    bar(x, y, z, [0, 0.4, 0.095], [0.14, 0.25, 0.095], 0.15, 0.15),
+    bar(x, y, z, [0.14, 0.25, 0.095], [0.2, 0.1, 0.095], 0.14, 0.14),
+    box(x - 0.27, y - 0.045, z - 0.095, 0.13, 0.045, 0.08, 0.02),
+    bar(x, y, z, [0, 0.4, -0.095], [-0.06, 0.25, -0.095], 0.15, 0.15),
+    bar(x, y, z, [-0.06, 0.25, -0.095], [-0.21, 0.13, -0.095], 0.14, 0.14),
+    box(x + 0.2, y - 0.055, z + 0.095, 0.13, 0.045, 0.08, 0.02),
+  );
+}
+
+// a flight of stairs climbing toward +x, its stepped side toward +z, a lip on each tread
+const STAIR_STEPS = 3;
+function stairs(x, y, z) {
+  let d = Infinity;
+  for (let k = 0; k < STAIR_STEPS; k++) {
+    const rise = (k + 1) / STAIR_STEPS;
+    const from = k / STAIR_STEPS;
+    d = Math.min(
+      d,
+      box(x - from / 2, y - rise / 2, z, (1 - from) / 2, rise / 2, 0.32, 0.012),
+      box(x - from / 2 + 0.015, y - rise + 0.02, z, (1 - from) / 2 + 0.015, 0.02, 0.32, 0.008),
+    );
+  }
+  return d;
+}
+
+// a hand of three chamfered cards fanned about a point well below them, a diamond cut through one
+const CARD = [0.16, 0.26];
+const FAN_DEG = 20;
+const FAN_PIVOT_Y = -0.86;
+function card(x, y, z) {
+  return beveled(roundRect(x, y, CARD[0], CARD[1], 0.035), z, 0.05, 0.08);
+}
+function frontCard(x, y, z) {
+  const corner = [Math.abs(x + Math.sign(y) * 0.1), Math.abs(y) - 0.18];
+  return Math.max(
+    card(x, y, z),
+    (1 - Math.abs(x) / 0.09 - Math.abs(y) / 0.135) * 0.05,
+    (1 - corner[0] / 0.025 - Math.abs(corner[1]) / 0.035) * 0.02,
+  );
+}
+const CARDS_BEHIND = [-1, 1].map(k => {
+  const fanned = shifted(rolled(shifted(card, 0, -FAN_PIVOT_Y, 0), FAN_DEG * k), 0, FAN_PIVOT_Y, 0);
+  return shifted(fanned, 0, 0, -0.08);
+});
+function hand(x, y, z) {
+  return Math.min(frontCard(x, y, z), ...CARDS_BEHIND.map(behind => behind(x, y, z)));
+}
+
+// a knight on a round base, facing -x, cut from a thick slab
+const KNIGHT = [
+  0.27, 0.17, 0.3, 0.4, 0.29, 0.6, 0.22, 0.8, 0.14, 0.92, 0.1, 1, 0.03, 0.9, -0.04, 0.88, -0.2,
+  0.76, -0.38, 0.66, -0.43, 0.58, -0.41, 0.5, -0.28, 0.48, -0.13, 0.52, -0.09, 0.44, -0.16, 0.36,
+  -0.24, 0.26, -0.24, 0.17,
+];
+function knight(x, y, z) {
+  const eye = Math.hypot(x - 0.02, y - 0.76) - 0.03;
+  return Math.min(
+    beveled(Math.max(polygon(x, y, KNIGHT), -eye), z, 0.13, 0.07),
+    cylinder(x, y - 0.06, z, 0.36, 0.06, 0.02),
+    cylinder(x, y - 0.145, z, 0.29, 0.03, 0.012),
+  );
+}
+
+// a small planet with raised land, inside its ring
+const ringOf = rolled(
+  tipped((x, y, z) => roundRect(Math.hypot(x, z) - 0.45, y, 0.05, 0.03, 0.012), 12),
+  14,
+);
+function planet(x, y, z) {
+  const n =
+    noise3(x * 7 + 3.1, y * 7 + 1.7, z * 7 + 4.3) * 0.75 +
+    noise3(x * 16 + 1, y * 16 + 2, z * 16 + 3) * 0.25;
+  const land = n > 0.5 ? 0.028 * (n - 0.5) : 0;
+  return Math.min(Math.hypot(x, y, z) - 0.29 - land, ringOf(x, y, z));
+}
+
+// one thick ribbon of signal leaning back: noisy on its left half, the same wave clean on its right
+const SIGNAL = (() => {
+  const clean = x => 0.14 * Math.sin(4 * Math.PI * x);
+  const points = [];
+  for (let k = 0; k < 5; k++) {
+    const x = -0.5 + k / 10;
+    points.push(x, clean(x) + (k % 2 ? 1 : -1) * (0.08 + 0.03 * hash3(k, 7, 3)));
+  }
+  for (let k = 0; k <= 32; k++) {
+    const x = k / 64;
+    points.push(x, clean(x));
+  }
+  return points;
+})();
+function ribbon(x, y, z) {
+  return extrude(polyline(x, y, SIGNAL) - 0.04, z, 0.1) - 0.012;
+}
+
+// an autoencoder's layers: wide, narrowing to the code, wide again
+const LAYERS = [0.62, 0.42, 0.22, 0.42, 0.62];
+function hourglass(x, y, z) {
+  let d = Infinity;
+  LAYERS.forEach((half, k) => {
+    d = Math.min(d, box(x, y - 0.66 + 0.33 * k, z, half, 0.1, half, 0.03));
+  });
+  return d;
+}
+
+// a crossbuck on its post, square to the lens, over a short piece of track
+const BUCK = [33, -33].map(a => [Math.cos(a * DEG), Math.sin(a * DEG)]);
+function crossbuck(x, y, z) {
+  const boards = BUCK.map(([c, s], k) => {
+    const by = y - 0.66;
+    const board = roundRect(c * x + s * by, -s * x + c * by, 0.48, 0.1, 0.015);
+    return beveled(board, z - 0.07 - 0.05 * k, 0.06, 0.055);
+  });
+  return Math.min(...boards, box(x, y - 0.37, z, 0.075, 0.33, 0.06, 0.012));
+}
+// the sign leans back about the post's foot, past the lens's pitch, so its face catches the light
+const leaningBuck = tipped(crossbuck, -15);
+function crossing(x, y, z) {
+  const tie = x - 0.26 * clamp(Math.round(x / 0.26), -1, 1);
+  return Math.min(
+    leaningBuck(x, y, z),
+    box(x, y - 0.115, Math.abs(z) - 0.1, 0.36, 0.035, 0.04, 0.02),
+    box(tie, y - 0.04, z, 0.07, 0.04, 0.17, 0.02),
+  );
+}
+
+// a capsule along x, its cap toward -x and fatter than its body, with a step at the seam
+function capsulePill(x, y, z) {
+  const out = Math.hypot(y - 0.19, z);
+  const body = Math.hypot(x - clamp(x, -0.02, 0.31), out) - 0.155;
+  const cap = Math.max(Math.hypot(x - clamp(x, -0.285, 0), out) - 0.19, x);
+  return Math.min(body, cap);
+}
+// the capsule rises away from the lens toward its body's end, a scored tablet beside its middle
+const risingPill = turned(capsulePill, 30);
+function pills(x, y, z) {
+  const tx = x - 0.2;
+  const tz = z - 0.36;
+  const tablet = Math.max(
+    cylinder(tx, y - 0.05, tz, 0.23, 0.05, 0.025),
+    -box(tx, y - 0.1, tz, 0.022, 0.03, 0.33, 0),
+  );
+  return Math.min(risingPill(x, y, z), tablet);
+}
+
+// each save's object turned to show its designed side to the lens at yaw 0, from its pitch
+const FIELDS = {
+  drone: { field: tipped(turned(drone, 8), 10), pitchDeg: 60 },
+  vlm: { field: turned(waypoint, -28), pitchDeg: 17 },
+  flowcount: { field: turned(car, -3), pitchDeg: 12 },
+  g1: { field: turned(humanoid, -120), pitchDeg: 10 },
+  isaaclab: { field: turned(stairs, -20), pitchDeg: 28 },
+  poker: { field: tipped(hand, -22), pitchDeg: 12 },
+  chess: { field: turned(knight, -25), pitchDeg: 20 },
+  planet: { field: planet, pitchDeg: 15 },
+  denoise: { field: turned(tipped(ribbon, -25), -20), pitchDeg: 15 },
+  compression: { field: turned(hourglass, -30), pitchDeg: 12 },
+  railway: { field: turned(crossing, -6), pitchDeg: 10 },
+  chemo: { field: pills, pitchDeg: 38 },
+};
+const SEAL = { field: seal, pitchDeg: 15 };
+
+// thigh and calf angles in radians: one diagonal pair planted and pushing back, one swinging
+const TROT = {
+  FR: { thigh: 0.7, calf: -2.1 },
+  RL: { thigh: 0.7, calf: -2.1 },
+  FL: { thigh: 1.15, calf: -1.75 },
+  RR: { thigh: 1.15, calf: -1.75 },
+};
+// each Go2's heading at yaw 0 from the lens toward +x, and how far its skin stands out in meters
+const GO2 = {
+  'go2-stand': { headDeg: -60, pitchDeg: 8, skinOut: 0.004 },
+  // which keeps the trot's legs two squares thick in Work's slot
+  go2: { pose: TROT, headDeg: 80, pitchDeg: 14, skinOut: 0.01 },
+};
+
+// the startup's two boxes
+const BOX_PITCH_DEG = 15;
+
+module.exports = { FIELDS, SEAL, GO2, BOX_PITCH_DEG };

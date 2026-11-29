@@ -1,7 +1,6 @@
-// The art's objects, read from media/solids.bin (written by tools/make-solids.js). SOLIDS.load()
-// fetches the file once and resolves to { get(name) }, each mesh with its largest side 1, its
-// designed side toward an orbit lens at yaw 0 looking down from its pitchDeg, and its origin where
-// its picture sits in the middle of the box distance() fits it to.
+// The art's objects in media/solids.bin, written by tools/make-solids.js: SOLIDS.load() fetches it
+// once and resolves to { get(name) }, each mesh its largest side 1, its designed side toward a lens
+// at yaw 0 looking down from its pitchDeg, and a save's origin the middle of its picture.
 (() => {
   'use strict';
 
@@ -13,8 +12,7 @@
 
   let loading = null;
 
-  // u32 count, then each mesh's name, i8 pitch in degrees, u32 vertex and index counts, i16 xyz,
-  // i8 normals, u16 indices
+  // u32 count; then u8 name length, name, i8 pitch, u32 counts, i16 xyz, i8 normals, u16 indices
   function read(buffer) {
     const bytes = new DataView(buffer);
     const utf8 = new TextDecoder();
@@ -45,8 +43,7 @@
     return { get: name => meshes.get(name) };
   }
 
-  // the orbit lens distance at which the solid fills at most FILL of a w x h box at each rock yaw,
-  // or turn yaw: a vertex at view x, y, z (z toward the lens) needs z + max(|y|, |x| h / w) / reach
+  // the lens distance at which the solid fills at most FILL of a w x h box as it rocks or turns
   function distance(mesh, w, h, around = false) {
     const yaws = around
       ? Array.from({ length: 24 }, (_, k) => 15 * k)
@@ -72,11 +69,12 @@
   window.SOLIDS = {
     FOV_DEG,
     ROCK_DEG,
+    FILL,
     distance,
     load() {
       loading =
         loading ||
-        fetch('media/solids.bin?v=3')
+        fetch('media/solids.bin?v=2')
           .then(response => {
             if (!response.ok) throw new Error(`media/solids.bin: ${response.status}`);
             return response.arrayBuffer();
