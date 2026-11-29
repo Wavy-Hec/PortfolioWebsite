@@ -6,6 +6,8 @@
 
   const NAME = 'Hector Lugo III';
   const HOVER_REST_MS = 120;
+  // a hand holding the pointer still trembles about this much
+  const REST_RADIUS_PX = 4;
   const SELECT_MS = 200;
   const SCREEN_OUT_MS = 150;
   const SCREEN_IN_MS = 250;
@@ -67,7 +69,15 @@
     return span;
   }
 
-  // each role's title, place and dates become one button that opens its description
+  // each role's title, place and dates become one button. On touch its description opens in
+  // place; with a fine pointer the selected role's description shows in one panel beside the list,
+  // so no row moves when the selection does
+  const descriptions = new Map();
+  const roleData = document.createElement('aside');
+  roleData.className = 'role-data';
+  roleData.id = 'role-data';
+  roleData.hidden = true;
+
   function makeRoles() {
     return [...document.querySelectorAll('.jobs > li')].map((job, i) => {
       const heading = job.querySelector('h3');
@@ -75,17 +85,19 @@
       const text = document.createElement('div');
       text.className = 'role-text';
       text.id = 'role-' + (i + 1);
+      text.hidden = true;
       text.append(
         ...[...heading.parentElement.children].filter(el => el !== heading && el !== place),
       );
       const role = document.createElement('button');
       role.type = 'button';
       role.className = 'role';
-      role.setAttribute('aria-controls', text.id);
+      role.setAttribute('aria-controls', FINE ? roleData.id : text.id);
       role.append(spanOf(heading, 'role-title'), ' ', spanOf(place, 'org'), ' ');
       role.append(job.querySelector('.when'));
       heading.replaceChildren(role);
       job.replaceChildren(heading, text);
+      descriptions.set(role, text);
       setOpen(role, false);
       role.addEventListener('click', () => {
         if (FINE) select(roles, role);
@@ -95,11 +107,18 @@
     });
   }
 
-  const descriptionOf = role => document.getElementById(role.getAttribute('aria-controls'));
-
   function setOpen(role, open) {
     role.setAttribute('aria-expanded', String(open));
-    descriptionOf(role).hidden = !open;
+    if (!FINE) descriptions.get(role).hidden = !open;
+  }
+
+  function showRole(chosen) {
+    for (const role of roles.items) setOpen(role, role === chosen);
+    if (!FINE) return;
+    const hadFocus = roleData.contains(document.activeElement);
+    roleData.replaceChildren(...descriptions.get(chosen).cloneNode(true).childNodes);
+    roleData.hidden = false;
+    if (hadFocus) chosen.focus({ preventScroll: true });
   }
 
   const saveData = document.querySelector('.save-data');
@@ -150,17 +169,16 @@
     value: slot => slot.dataset.slug,
     light: lightUp,
     show: showSave,
-    panel: () => saveData,
+    panel: saveData,
   };
   const roles = {
     items: makeRoles(),
-    value: role => role.getAttribute('aria-controls'),
+    value: role => descriptions.get(role).id,
     light: lightUp,
-    show: chosen => {
-      for (const role of roles.items) setOpen(role, role === chosen);
-    },
-    panel: () => descriptionOf(roles.selected),
+    show: showRole,
+    panel: roleData,
   };
+  if (FINE) document.querySelector('.jobs').after(roleData);
   const lists = new Map([
     ['', menu],
     ['work', work],
@@ -238,7 +256,7 @@
 
   let resting = null;
 
-  function rest(list, item) {
+  function rest(list, item, point) {
     if (resting) clearTimeout(resting.timer);
     resting = null;
     if (!item) return;
@@ -248,7 +266,14 @@
       select(list, item);
       if (keyboard) item.focus({ preventScroll: true });
     }, HOVER_REST_MS);
-    resting = { item, timer };
+    resting = { item, timer, x: point.x, y: point.y };
+  }
+
+  // still: within a few pixels of where the pointer came to rest, and not drifting from there
+  // toward the list's panel (a drift, not one move, so a trembling hand does not aim)
+  function still(list, point) {
+    if (Math.hypot(point.x - resting.x, point.y - resting.y) > REST_RADIUS_PX) return false;
+    return !list.panel || !headsInto(resting, point, list.panel.getBoundingClientRect());
   }
 
   let saveTimer = 0;
@@ -401,6 +426,19 @@
   });
 
   const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  const idle = () => document.activeElement.matches('body, main, .screen-h');
+
+  // a key pressed while a screen fades out is for the screen coming in, except Enter on a control
+  // of the bands, or on the link to the screen coming in, which go() takes as the same press
+  function forIncoming(key) {
+    if (!fading || fading.in) return false;
+    if (key !== 'Enter') return true;
+    const list = lists.get(current);
+    const pressed = idle() ? list && list.selected : document.activeElement;
+    if (pressed && !screens.get(current).contains(pressed)) return false;
+    const link = pressed && pressed.closest('a[href^="#"]');
+    return !link || resolve(link.getAttribute('href').slice(1)) !== fading.route;
+  }
 
   document.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -410,42 +448,42 @@
       back();
       return;
     }
+    const arrow = ARROWS.includes(event.key);
+    if (!arrow && event.key !== 'Enter') return;
+    if (forIncoming(event.key)) {
+      // the leaving screen's control does not take the Enter
+      if (!arrow) event.preventDefault();
+      settle();
+    }
     const list = lists.get(current);
     if (!list) return;
-    if (ARROWS.includes(event.key)) {
+    if (arrow) {
       event.preventDefault();
       const next = list.selected ? neighbour(list, event.key) : list.items[0];
       if (!next) return;
       select(list, next);
       next.focus();
-    } else if (
-      event.key === 'Enter' &&
-      list.selected &&
-      event.target.matches('body, main, .screen-h')
-    ) {
+    } else if (list.selected && idle()) {
       list.selected.click();
     }
   });
 
-  let lastPoint = null;
-
-  // the pointer selects what it rests on, so a sweep across a list changes nothing; a move that
-  // heads into the list's panel keeps what is selected, so its links belong to the item meant
+  // a fine pointer selects what it holds still on, so a sweep at any speed changes nothing, and a
+  // move toward the list's panel keeps what is selected, so the panel's links belong to the item
+  // meant; on touch screens nothing is selected, whatever else points
   document.addEventListener(
     'pointermove',
     event => {
-      if (event.pointerType === 'touch') return;
-      const from = lastPoint;
-      lastPoint = { x: event.clientX, y: event.clientY };
+      if (!FINE || event.pointerType === 'touch') return;
+      const point = { x: event.clientX, y: event.clientY };
       const list = lists.get(current);
       const item = list && list.items.find(el => el.contains(event.target));
       if (!item || item === list.selected) {
         rest();
         return;
       }
-      const panel = list.panel && list.selected && list.panel();
-      const aiming = from && panel && headsInto(from, lastPoint, panel.getBoundingClientRect());
-      if (aiming || !resting || resting.item !== item) rest(list, item);
+      if (resting && resting.item === item && still(list, point)) return;
+      rest(list, item, point);
     },
     { passive: true },
   );
