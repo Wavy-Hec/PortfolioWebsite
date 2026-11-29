@@ -39,13 +39,13 @@
   font-size: var(--t-info);
   letter-spacing: 0.02em;
 }
-/* on touch a caption that wraps under the buttons clears their boxes, and the buttons stay put */
+/* on touch a caption under the buttons stays out of a tap's 10 px pull; the buttons stay put */
 @media (pointer: coarse) {
   .track {
-    row-gap: 10px;
+    row-gap: 18px;
   }
   .track .plate {
-    margin-bottom: 6px;
+    margin-bottom: -2px;
   }
 }
 .track.still .pause {

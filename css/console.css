@@ -766,15 +766,15 @@ html:not(.js) .jobs > li {
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
-/* on touch a title's box runs 11 px past its letters, so the venue and the code make room */
+/* on touch titles reach 11 px past their letters; words near them stay out of a tap's 10 px pull */
 @media (pointer: coarse) {
   .pubs .t > .ctl {
     padding-block: 11px;
   }
   .pubs li {
-    row-gap: 10px;
+    row-gap: 16px;
   }
-  .pubs .note:has(.ctl) {
+  .pubs .note {
     margin-top: 21px;
   }
 }
@@ -853,14 +853,14 @@ html:not(.js) .jobs > li {
   margin-top: 4px;
   font-size: var(--t-body);
 }
-/* on touch the address and the links keep their boxes off the words above and off each other */
+/* on touch the words above the address and the links stay out of a tap's 10 px pull */
 @media (pointer: coarse) {
   .brand .mail {
-    margin-top: 0;
+    margin-top: 10px;
   }
   .cols ul {
     row-gap: 20px;
-    margin-top: 10px;
+    margin-top: 18px;
   }
 }
 .legal {
