@@ -340,9 +340,9 @@
       <div class="save-text">
         <h2 class="screen-h" id="work/flowcount" tabindex="-1">FlowCount: <span class="nw">real-time</span> traffic analytics</h2>
         <dl class="save-meta"></dl>
-        <p class="save-line">YOLO11 detections feed a ByteTrack-style tracker.</p>
+        <p class="save-line">YOLO11 detections feed a ByteTrack-style tracker (Kalman filter + Hungarian matching) for line counts, wrong-way alerts, zone occupancy, and heatmaps from webcam, video, or RTSP input.</p>
         <div class="save-body">
-          <p>YOLO11 detections feed a ByteTrack-style tracker (Kalman filter + Hungarian matching) for line counts, wrong-way alerts, zone occupancy, and heatmaps from webcam, video, or RTSP input. Web dashboard, Docker deploy, CI.</p>
+          <p>Web dashboard, Docker deploy, CI.</p>
         </div>
         <p class="save-links">
           <a class="link" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">GitHub<span class="sr-only">: FlowCount</span></a>
@@ -368,9 +368,9 @@
         <dl class="save-meta">
           <div><dt>Status</dt><dd>In simulation</dd></div>
         </dl>
-        <p class="save-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</p>
+        <p class="save-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors, trained in MuJoCo and Isaac Sim.</p>
         <div class="save-body">
-          <p>PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors, trained in MuJoCo and Isaac Sim.<span class="needs-js later"> The sketch below takes the same two commands.</span></p>
+          <p class="needs-js later">The sketch below takes the same two commands.</p>
         </div>
         <p class="save-links">
           <a class="link" href="https://github.com/Wavy-Hec/VLM/tree/main/vlmrl/rl" rel="noopener">GitHub<span class="sr-only">: Go2 locomotion</span></a>
@@ -443,9 +443,9 @@
         <dl class="save-meta">
           <div><dt>Status</dt><dd>In simulation</dd></div>
         </dl>
-        <p class="save-line">Walking policies for the Unitree G1 humanoid.</p>
+        <p class="save-line">Walking policies for the Unitree G1 humanoid, learned by imitation from motion-capture data in LocoMuJoCo (MuJoCo, JAX).</p>
         <div class="save-body">
-          <p>Walking policies for the Unitree G1 humanoid, learned by imitation from motion-capture data in LocoMuJoCo (MuJoCo, JAX). In simulation, the same VLM navigator that drives the Go2 commands the G1 too.</p>
+          <p>In simulation, the same VLM navigator that drives the Go2 commands the G1 too.</p>
         </div>
         <p class="save-links"></p>
       </div>
@@ -457,10 +457,8 @@
       <div class="save-text">
         <h2 class="screen-h" id="work/isaaclab" tabindex="-1">RL in Isaac Lab</h2>
         <dl class="save-meta"></dl>
-        <p class="save-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</p>
-        <div class="save-body">
-          <p>A fork of Isaac Lab for multi-agent systems and legged locomotion, with LocoMuJoCo for imitation and benchmarking.</p>
-        </div>
+        <p class="save-line">A fork of Isaac Lab for multi-agent systems and legged locomotion, with LocoMuJoCo for imitation and benchmarking.</p>
+        <div class="save-body"></div>
         <p class="save-links">
           <a class="link" href="https://github.com/Wavy-Hec/RL_IsaacLab" rel="noopener">GitHub<span class="sr-only">: RL in Isaac Lab</span></a>
         </p>
@@ -476,9 +474,9 @@
           <div><dt>Year</dt><dd>2026</dd></div>
           <div><dt>Status</dt><dd>Built for fun</dd></div>
         </dl>
-        <p class="save-line">A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard.</p>
+        <p class="save-line">A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard, evaluated in mbb/hand with 95% CIs.</p>
         <div class="save-body">
-          <p>A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard, evaluated in mbb/hand with 95% CIs. It runs as a real-time browser poker table over FastAPI + WebSockets, with CI and tests.</p>
+          <p>It runs as a real-time browser poker table over FastAPI + WebSockets, with CI and tests.</p>
         </div>
         <p class="save-links">
           <button type="button" class="watch" aria-expanded="false" aria-controls="clip-poker" hidden>Watch a hand</button>
@@ -498,10 +496,8 @@
         <dl class="save-meta">
           <div><dt>Status</dt><dd>Built for fun</dd></div>
         </dl>
-        <p class="save-line">AlphaZero-style self-play for Gardner chess.</p>
-        <div class="save-body">
-          <p>AlphaZero-style self-play for Gardner chess (5 × 5) built on Pgx, with batched, JIT-compiled GPU rollouts in JAX and MCTS via Gumbel MuZero.</p>
-        </div>
+        <p class="save-line">AlphaZero-style self-play for Gardner chess (5 × 5) built on Pgx, with batched, JIT-compiled GPU rollouts in JAX and MCTS via Gumbel MuZero.</p>
+        <div class="save-body"></div>
         <p class="save-links">
           <a class="link" href="https://github.com/Wavy-Hec/Chess-AlphaGO" rel="noopener">GitHub<span class="sr-only">: Chess-AlphaGO</span></a>
         </p>
@@ -547,10 +543,8 @@
       <div class="save-text">
         <h2 class="screen-h" id="work/compression" tabindex="-1">Senior project: autoencoder state compression for RL</h2>
         <dl class="save-meta"></dl>
-        <p class="save-line">Compressing the observations a PPO agent sees with an autoencoder.</p>
-        <div class="save-body">
-          <p>Compressing the observations a PPO agent sees with an autoencoder, and measuring how the compression affects its performance.</p>
-        </div>
+        <p class="save-line">Compressing the observations a PPO agent sees with an autoencoder, and measuring how the compression affects its performance.</p>
+        <div class="save-body"></div>
         <p class="save-links">
           <a class="link" href="https://github.com/Wavy-Hec/Senior_AEproject" rel="noopener">GitHub<span class="sr-only">: senior project</span></a>
         </p>
@@ -566,10 +560,8 @@
           <div><dt>Year</dt><dd>2023</dd></div>
           <div><dt>Venue</dt><dd>ASME JRC 2024</dd></div>
         </dl>
-        <p class="save-line">The open-source code behind the ASME JRC 2024 paper.</p>
-        <div class="save-body">
-          <p>The open-source code behind the ASME JRC 2024 paper: spectral clustering over USDOT railway crossing accident records.</p>
-        </div>
+        <p class="save-line">The open-source code behind the ASME JRC 2024 paper: spectral clustering over USDOT railway crossing accident records.</p>
+        <div class="save-body"></div>
         <p class="save-links">
           <a class="link" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">GitHub<span class="sr-only">: railway crossing accidents</span></a>
         </p>
@@ -585,9 +577,9 @@
           <div><dt>Year</dt><dd>2025</dd></div>
           <div><dt>Venue</dt><dd>ICICT 2025</dd></div>
         </dl>
-        <p class="save-line">A Decision Transformer learns personalized dosing from offline patient data.</p>
+        <p class="save-line">A Decision Transformer learns personalized dosing from offline patient data, framing treatment planning as offline RL.</p>
         <div class="save-body">
-          <p>A Decision Transformer learns personalized dosing from offline patient data, framing treatment planning as offline RL. Published at ICICT 2025.</p>
+          <p>Published at ICICT 2025.</p>
         </div>
         <p class="save-links">
           <a class="link" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Paper<span class="sr-only">: chemotherapy dosing</span></a>

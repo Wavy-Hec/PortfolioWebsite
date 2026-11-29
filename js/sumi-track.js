@@ -1004,20 +1004,23 @@
       }).observe(canvas);
     }
 
+    // the plate's box changes with the window and when its screen shows again: coming back from
+    // hidden it is laid out at once, a window being resized once it settles
     let resizeTimer = 0;
-    addEventListener(
-      'resize',
-      () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
+    let boxWidth = 0;
+    new ResizeObserver(entries => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(
+        () => {
           if (resize()) {
             for (const part of repaint) part();
           }
           draw(acc / FRAME_S);
-        }, 150);
-      },
-      { passive: true },
-    );
+        },
+        boxWidth ? 150 : 0,
+      );
+      boxWidth = entries[entries.length - 1].contentRect.width;
+    }).observe(canvas);
   }
 
   // the plate opens on traffic already under way, run ahead in short slices so no task is long

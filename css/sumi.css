@@ -107,6 +107,10 @@ main:focus {
 html.js .later {
   display: none;
 }
+/* the browser's own scroll to a deep link's heading stops at the top, where the screen begins */
+html.js .screen-h {
+  scroll-margin-top: 100vh;
+}
 .defs {
   position: absolute;
   width: 0;
