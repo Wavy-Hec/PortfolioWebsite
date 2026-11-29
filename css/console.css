@@ -33,9 +33,9 @@
   --column-gap: clamp(32px, 5.5vw, 88px);
   --side: clamp(300px, 27vw, 440px);
 
-  /* the selection's mark: 2 x 2 cells of the lattice, lit in bright accent squares */
+  /* the selection's mark: 2 x 2 cells of the lattice, lit in bright accent squares a pixel apart */
   --cell: 4px;
-  --square: 3.5px;
+  --square: 3px;
   --mark: calc(var(--cell) + var(--square));
   --mark-gap: 12px;
   --select-ms: 200ms;
@@ -179,6 +179,20 @@ html.js .later {
 @media (hover: hover) {
   .ctl:hover {
     color: var(--ink-hi);
+  }
+}
+/* on touch every control is a target of 40 px or more each way; its margins give the space back */
+@media (pointer: coarse) {
+  .ctl {
+    padding: max(10px, 21px - 0.5lh) 6px;
+    margin: calc(-1 * max(10px, 21px - 0.5lh)) -6px;
+  }
+  /* in a band the label's line is the band's height */
+  .band.top .ctl,
+  .band.bottom .ctl {
+    padding-block: 0;
+    margin-block: 0;
+    line-height: var(--band);
   }
 }
 
@@ -585,6 +599,7 @@ section.screen[data-route^='work/'] {
 }
 .save-art {
   order: -1;
+  width: min(100%, 38dvh * 16 / 9);
   aspect-ratio: 16 / 9;
   margin-bottom: 24px;
 }
@@ -600,6 +615,7 @@ section.screen[data-route^='work/'] {
     grid-row: 1;
     position: sticky;
     top: var(--pad);
+    width: auto;
     aspect-ratio: auto;
     min-height: calc(var(--area) - 2 * var(--pad));
     margin: 0;
@@ -655,7 +671,14 @@ section.screen[data-route^='work/'] {
   padding-bottom: 16px;
 }
 .role-data {
+  display: grid;
   margin-top: 16px;
+}
+.role-data > * {
+  grid-area: 1 / 1;
+}
+.role-data > :not(.is-selected) {
+  visibility: hidden;
 }
 .role-text p + p,
 .role-data p + p {
@@ -760,8 +783,7 @@ html:not(.js) .jobs > li {
   margin-top: clamp(16px, 3vh, 28px);
 }
 .print img {
-  width: auto;
-  max-height: calc(var(--area) - 2 * var(--pad) - 64px);
+  width: min(660px, (var(--area) - 2 * var(--pad) - 64px) * 660 / 933);
   /* the print's average brightness held under about 40% */
   filter: brightness(0.66);
 }
@@ -842,7 +864,7 @@ html:not(.js) .jobs > li {
 @media (width < 720px) {
   :root {
     --cell: 3px;
-    --square: 2.5px;
+    --square: 2px;
     --mark-gap: 8px;
   }
   .band-menu {
@@ -865,16 +887,5 @@ html:not(.js) .jobs > li {
   }
   .band.bottom .pause {
     margin-left: 0;
-  }
-}
-/* squares of whole device pixels on screens of one pixel per css pixel */
-@media (resolution < 1.5dppx) {
-  :root {
-    --square: 3px;
-  }
-}
-@media (resolution < 1.5dppx) and (width < 720px) {
-  :root {
-    --square: 2px;
   }
 }

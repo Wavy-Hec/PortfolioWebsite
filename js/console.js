@@ -72,9 +72,10 @@
   }
 
   // each role's title, place and dates become one button. On touch its description opens in
-  // place; with a fine pointer the selected role's description shows in one panel beside the list,
-  // so no row moves when the selection does
+  // place; with a fine pointer one panel holds every description and shows the selected one, so it
+  // keeps its height and no row moves when the selection does
   const descriptions = new Map();
+  const copies = new Map();
   const roleData = document.createElement('aside');
   roleData.className = 'role-data';
   roleData.id = 'role-data';
@@ -118,7 +119,7 @@
     for (const role of roles.items) setOpen(role, role === chosen);
     if (!FINE) return;
     const hadFocus = roleData.contains(document.activeElement);
-    roleData.replaceChildren(...descriptions.get(chosen).cloneNode(true).childNodes);
+    for (const [role, copy] of copies) lightUp(copy, role === chosen);
     roleData.hidden = false;
     if (hadFocus) chosen.focus({ preventScroll: true });
   }
@@ -180,7 +181,15 @@
     show: showRole,
     panel: roleData,
   };
-  if (FINE) document.querySelector('.jobs').after(roleData);
+  if (FINE) {
+    for (const role of roles.items) {
+      const copy = document.createElement('div');
+      copy.append(...descriptions.get(role).cloneNode(true).childNodes);
+      copies.set(role, copy);
+    }
+    roleData.append(...copies.values());
+    document.querySelector('.jobs').after(roleData);
+  }
   const lists = new Map([
     ['', menu],
     ['work', work],
@@ -428,6 +437,19 @@
   });
 
   const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  const SCROLL_KEYS = [' ', 'PageUp', 'PageDown', 'Home', 'End', ...ARROWS];
+
+  // the keys that page through a screen reach its scroller when nothing else has the focus
+  document.addEventListener(
+    'keydown',
+    event => {
+      if (document.activeElement === document.body && SCROLL_KEYS.includes(event.key)) {
+        scroller.focus({ preventScroll: true });
+      }
+    },
+    true,
+  );
+
   const idle = () => document.activeElement.matches('body, main, .screen-h');
 
   // a key pressed while a screen fades out is for the screen coming in, except Enter on a control
