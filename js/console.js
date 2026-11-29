@@ -1,20 +1,29 @@
 // The page's sections as screens, one at a time, each at its own address in the hash: the menu
 // (''), work, work/<slug>, experience, research and about. window.CONSOLE reads and changes the
-// screen, and tells other scripts when one is entered or left.
+// screen and the selection that keys and the pointer move, and tells other scripts of both.
 (() => {
   'use strict';
 
   const NAME = 'Hector Lugo III';
+  const HOVER_REST_MS = 120;
+  const SELECT_MS = 200;
+  const SCREEN_OUT_MS = 150;
+  const SCREEN_IN_MS = 250;
+  // Safari refuses more than 100 history updates in 30 s
+  const SCROLL_SAVE_MS = 400;
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
   const screens = new Map();
   for (const screen of document.querySelectorAll('section.screen[data-route]')) {
     screens.set(screen.dataset.route, screen);
   }
   if (!screens.has('')) return;
 
-  const handlers = { enter: [], leave: [] };
+  const handlers = { enter: [], leave: [], select: [] };
   let current = null;
 
-  // an unknown address shows its closest parent: work/zzz shows work, anything else the menu
+  // an unknown route shows its closest parent: work/zzz shows work, anything else the menu
   function closest(route) {
     while (!screens.has(route)) {
       const cut = route.lastIndexOf('/');
@@ -24,23 +33,236 @@
     return route;
   }
 
-  const addressOf = route => (route ? '#' + route : location.pathname + location.search);
-  const headingOf = route => screens.get(route).querySelector('.screen-h');
-
-  function titleOf(route) {
-    if (!route) return NAME;
-    return headingOf(route).textContent.replace(/\s+/g, ' ').trim() + ' · ' + NAME;
+  // the screen an address or a link asks for, however an app escaped or capitalized it; the id of
+  // an element on a screen (#contact) asks for that screen
+  function resolve(asked) {
+    try {
+      asked = decodeURIComponent(asked.split('?')[0]).toLowerCase();
+    } catch {
+      return '';
+    }
+    const holder = document.getElementById(asked);
+    const screen = holder && holder.closest('section.screen[data-route]');
+    return screen ? screen.dataset.route : closest(asked);
   }
 
-  function notify(event, route) {
+  const addressOf = route => (route ? '#' + route : location.pathname + location.search);
+  const parentOf = route => route.slice(0, Math.max(0, route.lastIndexOf('/')));
+  const headingOf = route => screens.get(route).querySelector('.screen-h');
+  const textOf = el => el.textContent.replace(/\s+/g, ' ').trim();
+  const titleOf = route => (route ? textOf(headingOf(route)) + ' · ' + NAME : NAME);
+  const savedY = () => (history.state && history.state.y) || 0;
+
+  function notify(event, route, value = route) {
     for (const [test, fn] of handlers[event]) {
       const hit = typeof test === 'string' ? test === route : test.test(route);
-      if (hit) fn(route);
+      if (hit) fn(value);
     }
   }
 
-  function show(route, moveFocus) {
-    if (route === current) return;
+  function spanOf(el, className) {
+    const span = document.createElement('span');
+    span.className = className;
+    span.append(...el.childNodes);
+    return span;
+  }
+
+  // each role's title, place and dates become one button that opens its description
+  function makeRoles() {
+    return [...document.querySelectorAll('.jobs > li')].map((job, i) => {
+      const heading = job.querySelector('h3');
+      const place = job.querySelector('.org');
+      const text = document.createElement('div');
+      text.className = 'role-text';
+      text.id = 'role-' + (i + 1);
+      text.append(
+        ...[...heading.parentElement.children].filter(el => el !== heading && el !== place),
+      );
+      const role = document.createElement('button');
+      role.type = 'button';
+      role.className = 'role';
+      role.setAttribute('aria-controls', text.id);
+      role.append(spanOf(heading, 'role-title'), ' ', spanOf(place, 'org'), ' ');
+      role.append(job.querySelector('.when'));
+      heading.replaceChildren(role);
+      job.replaceChildren(heading, text);
+      setOpen(role, false);
+      role.addEventListener('click', () => {
+        if (FINE) select(roles, role);
+        else setOpen(role, role.getAttribute('aria-expanded') !== 'true');
+      });
+      return role;
+    });
+  }
+
+  const descriptionOf = role => document.getElementById(role.getAttribute('aria-controls'));
+
+  function setOpen(role, open) {
+    role.setAttribute('aria-expanded', String(open));
+    descriptionOf(role).hidden = !open;
+  }
+
+  const saveData = document.querySelector('.save-data');
+
+  function showSave(slot) {
+    const route = 'work/' + slot.dataset.slug;
+    const save = screens.get(route);
+    const title = document.createElement('h3');
+    title.append(...headingOf(route).cloneNode(true).childNodes);
+    const open = document.createElement('a');
+    open.className = 'open ctl';
+    open.href = '#' + route;
+    const name = document.createElement('span');
+    name.className = 'sr-only';
+    name.textContent = ' ' + textOf(slot.querySelector('.slot-title'));
+    open.append('Open', name);
+    const links = document.createElement('p');
+    links.className = 'save-links';
+    links.append(open);
+    for (const link of save.querySelectorAll('.save-links a[href^="http"]')) {
+      links.append(' ', link.cloneNode(true));
+    }
+    const hadFocus = saveData.contains(document.activeElement);
+    saveData.replaceChildren(
+      title,
+      save.querySelector('.save-meta').cloneNode(true),
+      save.querySelector('.save-line').cloneNode(true),
+      links,
+    );
+    saveData.hidden = false;
+    if (hadFocus) open.focus({ preventScroll: true });
+  }
+
+  const lightUp = (item, on) => item.classList.toggle('is-selected', on);
+
+  // each list keeps its selection while its screen is away; on touch nothing is selected until a
+  // key is pressed
+  const menu = {
+    items: [...document.querySelectorAll('.menu .item')],
+    value: item => item.getAttribute('href').replace(/^#/, ''),
+    light(item, on) {
+      if (on) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
+    },
+  };
+  const work = {
+    items: [...document.querySelectorAll('.saves .slot')],
+    value: slot => slot.dataset.slug,
+    light: lightUp,
+    show: showSave,
+    panel: () => saveData,
+  };
+  const roles = {
+    items: makeRoles(),
+    value: role => role.getAttribute('aria-controls'),
+    light: lightUp,
+    show: chosen => {
+      for (const role of roles.items) setOpen(role, role === chosen);
+    },
+    panel: () => descriptionOf(roles.selected),
+  };
+  const lists = new Map([
+    ['', menu],
+    ['work', work],
+    ['experience', roles],
+  ]);
+
+  function whereOf(route) {
+    if (route !== 'work') return route ? textOf(headingOf(route)) : '';
+    if (!work.selected) return 'Work';
+    return `Work, ${work.items.indexOf(work.selected) + 1} of ${work.items.length}`;
+  }
+
+  const where = document.querySelector('.band-where');
+  const backControl = document.createElement('a');
+  backControl.className = 'back ctl';
+  backControl.textContent = 'Back';
+  where.before(backControl);
+
+  function select(list, item) {
+    if (item === list.selected) return;
+    if (list.selected) list.light(list.selected, false);
+    list.selected = item;
+    list.light(item, true);
+    for (const other of list.items) other.tabIndex = other === item ? 0 : -1;
+    if (list.show) list.show(item);
+    if (list !== lists.get(current)) return;
+    where.textContent = whereOf(current);
+    notify('select', current, list.value(item));
+  }
+
+  // left and right step through a list in order; up and down go to the nearest item that way by
+  // box centres, sideways distance counting double
+  function neighbour(list, key) {
+    const at = list.items.indexOf(list.selected);
+    if (key === 'ArrowLeft') return list.items[at - 1];
+    if (key === 'ArrowRight') return list.items[at + 1];
+    const from = list.selected.getBoundingClientRect();
+    const fromX = from.left + from.width / 2;
+    const fromY = from.top + from.height / 2;
+    const down = key === 'ArrowDown';
+    let best = null;
+    let bestScore = Infinity;
+    for (const item of list.items) {
+      const box = item.getBoundingClientRect();
+      if (down ? box.top <= fromY : box.bottom >= fromY) continue;
+      const score =
+        Math.abs(box.top + box.height / 2 - fromY) + 2 * Math.abs(box.left + box.width / 2 - fromX);
+      if (score < bestScore) {
+        best = item;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
+  // whether a pointer moving from a to b heads into the box: the ray from a through b meets it
+  function headsInto(a, b, box) {
+    let near = 0;
+    let far = Infinity;
+    for (const [start, step, low, high] of [
+      [a.x, b.x - a.x, box.left, box.right],
+      [a.y, b.y - a.y, box.top, box.bottom],
+    ]) {
+      if (step) {
+        const t1 = (low - start) / step;
+        const t2 = (high - start) / step;
+        near = Math.max(near, Math.min(t1, t2));
+        far = Math.min(far, Math.max(t1, t2));
+      } else if (start < low || start > high) {
+        return false;
+      }
+    }
+    return near <= far;
+  }
+
+  let resting = null;
+
+  function rest(list, item) {
+    if (resting) clearTimeout(resting.timer);
+    resting = null;
+    if (!item) return;
+    const timer = setTimeout(() => {
+      resting = null;
+      const keyboard = list.items.includes(document.activeElement);
+      select(list, item);
+      if (keyboard) item.focus({ preventScroll: true });
+    }, HOVER_REST_MS);
+    resting = { item, timer };
+  }
+
+  let saveTimer = 0;
+
+  function saveScroll() {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    // while a screen fades out, the address already belongs to the next one
+    if (fading && !fading.in) return;
+    history.replaceState({ ...history.state, y: Math.round(scrollY) }, '');
+  }
+
+  function show(route, y, focus) {
+    rest();
     if (current !== null) notify('leave', current);
     current = route;
     for (const [name, screen] of screens) {
@@ -48,35 +270,129 @@
       screen.inert = name !== route;
     }
     document.title = titleOf(route);
-    if (moveFocus) {
-      scrollTo({ top: 0, behavior: 'instant' });
-      headingOf(route).focus({ preventScroll: true });
-    }
+    // Work comes back to the save that was open
+    const opened = work.items.find(slot => 'work/' + slot.dataset.slug === route);
+    if (opened && work.selected) select(work, opened);
+    where.textContent = whereOf(route);
+    backControl.hidden = !route;
+    if (route) backControl.setAttribute('href', addressOf(parentOf(route)));
+    scrollTo({ top: y, behavior: 'instant' });
+    if (focus) headingOf(route).focus({ preventScroll: true });
     notify('enter', route);
   }
 
-  // the route the address asks for, with an unknown address replaced by the one shown
+  // the latest screen change: the old screen fades to black, then the new one fades in
+  let fading = null;
+
+  function change(route, y) {
+    settle();
+    if (route === current) return;
+    if (REDUCED) {
+      show(route, y, true);
+      return;
+    }
+    const out = screens
+      .get(current)
+      .animate(
+        { opacity: [1, 0] },
+        { duration: SCREEN_OUT_MS, easing: 'ease-in', fill: 'forwards' },
+      );
+    fading = { route, y, out, in: null, timer: setTimeout(fadeIn, SCREEN_OUT_MS) };
+  }
+
+  function fadeIn() {
+    const { route, y, out, timer } = fading;
+    clearTimeout(timer);
+    fading.in = screens
+      .get(route)
+      .animate({ opacity: [0, 1] }, { duration: SCREEN_IN_MS, easing: 'ease-out' });
+    out.cancel();
+    show(route, y, true);
+  }
+
+  // any new navigation first jumps a screen change under way to its end
+  function settle() {
+    if (!fading) return;
+    if (!fading.in) fadeIn();
+    fading.in.cancel();
+    fading = null;
+  }
+
+  // the route the address asks for, with the address replaced by that route's own
   function routeFromAddress() {
     const asked = location.hash.slice(1);
-    const route = closest(asked);
+    const route = resolve(asked);
     if (route !== asked) history.replaceState(history.state, '', addressOf(route));
     return route;
   }
 
+  function go(route) {
+    route = resolve(route);
+    if (fading && fading.route === route) return;
+    settle();
+    if (route === current) return;
+    saveScroll();
+    history.pushState({ prev: current }, '', addressOf(route));
+    change(route, 0);
+  }
+
+  // to the parent screen; through history only when the entry before is that screen, so a link
+  // that arrived from elsewhere never goes back off the site
+  function back() {
+    settle();
+    if (!current) return;
+    const parent = parentOf(current);
+    if (history.state && history.state.prev === parent) {
+      saveScroll();
+      history.back();
+    } else {
+      go(parent);
+    }
+  }
+
   window.CONSOLE = {
     route: () => current,
-    go(route) {
-      route = closest(route);
-      if (route === current) return;
-      history.pushState(null, '', addressOf(route));
-      show(route, true);
+    selected() {
+      const list = lists.get(current);
+      return list && list.selected ? list.value(list.selected) : null;
     },
+    go,
+    back,
     on(event, test, fn) {
       handlers[event].push([test, fn]);
     },
   };
 
-  addEventListener('hashchange', () => show(routeFromAddress(), true));
+  saveData.hidden = true;
+  for (const list of lists.values()) {
+    for (const item of list.items) item.tabIndex = item === list.items[0] ? 0 : -1;
+    if (FINE) select(list, list.items[0]);
+  }
+  // the stylesheet times a change of selection by this
+  document.documentElement.style.setProperty('--select-ms', (REDUCED ? 0 : SELECT_MS) + 'ms');
+
+  addEventListener('hashchange', () => change(routeFromAddress(), savedY()));
+  addEventListener(
+    'scroll',
+    () => {
+      if (!saveTimer) saveTimer = setTimeout(saveScroll, SCROLL_SAVE_MS);
+    },
+    { passive: true },
+  );
+
+  // links to a screen change it here, so that every change runs the same way
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || event.defaultPrevented || event.button) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    go(link.getAttribute('href').slice(1));
+  });
+
+  backControl.addEventListener('click', event => {
+    event.preventDefault();
+    back();
+  });
 
   // the skip link goes to the screen's heading, not to an address of its own
   document.querySelector('a.skip').addEventListener('click', event => {
@@ -84,7 +400,67 @@
     headingOf(current).focus();
   });
 
-  // a deep link lands on its screen's heading; the home address starts at the top, like any page
+  const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.matches('input, textarea, [contenteditable]')) return;
+    if (event.key === 'Escape' || event.key === 'Backspace') {
+      event.preventDefault();
+      back();
+      return;
+    }
+    const list = lists.get(current);
+    if (!list) return;
+    if (ARROWS.includes(event.key)) {
+      event.preventDefault();
+      const next = list.selected ? neighbour(list, event.key) : list.items[0];
+      if (!next) return;
+      select(list, next);
+      next.focus();
+    } else if (
+      event.key === 'Enter' &&
+      list.selected &&
+      event.target.matches('body, main, .screen-h')
+    ) {
+      list.selected.click();
+    }
+  });
+
+  let lastPoint = null;
+
+  // the pointer selects what it rests on, so a sweep across a list changes nothing; a move that
+  // heads into the list's panel keeps what is selected, so its links belong to the item meant
+  document.addEventListener(
+    'pointermove',
+    event => {
+      if (event.pointerType === 'touch') return;
+      const from = lastPoint;
+      lastPoint = { x: event.clientX, y: event.clientY };
+      const list = lists.get(current);
+      const item = list && list.items.find(el => el.contains(event.target));
+      if (!item || item === list.selected) {
+        rest();
+        return;
+      }
+      const panel = list.panel && list.selected && list.panel();
+      const aiming = from && panel && headsInto(from, lastPoint, panel.getBoundingClientRect());
+      if (aiming || !resting || resting.item !== item) rest(list, item);
+    },
+    { passive: true },
+  );
+
+  // closing the hidden game gives focus back to the screen when the one it was opened on has gone
+  addEventListener('gameclose', () =>
+    setTimeout(() => {
+      if (!document.activeElement.closest('.band, main')) {
+        headingOf(current).focus({ preventScroll: true });
+      }
+    }),
+  );
+
+  history.scrollRestoration = 'manual';
   const landing = routeFromAddress();
-  show(landing, landing !== '');
+  // a deep link lands on its screen's heading; the home address starts at the top, like any page
+  show(landing, savedY(), landing !== '');
 })();
