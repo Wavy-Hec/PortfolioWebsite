@@ -1,13 +1,17 @@
-// Builds media/solids.bin, the art's objects as small meshes: the Go2 standing and mid-trot from
-// its own meshes; the saves' objects, the seal and the startup's two boxes from distance fields.
-//   node tools/make-solids.js go2.json   (unitree_go2 from MuJoCo Menagerie, in its home keyframe)
+// Builds media/solids.bin: the Go2 standing and mid-trot from go2-home.json.gz (MuJoCo Menagerie's
+// unitree_go2 meshes posed in its home keyframe, vertices clustered at 4 mm), and the saves'
+// objects, the seal and the startup's two boxes from distance fields.
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
+const GO2 = path.join(__dirname, 'go2-home.json.gz');
 const OUT = path.join(__dirname, '..', 'media', 'solids.bin');
 const DEG = Math.PI / 180;
+// the lens looks down on every solid from this, which the file carries for each
+const PITCH_DEG = 15;
 // samples along each axis of the marching cubes grid
 const GRID = 96;
 // these keep the file under 400 KB
@@ -442,20 +446,20 @@ function pills(x, y, z) {
   return Math.min(capsuleBody, tablet);
 }
 
-// each turned toward Work's view, which looks from 30 degrees toward +x and 15 up
+// each turned to show its designed side to an orbit lens at yaw 0
 const FIELDS = {
-  drone: turned(tipped(drone, 50), 60),
-  vlm: turned(dog, -105),
-  flowcount: turned(tipped(car, 30), 15),
-  g1: turned(humanoid, 30),
-  isaaclab: stairs,
-  poker: cards,
-  chess: knight,
-  planet: turned(planet, 48),
-  denoise: turned(screen, 60),
-  compression: turned(hourglass, 55),
-  railway: turned(crossing, 30),
-  chemo: turned(pills, 54),
+  drone: turned(tipped(drone, 50), 30),
+  vlm: turned(dog, -135),
+  flowcount: turned(tipped(car, 30), -15),
+  g1: humanoid,
+  isaaclab: turned(stairs, -30),
+  poker: turned(cards, -30),
+  chess: turned(knight, -30),
+  planet: turned(planet, 18),
+  denoise: turned(screen, 30),
+  compression: turned(hourglass, 25),
+  railway: crossing,
+  chemo: turned(pills, 24),
   seal,
 };
 
@@ -1115,15 +1119,15 @@ function yUp(mesh, deg) {
   return { ...mesh, positions };
 }
 
-// go2.json: v, x forward, y left and z up in tenths of a millimeter; f, triangles; m, materials
-function go2Meshes(file) {
-  const { v, f, m } = JSON.parse(fs.readFileSync(file, 'utf8'));
+// in the Go2 file, v: x forward, y left, z up in tenths of a millimeter; f: triangles; m: materials
+function go2Meshes() {
+  const { v, f, m } = JSON.parse(zlib.gunzipSync(fs.readFileSync(GO2)));
   const positions = Float64Array.from(v, value => value / 10000);
   const triangles = Int32Array.from(f);
   const parts = partsOf(positions, triangles, m);
   const thin = decimate(splitByPart(positions, triangles, parts), MOST_GO2_TRIANGLES);
-  // the head 24 and 20 degrees left of where Work's view looks from
-  return { stand: yUp(thin, 6), trot: yUp(posed(thin, TROT), 10) };
+  // the head 24 and 20 degrees left of the lens at yaw 0
+  return { stand: yUp(thin, -24), trot: yUp(posed(thin, TROT), -20) };
 }
 
 // a box of unit size, a flat normal on each face
@@ -1162,7 +1166,7 @@ function unitBox() {
   };
 }
 
-// centered on the origin, one unit high
+// centered on the origin, its largest side 1
 function fitted(mesh) {
   const low = [Infinity, Infinity, Infinity];
   const high = [-Infinity, -Infinity, -Infinity];
@@ -1170,20 +1174,21 @@ function fitted(mesh) {
     low[i % 3] = Math.min(low[i % 3], value);
     high[i % 3] = Math.max(high[i % 3], value);
   });
-  const scale = 1 / (high[1] - low[1]);
+  const scale = 1 / Math.max(...high.map((value, axis) => value - low[axis]));
   const positions = mesh.positions.map(
     (value, i) => (value - (low[i % 3] + high[i % 3]) / 2) * scale,
   );
   return { ...mesh, positions };
 }
 
-// u32 count, then each mesh's name, u32 vertex and index counts, i16 xyz, i8 normals, u16 indices
+// u32 count, then each mesh's name, i8 pitch, u32 vertex and index counts, i16 xyz, i8 normals and
+// u16 indices
 function write(meshes) {
   const names = Object.keys(meshes);
   let bytes = 4;
   for (const name of names) {
     const { positions, triangles } = meshes[name];
-    bytes += 1 + Buffer.byteLength(name) + 8 + positions.length * 3 + triangles.length * 2;
+    bytes += 2 + Buffer.byteLength(name) + 8 + positions.length * 3 + triangles.length * 2;
   }
   const out = Buffer.alloc(bytes);
   let at = out.writeUInt32LE(names.length, 0);
@@ -1191,12 +1196,10 @@ function write(meshes) {
     const { positions, normals, triangles } = meshes[name];
     at = out.writeUInt8(Buffer.byteLength(name), at);
     at += out.write(name, at);
+    at = out.writeInt8(PITCH_DEG, at);
     at = out.writeUInt32LE(positions.length / 3, at);
     at = out.writeUInt32LE(triangles.length, at);
-    for (const value of positions) {
-      if (Math.abs(value) > 1) throw new Error(`${name} leaves the unit box`);
-      at = out.writeInt16LE(Math.round(value * 32767), at);
-    }
+    for (const value of positions) at = out.writeInt16LE(Math.round(value * 32767), at);
     for (const value of normals) at = out.writeInt8(Math.round(value * 127), at);
     for (const index of triangles) at = out.writeUInt16LE(index, at);
   }
@@ -1205,7 +1208,7 @@ function write(meshes) {
 }
 
 function main() {
-  const go2 = go2Meshes(process.argv[2]);
+  const go2 = go2Meshes();
   const meshes = { 'go2-stand': go2.stand, go2: go2.trot };
   for (const [name, field] of Object.entries(FIELDS)) {
     meshes[name] = withNormals(
