@@ -766,6 +766,18 @@ html:not(.js) .jobs > li {
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
+/* on touch a title's box runs 11 px past its letters, so the venue and the code make room */
+@media (pointer: coarse) {
+  .pubs .t > .ctl {
+    padding-block: 11px;
+  }
+  .pubs li {
+    row-gap: 10px;
+  }
+  .pubs .note:has(.ctl) {
+    margin-top: 21px;
+  }
+}
 @media (width < 720px) {
   .role,
   .pubs li {
@@ -782,8 +794,13 @@ html:not(.js) .jobs > li {
   gap: 24px;
   margin-top: clamp(16px, 3vh, 28px);
 }
+/* a picture that fails shows its words instead: they must not widen the column or stretch it */
+.print {
+  min-width: 0;
+}
 .print img {
   width: min(660px, (var(--area) - 2 * var(--pad) - 64px) * 660 / 933);
+  min-height: 0;
   /* the print's average brightness held under about 40% */
   filter: brightness(0.66);
 }
@@ -835,6 +852,16 @@ html:not(.js) .jobs > li {
   gap: 4px 28px;
   margin-top: 4px;
   font-size: var(--t-body);
+}
+/* on touch the address and the links keep their boxes off the words above and off each other */
+@media (pointer: coarse) {
+  .brand .mail {
+    margin-top: 0;
+  }
+  .cols ul {
+    row-gap: 20px;
+    margin-top: 10px;
+  }
 }
 .legal {
   display: flex;

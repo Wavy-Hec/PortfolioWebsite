@@ -39,6 +39,15 @@
   font-size: var(--t-info);
   letter-spacing: 0.02em;
 }
+/* on touch a caption that wraps under the buttons clears their boxes, and the buttons stay put */
+@media (pointer: coarse) {
+  .track {
+    row-gap: 10px;
+  }
+  .track .plate {
+    margin-bottom: 6px;
+  }
+}
 .track.still .pause {
   display: none;
 }
