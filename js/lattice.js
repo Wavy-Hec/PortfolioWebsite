@@ -33,6 +33,9 @@
   const GLOW_REACH_CELLS = 26;
   // the glow is blurred at a quarter of the device resolution
   const GLOW_TEXEL_PX = 4;
+  // a cell's tone is the mean of 6 x 6 samples, so one sample crossing an edge moves a tone near
+  // any threshold by less than the 0.03 margin, and a turning solid does not sparkle
+  const SAMPLES = 6;
   const MOST_TAPS = 32;
   const BLUE_SIZE = 64;
   const DEG = Math.PI / 180;
@@ -74,7 +77,7 @@ void main() {
   float shade = 0.16 + 0.66 * max(dot(normal, LIGHT), 0.0) + 0.45 * rim;
   // the fog's depth grows from 0.85 of the way to what the lens looks at
   float depth = clamp((length(viewPosition) / focus - 0.85) * 0.4, 0.0, 1.0);
-  // never 0, which marks a cell no item covers
+  // never 0, which marks a sample no item covers
   tone = vec4(max(shade * gain * pow(1.0 - depth, 3.0), 1.0 / 255.0));
 }`;
 
@@ -85,9 +88,9 @@ void main() {
 }`;
 
   // a code for each cell: 0 nothing; 1 to 4 an item with no square, a dim, a mid or a bright one;
-  // 5 to 7 fog in fog-low, fog and fog-lit. An item's tier is dithered with a 4 x 4 Bayer matrix
-  // and, where an item showed last frame, moves only past a margin. Fog is value noise thinned by
-  // blue noise
+  // 5 to 7 fog in fog-low, fog and fog-lit. An item's tone is the mean of the cell's samples; its
+  // tier is dithered with a 4 x 4 Bayer matrix and, where an item showed last frame, moves only
+  // past a margin. Fog is value noise thinned by blue noise
   const TIER_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -104,6 +107,7 @@ out vec4 code;
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0,
   15.0, 7.0, 13.0, 5.0);
 const float MARGIN = 0.03;
+const int SAMPLES = ${SAMPLES};
 const float CLOUD_PX = 220.0;
 // one cloud drifts by in 28 s
 const float DRIFT_PX = CLOUD_PX / 28.0;
@@ -131,9 +135,16 @@ float valueNoise(vec2 p) {
 
 void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
-  float tone = texelFetch(tones, cell, 0).r;
+  // a sample no item covers counts as 0 in the mean, and one that any item covers covers the cell
+  float tone = 0.0;
+  bool covered = false;
+  for (int k = 0; k < SAMPLES * SAMPLES; k++) {
+    float value = texelFetch(tones, cell * SAMPLES + ivec2(k % SAMPLES, k / SAMPLES), 0).r;
+    tone += value / float(SAMPLES * SAMPLES);
+    covered = covered || value > 0.5 / 255.0;
+  }
   int result = 0;
-  if (tone > 0.5 / 255.0) {
+  if (covered) {
     float dithered = tone - (BAYER[(cell.y & 3) * 4 + (cell.x & 3)] / 15.0 - 0.5) * 0.1;
     int tier = tierOf(dithered);
     int last = int(texelFetch(previous, cell, 0).r * 255.0 + 0.5);
@@ -159,7 +170,8 @@ void main() {
   code = vec4(float(result) / 255.0);
 }`;
 
-  // how much of each 4 x 4 block of device px the bright squares cover, the mid ones at 0.22
+  // how much of each 4 x 4 block of device px the bright squares cover, the mid ones at 0.22, all
+  // at the white squares' glow of 0.55 (the approved mockup's), which leaves a bright face its gaps
   const GLOW_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -169,7 +181,8 @@ uniform int pitch;
 uniform int sideOf[8];
 out vec4 glow;
 
-const float WEIGHT[8] = float[8](0.0, 0.0, 0.0, 0.22, 1.0, 0.0, 0.0, 0.0);
+const float WHITE_GLOW = 0.55;
+const float WEIGHT[8] = float[8](0.0, 0.0, 0.0, 0.22 * WHITE_GLOW, WHITE_GLOW, 0.0, 0.0, 0.0);
 const int BLOCK = ${GLOW_TEXEL_PX};
 
 void main() {
@@ -504,9 +517,9 @@ void main() {
     // sizes every target to the lattice and the glow; new storage is zeros, so no cell holds a tier
     function allocate() {
       const { cols, rows, glowWidth, glowHeight } = layout;
-      store(gpu.tones, cols, rows);
+      store(gpu.tones, cols * SAMPLES, rows * SAMPLES);
       gl.bindRenderbuffer(gl.RENDERBUFFER, gpu.depth);
-      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, cols, rows);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, cols * SAMPLES, rows * SAMPLES);
       for (const tiers of gpu.tiers) store(tiers, cols, rows);
       for (const glow of [gpu.glow, gpu.across, gpu.near, gpu.wide]) {
         store(glow, glowWidth, glowHeight);
@@ -599,10 +612,10 @@ void main() {
       const w = item.rect.w * cellsPerPx;
       const h = item.rect.h * cellsPerPx;
       gl.scissor(
-        Math.floor(x),
-        Math.floor(y),
-        Math.ceil(x + w) - Math.floor(x),
-        Math.ceil(y + h) - Math.floor(y),
+        Math.floor(x * SAMPLES),
+        Math.floor(y * SAMPLES),
+        Math.ceil((x + w) * SAMPLES) - Math.floor(x * SAMPLES),
+        Math.ceil((y + h) * SAMPLES) - Math.floor(y * SAMPLES),
       );
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(uniforms.view, false, view);
@@ -647,7 +660,7 @@ void main() {
       const codes = gpu.tiers[current];
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.tones.framebuffer);
-      gl.viewport(0, 0, layout.cols, layout.rows);
+      gl.viewport(0, 0, layout.cols * SAMPLES, layout.rows * SAMPLES);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
@@ -663,6 +676,7 @@ void main() {
         ? [fog.pool.x - layout.left, fog.pool.y - layout.top, fog.pool.r]
         : [0, 0, 0];
       gl.bindFramebuffer(gl.FRAMEBUFFER, codes.framebuffer);
+      gl.viewport(0, 0, layout.cols, layout.rows);
       gl.useProgram(tiers.linked);
       bindTextures(gpu.tones, gpu.tiers[1 - current], gpu.blue);
       gl.uniform1f(tiers.uniforms.cellPx, layout.pitch / layout.dpr);
