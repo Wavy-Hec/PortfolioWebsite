@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.classList.add('js');</script>
   <meta name="theme-color" content="#141416">
   <title>Hector Lugo III — Machine Learning Researcher</title>
   <meta name="description" content="M.S. Computer Science student at UTRGV. Reinforcement learning and vision: legged robots, multi-camera video at AFRL, smart-grid signals at INL.">
@@ -30,11 +31,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400&family=Share+Tech+Mono&display=swap"></noscript>
-  <link rel="stylesheet" href="css/sumi.css?v=26">
-  <script src="js/sumi.js?v=24" defer></script>
-  <script src="js/sumi-fold.js?v=19" defer></script>
-  <script src="js/sumi-fighter.js?v=1" defer></script>
-  <script src="js/fighter-hector.js?v=1" defer></script>
+  <link rel="stylesheet" href="css/sumi.css?v=27">
+  <script src="js/console.js?v=1" defer></script>
+  <script src="js/sumi.js?v=25" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -55,149 +54,136 @@
   }
   </script>
 </head>
-<body id="top">
+<body>
   <svg class="defs" aria-hidden="true" focusable="false"><symbol id="seal" viewBox="0 0 64 64"><path fill="#e9e7e2" d="M32.4 2.2C48.6 1.3 62.6 14.6 62 31.4 61.5 47.9 49.2 61.4 32.6 62 16 62.6 2.2 49.4 2 32.8 1.8 16.6 16 3 32.4 2.2Z"/><path fill="#141416" d="M14.2 14.4 23 14 23.6 50.2 14.6 50.6ZM22 29.2 32.6 28.8 32.8 36 22.2 36.4ZM31.4 14.2 40.4 13.8 40.8 42.6 51.6 42.2 52 49.6 31.8 50.6Z"/></symbol></svg>
 
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="nav">
-    <a class="wordmark" href="#top"><svg class="seal" aria-hidden="true" focusable="false"><use href="#seal"/></svg><span class="wm">Hector Lugo III</span></a>
-    <nav aria-label="Site">
-      <ul>
-        <li><a href="#work">Work</a></li>
-        <li><a href="#experience">Experience</a></li>
-        <li><a href="#research">Research</a></li>
-        <li><a href="#about">About</a></li>
-        <li class="cv"><a href="resume.html">Résumé</a></li>
-      </ul>
-    </nav>
+  <header class="band top">
+    <span id="seal-slot"><svg class="seal" aria-hidden="true" focusable="false"><use href="#seal"/></svg></span>
+    <h1 class="band-name">Hector Lugo III</h1>
+    <a class="band-resume" href="resume.html">Résumé</a>
+    <a class="band-email" href="mailto:hlugo576@gmail.com">Email</a>
   </header>
 
   <main id="main" tabindex="-1">
-    <!-- fold -->
-    <section class="hero" aria-labelledby="h1">
-      <div class="copy">
-        <h1 id="h1"><span class="l">Teaching machines</span> <span class="l">to see, and to decide.</span></h1>
-        <p class="sub"><span class="who">Hector Lugo III.</span> M.S. Computer Science student, UTRGV. I&nbsp;build reinforcement-learning and vision&nbsp;systems<span class="more">: legged robots at UTRGV, multi-camera video with the Air Force Research Laboratory, smart-grid signals at Idaho National&nbsp;Laboratory</span>.</p>
-        <p class="status">Graduating December 2026, open to <span class="nw">full-time</span> roles and PhD opportunities</p>
-        <p class="ctas"><a class="link cta" href="mailto:hlugo576@gmail.com">Get in touch</a><a class="link cta" href="resume.html">Résumé</a></p>
-      </div>
-      <div class="scene">
-        <canvas class="moon" aria-hidden="true"></canvas>
-        <figure class="ring">
-          <canvas class="fighter" aria-hidden="true"></canvas>
-          <canvas class="glow" aria-hidden="true"></canvas>
-          <span class="floor" aria-hidden="true"></span>
-          <!-- type still -->
-          <noscript><pre class="type wide" role="img" aria-label="Hector at full extension in his jumping back kick, set in type">     <span class="h3">&amp;#@</span>
-  <span class="h3">;*</span><span class="h2">%%$%</span><span class="h3">#@#@</span>
-  <span class="h2">~$&amp;#=!$%</span><span class="h3">@</span><span class="h2">#</span><span class="h3">#@</span>
- <span class="h3">;</span><span class="h2">:-+$=+!*$$%%</span>
-<span class="h2">---+*=!~=$**%</span><span class="h3">=</span>
-  <span class="h2">-;*&amp;;;;~=%=</span><span class="h3">+</span>
-   <span class="h2">::!==;;~$=</span><span class="h3">=</span>
-     <span class="h2">-=$+~-;*</span><span class="s3">#</span>
-      <span class="h2">:~!!;=</span><span class="s2">#@</span><span class="s3">@</span>
-       <span class="h2">.~</span><span class="s2">+%#@#</span>  <span class="c3">+!+</span>
-       <span class="s2">::-;*#</span><span class="s3">@</span><span class="c3">@@</span><span class="c2">%+++</span><span class="c3">++</span>
-       <span class="s3">%</span><span class="s2">!.~</span><span class="c2">$</span><span class="c3">@@</span><span class="c2">%!+!+!+!+</span><span class="c3">!+</span>
-    <span class="s3">$##</span><span class="s2">#%=</span><span class="c2">;+++!+!++++++++</span><span class="c3">++</span>
-   <span class="s2">-;+$&amp;@;</span><span class="c2">--;;!!+!+!+!+!+!+</span><span class="c3">!+</span>
-   <span class="s2">::-;=&amp;</span><span class="c2">~ ::~~!!!!+!++++++++</span><span class="c3">+</span>
-    <span class="s2">:.:~*</span><span class="c2">-   .:-!~;;!!+!+!+!+!</span><span class="c3">+</span>
-      <span class="s2">::</span><span class="c2">.:   :-!~--~~!!+!++++++</span><span class="c3">+</span>                                        <span class="w3">;!!!;!!!;!!!;!!!;</span>
-            <span class="c2">::~;: ::-~;;!!+!+!+!+</span><span class="c3">!</span>                                     <span class="w2">;!;!;!;!;!;!;!;!;!;!;</span><span class="w3">!</span>
-             <span class="c2">--;    :--;;!;+!+++++</span><span class="c3">+</span>                                    <span class="w2">!!!;!!!;!!!;!!!;!!!;!</span><span class="w3">!</span>
-             <span class="c2">:-~-    .::--~~!!+!+!</span><span class="c3">+ #</span><span class="b3">#</span>                                 <span class="w2">;!;!;!;!;!;!;!;!;!;!;</span><span class="w3">!</span>
-             <span class="c2">:-~;-       ::~~;!+!=&amp;</span><span class="c3">#</span><span class="c2">$+</span><span class="c3">++</span>                               <span class="w2">!;!!!;!!!;!!!;!!!;!!!</span><span class="w3">;</span>
-             <span class="c2">.:~;!~        :--;!@</span><span class="b2">%</span><span class="c2">+!+!+!</span><span class="c3">+!</span>                             <span class="w2">;!;!;!;!;!;!;!;!;!;!;</span><span class="w3">!</span>
-              <span class="c2">:-~!!~~:      .;</span><span class="b2">*$</span><span class="i1">~</span><span class="c2">!!+++++++</span><span class="c3">++++++++++++++++++++++++++++++++++++++</span>         <span class="w2">!;!</span>
-              <span class="c2">::~;~:~! .   :</span><span class="b2">~~~</span><span class="c2">-~~;;!!+!+!+!+!!!!!!!!!!!!!!!!!+!!!+!+!+!+!+!+!+!+</span><span class="c3">!+</span>       <span class="s3">@</span>
-                <span class="c2">:;::</span>  <span class="b2">#</span><span class="i1">-</span><span class="b3">@</span><span class="b2">!:::</span><span class="c2">:.::~~;;+!+++++++;;;;;;~;;;~;~;~;;;;;;;;!;!;!!!!!!!!+++</span><span class="c3">+</span>   <span class="s3">#</span><span class="s2">@</span><span class="s3">@@@</span>
-                      <span class="b3">@</span><span class="i1">-</span><span class="b2">$::</span><span class="c2">------:-~;;!!+!+!+!%$---------:---:------~-~~~~~~;~;;!!+!*</span><span class="s2">&amp;</span><span class="s3">#</span><span class="s2">&amp;&amp;$%</span><span class="s3">@@</span>
-                      <span class="b2">#</span><span class="i1">-</span><span class="b3">@</span><span class="i1">~</span><span class="c2">;~~~-~-~:--;;!!+!=#</span><span class="c3">@@</span><span class="c2">!:-:-:-:-:-:-:-:-:::::::-:-:----~~;;+!</span><span class="s2">+!=$$=</span><span class="s3">@@</span>
-                     <span class="b3">@</span><span class="b2">#</span><span class="i1">+</span><span class="c2">$-~-~-~---:.--~~;.;</span><span class="c3">@</span><span class="c2">%::.:.:.:.:.:.:...:...:.::::::::::::--;;~</span><span class="s2">:::;-!#</span><span class="s3">@@</span>
-                     <span class="b2">@=</span><span class="c2">~~~-~-~-~-~:--~--                                   :.:::-~;!!</span>    <span class="s2">-;&amp;</span><span class="s3">@@</span>
-                     <span class="c2">+~-~-~-~---~-::~-                                          ::-~</span>     <span class="s2">:~$</span><span class="s3">@@</span>
-                   <span class="c3">~</span><span class="c2">~~-~-~-~-~-~;;::</span><span class="c3">-</span>                                            <span class="c2">:</span>        <span class="s2">-*</span><span class="s3">@@</span>
-                  <span class="c3">~</span><span class="c2">-~-~---~---~-~;-:</span>                                                      <span class="s2">-;&amp;</span><span class="s3">@</span>
-                <span class="c3">~</span><span class="c2">~~~-~-~-~-~-~-~~~</span>                                                        <span class="s2">-!</span><span class="s3">@@</span>
-               <span class="c3">~</span><span class="c2">~-~-~---~-~-~-~~</span>                                                      <span class="w3">!;!;!;</span><span class="s3">;</span>
-             <span class="c3">~</span><span class="c2">~~~~-~-~-~-~-~~~</span>                                         <span class="w3">!!!;!!!;!!!</span><span class="w2">;!!!;!!!;!</span><span class="w3">!</span>
-            <span class="c2">::----~---~---~-</span>                                           <span class="w2">;!;!;!;!;!;!;!;!;!;!;</span><span class="w3">!</span>
-              <span class="c2">.:-~-~;!;!;!</span><span class="c3">!</span>                                            <span class="w2">!;!!!;!!!;!!!;!!!;!!!</span><span class="w3">;</span>
-                <span class="c2">::--~;!!+!+</span><span class="c3">!+!</span>                                         <span class="w2">;!;!;!;!;!;!;!;!;!;!;</span><span class="w3">!</span>
-                <span class="c2">.::::-~;;!!+++</span><span class="c3">++</span>                                       <span class="w2">!!!;!!!;!!!;!!!;!!!;!!</span>
-                   <span class="c2">.:.::-~;;!!+!+</span><span class="c3">!+</span>                                     <span class="w2">!;!;!;!;!;!;!</span>
-                     <span class="c2">::::--~~!!+!+++</span><span class="c3">++</span>
-                       <span class="c2">.:.::--~;!!!!+!</span><span class="c3">+!+</span>
-                          <span class="c2">.::::~~;;!!++++</span><span class="c3">+</span><span class="s3">@@</span>
-                            <span class="c2">..:.:-~~;;!!+!+</span><span class="s3">@@</span>
-                               <span class="c2">:.::--~~;!++*</span>
-                                 <span class="c2">.:.::-~;;!</span><span class="c3">!</span>
-                                   <span class="c2">::::~~;!+</span>
-                                      <span class="c2">::-~!</span>
-                                       <span class="c2">-+</span><span class="s2">#</span>
-                                     <span class="s2">~+&amp;</span><span class="s3">@@</span>
-                                     <span class="s2">+$&amp;</span><span class="s3">@</span>
-                                     <span class="s2">:!</span></pre><pre class="type narrow" role="img" aria-label="Hector at full extension in his jumping back kick, set in type">  <span class="h3">$&amp;#@</span>
- <span class="h2">-+$**&amp;</span><span class="h3">&amp;</span>
-<span class="h2">$;+**$*</span><span class="h3">$</span>
-  <span class="h2">:+=~*</span><span class="h3">+</span>
-   <span class="h2">-!;+</span><span class="s2">#</span>
-    <span class="s2">:~$</span><span class="s3">@</span><span class="c3">@*+!</span>
-  <span class="s3">*#&amp;</span><span class="s2">!</span><span class="c2">=&amp;+++++</span><span class="c3">++</span>
-  <span class="s2">-!%+</span><span class="c2">:~!!!!+!+</span><span class="c3">!</span>
-   <span class="s2">:~</span><span class="c2">~ :-;~!!+++</span><span class="c3">+</span>                      <span class="w3">!!!;!!!;!</span>
-       <span class="c2">:; :-;;!!+!</span><span class="c3">+</span>                   <span class="w2">!;!;!;!;!;!;</span>
-       <span class="c2">:~:  :-~!!+*</span><span class="b3">@</span><span class="c3">!</span>                 <span class="w2">!!;!!!;!!!;</span><span class="w3">!</span>
-        <span class="c2">-;-   .:*</span><span class="b2">#%</span><span class="c2">!+</span><span class="c3">!+</span>                <span class="w2">;!;!;!;!;!;</span>
-        <span class="c2">:;-!- :</span><span class="b2">!</span><span class="i1">~</span><span class="c2">-;!++++!+!+!!!+!+!+</span><span class="c3">!+!+++!++</span>   <span class="s3">@</span>
-         <span class="c2">:</span> <span class="b2">#$</span><span class="i1">::</span><span class="c2">:-:-~!!+!+$~-~-~---~-~~;~;;;;+</span><span class="c3">=</span><span class="s3">#&amp;</span><span class="s2">&amp;</span><span class="s3">@</span>
-           <span class="b3">@</span><span class="i1">+</span><span class="b2">*</span><span class="c2">;~-~--~!~%%!:::::::::::::::--~;!</span><span class="s2">~+!</span><span class="s3">@</span>
-           <span class="b3">@</span><span class="c2">;-~-~---~:                    .:~;</span>  <span class="s2">~</span><span class="s3">@@</span>
-          <span class="c3">~</span><span class="c2">!-~-~-~~:</span>                            <span class="s2">-%</span><span class="s3">@</span>
-         <span class="c3">~</span><span class="c2">~---~-~-~</span>                             <span class="s2">-=</span>
-       <span class="c3">-</span><span class="c2">~~-~-~-~~</span>                      <span class="w3">!;!!!;!!!;!</span>
-        <span class="c2">:-~~;;</span><span class="c3">;</span>                       <span class="w2">!;!;!;!;!;!</span><span class="w3">;</span>
-         <span class="c2">::-~!!+</span><span class="c3">++</span>                    <span class="w2">;!!!;!!!;!!!</span>
-           <span class="c2">.::~~!!</span><span class="c3">+!+</span>                  <span class="w2">;!;!;!;!;</span>
-              <span class="c2">::-;;+!</span><span class="c3">++</span><span class="s3">@</span>
-                <span class="c2">:.:-;;+$</span>
-                   <span class="c2">::~;+</span>
-                     <span class="c2">:;;</span>
-                    <span class="s2">;%</span><span class="s3">@</span>
-                    <span class="s2">;&amp;</span></pre></noscript>
-          <!-- /type still -->
-          <p class="sr-only">Hector as a taekwondo fighter, drawn in small squares of light before the moon: a white uniform, a red belt with a black stripe, brown curly hair. He stands in his fighting stance until a kick is chosen, then throws it at a board held up on the stage and breaks it.</p>
-          <div class="deck" hidden>
-            <div class="kicks" role="group" aria-label="Kick">
-              <button type="button" class="kick" data-kick="jumping-back-kick" aria-pressed="true" aria-keyshortcuts="1">Jumping back kick</button>
-              <button type="button" class="kick" data-kick="roundhouse-kick" aria-pressed="false" aria-keyshortcuts="2">Roundhouse kick</button>
-              <button type="button" class="kick" data-kick="side-kick" aria-pressed="false" aria-keyshortcuts="3">Side kick</button>
-            </div>
-            <button type="button" class="pause"><span>Pause</span><span class="sr-only"> the animation</span></button>
-          </div>
-          <p class="said sr-only" role="status"></p>
-          <figcaption>Animated by hand, frame by frame. The jumping back kick is his favorite.</figcaption>
-        </figure>
-      </div>
+    <!-- menu -->
+    <section class="screen" data-route="" aria-labelledby="headline">
+      <h2 class="screen-h" id="headline" tabindex="-1"><span class="l">Teaching machines</span> <span class="l">to see, and to decide.</span></h2>
+      <p class="sub"><span class="who">Hector Lugo III.</span> M.S. Computer Science student, UTRGV. I&nbsp;build reinforcement-learning and vision&nbsp;systems<span class="more">: legged robots at UTRGV, multi-camera video with the Air Force Research Laboratory, smart-grid signals at Idaho National&nbsp;Laboratory</span>.</p>
+      <p class="status">Graduating December 2026, open to <span class="nw">full-time</span> roles and PhD opportunities</p>
+      <p class="ctas">
+        <a class="link cta" href="mailto:hlugo576@gmail.com">Get in touch</a>
+        <a class="link cta" href="resume.html">Résumé</a>
+      </p>
+      <div class="pool" aria-hidden="true"></div>
+      <nav class="menu" aria-label="Sections">
+        <ul>
+          <li><a class="item" href="#work">Work</a></li>
+          <li><a class="item" href="#experience">Experience</a></li>
+          <li><a class="item" href="#research">Research</a></li>
+          <li><a class="item" href="#about">About</a></li>
+          <li><a class="item" href="resume.html">Résumé</a></li>
+        </ul>
+      </nav>
     </section>
 
     <!-- work -->
-    <section class="chapter" id="work" aria-labelledby="h-work">
+    <section class="screen chapter" data-route="work" aria-labelledby="work">
       <div class="mark" aria-hidden="true">
         <span class="num">01</span>
         <span class="line"></span>
       </div>
-      <div class="in">
-        <h2 id="h-work">Selected work</h2>
-        <p class="intro">One system that closes the whole loop, then the rest by what the machine has to do: see, decide, move. Three more were built for fun.</p>
+      <h2 class="screen-h" id="work" tabindex="-1">Selected work</h2>
+      <p class="intro">One system that closes the whole loop, then the rest by what the machine has to do: see, decide, move. Three more were built for fun.</p>
+      <div class="saves">
+        <a class="slot" href="#work/drone" data-slug="drone">
+          <span class="slot-art"></span>
+          <span class="slot-title">Drone search and rescue</span>
+          <span class="slot-line">A reinforcement-learning pilot flies a drone over a simulated disaster site.</span>
+        </a>
+        <a class="slot" href="#work/vlm" data-slug="vlm">
+          <span class="slot-art"></span>
+          <span class="slot-title">VLM-guided quadruped navigation</span>
+          <span class="slot-line">A frozen vision-language model steers and a PPO policy walks: a Unitree Go2 in MuJoCo with one RGB camera.</span>
+        </a>
+        <a class="slot" href="#work/flowcount" data-slug="flowcount">
+          <span class="slot-art"></span>
+          <span class="slot-title">FlowCount</span>
+          <span class="slot-line">YOLO11 detections feed a ByteTrack-style tracker.</span>
+        </a>
+        <a class="slot" href="#work/go2" data-slug="go2">
+          <span class="slot-art"></span>
+          <span class="slot-title">Go2 locomotion</span>
+          <span class="slot-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</span>
+        </a>
+        <a class="slot" href="#work/g1" data-slug="g1">
+          <span class="slot-art"></span>
+          <span class="slot-title">Unitree G1 humanoid</span>
+          <span class="slot-line">Walking policies for the Unitree G1 humanoid.</span>
+        </a>
+        <a class="slot" href="#work/isaaclab" data-slug="isaaclab">
+          <span class="slot-art"></span>
+          <span class="slot-title">RL in Isaac Lab</span>
+          <span class="slot-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</span>
+        </a>
+        <a class="slot" href="#work/poker" data-slug="poker">
+          <span class="slot-art"></span>
+          <span class="slot-title">Poker RL</span>
+          <span class="slot-line">A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard.</span>
+        </a>
+        <a class="slot" href="#work/chess" data-slug="chess">
+          <span class="slot-art"></span>
+          <span class="slot-title">Chess-AlphaGO</span>
+          <span class="slot-line">AlphaZero-style self-play for Gardner chess.</span>
+        </a>
+        <a class="slot" href="#work/planet" data-slug="planet">
+          <span class="slot-art"></span>
+          <span class="slot-title">planet.txt</span>
+          <span class="slot-line">A small planet you can fly down to and walk around on, drawn entirely in text.</span>
+        </a>
+        <a class="slot" href="#work/denoise" data-slug="denoise">
+          <span class="slot-art"></span>
+          <span class="slot-title">Signal denoising at INL</span>
+          <span class="slot-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals so anomalies stand out.</span>
+        </a>
+        <a class="slot" href="#work/compression" data-slug="compression">
+          <span class="slot-art"></span>
+          <span class="slot-title">Senior project</span>
+          <span class="slot-line">Compressing the observations a PPO agent sees with an autoencoder.</span>
+        </a>
+        <a class="slot" href="#work/railway" data-slug="railway">
+          <span class="slot-art"></span>
+          <span class="slot-title">Railway crossing accidents</span>
+          <span class="slot-line">The open-source code behind the ASME JRC 2024 paper.</span>
+        </a>
+        <a class="slot" href="#work/chemo" data-slug="chemo">
+          <span class="slot-art"></span>
+          <span class="slot-title">Personalized chemotherapy dosing</span>
+          <span class="slot-line">A Decision Transformer learns personalized dosing from offline patient data.</span>
+        </a>
+      </div>
+      <aside class="save-data"></aside>
+    </section>
 
-        <article class="lead" aria-labelledby="p-drone">
-          <h3 id="p-drone">Drone search and&nbsp;rescue</h3>
-          <p class="lead-d">A reinforcement-learning pilot flies a drone over a simulated disaster site. A ground station maps the site as it is uncovered and pins every person the drone finds. Then a four-legged robot walks the rubble to reach one of them.</p>
-
+    <!-- drone -->
+    <section class="screen" data-route="work/drone" aria-labelledby="work/drone">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/drone" tabindex="-1">Drone search and&nbsp;rescue</h2>
+        <dl class="save-meta">
+          <div><dt>Year</dt><dd>2026</dd></div>
+          <div><dt>Status</dt><dd>In simulation</dd></div>
+        </dl>
+        <p class="save-line">A reinforcement-learning pilot flies a drone over a simulated disaster site.</p>
+        <div class="save-body">
+          <p>A ground station maps the site as it is uncovered and pins every person the drone finds. Then a four-legged robot walks the rubble to reach one of them.</p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://github.com/Wavy-Hec/drone-search-rescue" rel="noopener">GitHub<span class="sr-only">: Drone search and rescue</span></a>
+        </p>
+      </div>
+      <div class="save-art">
+        <div class="later">
           <figure class="reel">
             <div class="screen">
               <img class="still" src="media/drone-search.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="">
@@ -224,114 +210,174 @@
             </ol>
             <figcaption>Recorded in Isaac Sim</figcaption>
           </figure>
+        </div>
+      </div>
+    </section>
 
-          <p class="links">
-            <a class="link" href="https://github.com/Wavy-Hec/drone-search-rescue" rel="noopener">GitHub<span class="sr-only">: Drone search and rescue</span></a>
-          </p>
-        </article>
-
-        <section class="grp" aria-labelledby="g-see">
-          <header class="grp-h">
-            <h3 id="g-see">See</h3>
-          </header>
-
-          <article class="feat">
-            <figure class="track">
-              <div class="plate">
-                <img src="img/proj-yolo-ink.png?v=3" srcset="img/proj-yolo-ink.png?v=3 640w, img/proj-yolo-ink-2x.png?v=3 1280w" sizes="(max-width: 720px) calc(100vw - 32px), (max-width: 1099px) 960px, 540px" width="640" height="360" loading="lazy" decoding="async" alt="Ink drawing of a four-lane road under an overpass, seen from above: a truck and cars in tracking boxes, and a counting line with a count for each direction">
-                <canvas aria-hidden="true"></canvas>
-                <p class="sr-only" hidden>FlowCount’s tracker following synthetic traffic, two lanes each way. Vehicles pass under an overpass, where the detector cannot see them and the tracker keeps their numbers. A line across the road counts each direction and flags a car driving the wrong way. With raw detections on, the detector’s own boxes show under the tracks: they shift from frame to frame and vanish under the overpass, where the tracks carry on. <span class="totals"></span></p>
+    <!-- vlm -->
+    <section class="screen" data-route="work/vlm" aria-labelledby="work/vlm">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/vlm" tabindex="-1">VLM-guided quadruped navigation</h2>
+        <dl class="save-meta">
+          <div><dt>Year</dt><dd>2026</dd></div>
+          <div><dt>Venue</dt><dd>IEEE ICMLA 2026, accepted</dd></div>
+        </dl>
+        <p class="save-line">A frozen vision-language model steers and a PPO policy walks: a Unitree Go2 in MuJoCo with one RGB camera.</p>
+        <div class="save-body">
+          <p>On synthetic images of a red disk, the VLM found the heading with a mean error of about 2.5°. It struggles to estimate distance: a stop rule read from its bounding box beat asking it when to stop by 68&nbsp;to&nbsp;78 percentage points. Accepted at IEEE ICMLA 2026.</p>
+          <p>In the paper the target starts in view, and the robot stops if it loses sight of it. The follow-up gives the navigator a memory it can revise, so it can search for a target it has lost.</p>
+        </div>
+        <p class="save-links">
+          <a class="link later" href="#results">What it found</a>
+          <a class="link later" href="#search">The follow-up</a>
+          <a class="link" href="https://github.com/Wavy-Hec/VLM" rel="noopener">GitHub<span class="sr-only">: VLM navigation</span></a>
+        </p>
+      </div>
+      <div class="save-art">
+        <div class="later">
+          <div class="results" id="results">
+            <h3 class="fig-h" id="h-results">What the paper found</h3>
+            <figure>
+              <div class="res-tabs" role="tablist" aria-labelledby="h-results">
+                <button type="button" role="tab" id="res-tab-stop" aria-selected="true" aria-controls="res-panel"><span>Stop rule</span></button>
+                <button type="button" role="tab" id="res-tab-steering" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Steering</span></button>
+                <button type="button" role="tab" id="res-tab-passes" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Passes</span></button>
+                <button type="button" role="tab" id="res-tab-rate" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Update rate</span></button>
               </div>
-              <button type="button" class="pause"><span>Pause</span><span class="sr-only"> the traffic</span></button>
-              <button type="button" class="raw" aria-pressed="false"><span>Raw detections</span></button>
-              <figcaption>Real tracker, synthetic traffic</figcaption>
+              <div class="res-panel" id="res-panel" role="tabpanel" aria-labelledby="res-tab-stop" tabindex="0">
+                <div class="res-finding" aria-hidden="true">
+                  <p class="on"><span>Asked directly when to stop, the VLM succeeded in 8&nbsp;to&nbsp;14% of runs.</span> <span>Reading the bottom edge of its bounding box: 79&nbsp;to&nbsp;86%.</span></p>
+                  <p><span>A continuous heading beat five discrete&nbsp;choices,</span> <span>most of all in the hard scenarios.</span></p>
+                  <p><span>Three sub-prompts steer a little better.</span> <span>One prompt stops a little better.</span></p>
+                  <p><span>Asking the VLM every 20&nbsp;steps, not 50, barely changes steering.</span> <span>Stopping in the hard scenarios rises from 43.8&nbsp;to&nbsp;51.7%.</span></p>
+                </div>
+                <div class="res-chart">
+                  <p class="res-legend mono" aria-hidden="true">
+                    <span class="res-key"><canvas></canvas><span>Bounding box</span></span>
+                    <span class="res-key"><canvas></canvas><span>Direct</span></span>
+                  </p>
+                  <div class="res-plots mono" aria-hidden="true">
+                    <div class="res-plot"><canvas></canvas></div>
+                    <div class="res-plot" hidden><canvas></canvas></div>
+                  </div>
+                  <div class="res-table">
+                    <table>
+                      <caption>Asked directly when to stop, the VLM succeeded in 8 to 14% of runs. Reading the bottom edge of its bounding box: 79 to 86%.</caption>
+                      <thead>
+                        <tr><th scope="col">Scenarios</th><th scope="col">Stopping success, bounding box</th><th scope="col">Stopping success, direct</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><th scope="row">Easy, <span class="nw">18 scenarios</span></th><td>82.2%</td><td>14.4%</td></tr>
+                        <tr><th scope="row">Moderate, <span class="nw">12 scenarios</span></th><td>86.4%</td><td>8.2%</td></tr>
+                        <tr><th scope="row">Hard, <span class="nw">30 scenarios</span></th><td>78.9%</td><td>10.9%</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="res-note">
+                  <p class="on">Success: the robot stops within 2&nbsp;m of the target without hitting it</p>
+                  <p>Success: the robot gets within 3&nbsp;m of the target without hitting another object</p>
+                  <p>Multi-pass: three <span class="nw">sub-prompts</span>, for scene understanding, steering, and stop</p>
+                  <p>Stopping success here averages both stop rules, so it sits below the bounding box alone</p>
+                </div>
+              </div>
+              <figcaption>
+                <span class="cl">IEEE ICMLA 2026, Figs. 4–7</span><span class="sep">; </span>
+                <span class="cl">60 scenarios, 10 runs each</span>
+              </figcaption>
             </figure>
-            <div>
-              <h4>FlowCount: <span class="nw">real-time</span> traffic analytics</h4>
-              <p>YOLO11 detections feed a ByteTrack-style tracker (Kalman filter + Hungarian matching) for line counts, wrong-way alerts, zone occupancy, and heatmaps from webcam, video, or RTSP input. Web dashboard, Docker deploy, CI.</p>
-              <p class="links">
-                <a class="link" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">GitHub<span class="sr-only">: FlowCount</span></a>
-              </p>
-            </div>
-          </article>
-
-          <ul class="rows">
-            <li>
-              <img class="thumb" src="img/proj-fft-denoise-ink.png?v=2" srcset="img/proj-fft-denoise-ink.png?v=2 640w, img/proj-fft-denoise-ink-2x.png?v=2 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">Signal denoising at Idaho National Laboratory</h4>
-                <p class="d">A ResNet autoencoder that cleans noisy smart-grid sensor signals so anomalies stand out.</p>
-              </div>
-            </li>
-            <li>
-              <img class="thumb" src="img/proj-rl-compression-ink.png?v=2" srcset="img/proj-rl-compression-ink.png?v=2 640w, img/proj-rl-compression-ink-2x.png?v=2 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">Senior project: autoencoder state compression for RL</h4>
-                <p class="d">Compressing the observations a PPO agent sees with an autoencoder, and measuring how the compression affects its performance.</p>
-                <p class="links">
-                  <a class="link" href="https://github.com/Wavy-Hec/Senior_AEproject" rel="noopener">GitHub<span class="sr-only">: senior project</span></a>
-                </p>
-              </div>
-            </li>
-            <li>
-              <img class="thumb" src="img/proj-railway-ink.png?v=2" srcset="img/proj-railway-ink.png?v=2 640w, img/proj-railway-ink-2x.png?v=2 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">Railway crossing accidents at UC Riverside</h4>
-                <p class="d">The open-source code behind the ASME JRC 2024 paper: spectral clustering over USDOT railway crossing accident records.</p>
-                <p class="links">
-                  <a class="link" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">GitHub<span class="sr-only">: railway crossing accidents</span></a>
-                </p>
-              </div>
-            </li>
-          </ul>
-        </section>
-
-        <section class="grp" aria-labelledby="g-decide">
-          <header class="grp-h">
-            <h3 id="g-decide">Decide</h3>
-          </header>
-
-          <article class="feat flip">
-            <img src="img/proj-vlm-ink.png?v=2" srcset="img/proj-vlm-ink.png?v=2 640w, img/proj-vlm-ink-2x.png?v=2 1280w" sizes="(max-width: 720px) calc(100vw - 32px), (max-width: 1099px) 960px, 540px" width="640" height="360" loading="lazy" decoding="async" alt="Ink drawing: a quadruped robot mid-stride">
-            <div>
-              <h4>VLM-guided quadruped navigation</h4>
-              <p>A frozen vision-language model steers and a PPO policy walks: a Unitree Go2 in MuJoCo with one RGB camera. On synthetic images of a red disk, the VLM found the heading with a mean error of about 2.5°. It struggles to estimate distance: a stop rule read from its bounding box beat asking it when to stop by 68&nbsp;to&nbsp;78 percentage points. Accepted at IEEE ICMLA 2026.</p>
-              <p>In the paper the target starts in view, and the robot stops if it loses sight of it. The follow-up gives the navigator a memory it can revise, so it can search for a target it has lost.</p>
-              <p class="links">
-                <a class="link" href="#results">What it found</a>
-                <a class="link" href="#search">The follow-up</a>
-                <a class="link" href="https://github.com/Wavy-Hec/VLM" rel="noopener">GitHub<span class="sr-only">: VLM navigation</span></a>
-              </p>
-            </div>
-          </article>
-
-          <ul class="rows">
-            <li>
-              <img class="thumb" src="img/proj-chemo-ink.png?v=2" srcset="img/proj-chemo-ink.png?v=2 640w, img/proj-chemo-ink-2x.png?v=2 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">Personalized chemotherapy dosing</h4>
-                <p class="d">A Decision Transformer learns personalized dosing from offline patient data, framing treatment planning as offline RL. Published at ICICT 2025.</p>
-                <p class="links">
-                  <a class="link" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Paper<span class="sr-only">: chemotherapy dosing</span></a>
-                </p>
-              </div>
-            </li>
-          </ul>
-        </section>
-
-        <section class="grp" aria-labelledby="g-move">
-          <header class="grp-h">
-            <h3 id="g-move">Move</h3>
-          </header>
-
-          <div class="feat-text">
-            <h4>Go2 locomotion</h4>
-            <p>PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors, trained in MuJoCo and Isaac Sim.<span class="needs-js"> The sketch below takes the same two commands.</span></p>
-            <p class="links">
-              <a class="link" href="https://github.com/Wavy-Hec/VLM/tree/main/vlmrl/rl" rel="noopener">GitHub<span class="sr-only">: Go2 locomotion</span></a>
-            </p>
+            <p class="res-paper"><a class="link" href="papers/lugo-icmla-2026.pdf?v=2">Read the paper</a></p>
           </div>
 
+          <div class="search" id="search">
+            <h3 class="fig-h" id="h-search">A memory that can be revised</h3>
+            <p class="search-d">A toy version of the follow-up: three robots search the same room for the same chair, and only their memory differs. Once the chair is moved out of sight, the robot that never revises its memory keeps returning to the empty spot.</p>
+            <figure>
+              <div class="search-rooms">
+                <div class="search-room">
+                  <canvas aria-hidden="true"></canvas>
+                  <span class="search-hint" aria-hidden="true">Drag the chair</span>
+                  <p class="search-name">No memory</p>
+                  <dl class="search-count mono">
+                    <div><dt>Steps to reacquire</dt><dd></dd></div>
+                    <div><dt>Stale revisits</dt><dd></dd></div>
+                  </dl>
+                </div>
+                <div class="search-room">
+                  <canvas aria-hidden="true"></canvas>
+                  <p class="search-name">Memory, never revised</p>
+                  <dl class="search-count mono">
+                    <div><dt>Steps to reacquire</dt><dd></dd></div>
+                    <div><dt>Stale revisits</dt><dd></dd></div>
+                  </dl>
+                </div>
+                <div class="search-room">
+                  <canvas aria-hidden="true"></canvas>
+                  <p class="search-name">Memory, revised</p>
+                  <dl class="search-count mono">
+                    <div><dt>Steps to reacquire</dt><dd></dd></div>
+                    <div><dt>Stale revisits</dt><dd></dd></div>
+                  </dl>
+                </div>
+              </div>
+              <div class="search-act">
+                <button type="button" class="search-move"><span>Move the chair</span></button>
+                <button type="button" class="search-reset"><span>Reset</span></button>
+                <button type="button" class="search-pause"><span>Pause</span><span class="sr-only"> the search</span></button>
+              </div>
+              <p class="search-result mono"></p>
+              <p class="sr-only">Three plans of the same room, each with one robot and one chair. The robots walk to the chair and stop, then the chair moves out of their sight. The robot with no memory turns in circles and wanders, and may never come across the chair. The one whose memory is never revised keeps walking back to where the chair used to be. The one that revises its memory checks that spot once, strikes it out, and searches the rest of the room. The line under the rooms gives the steps each one took.</p>
+              <figcaption><span class="cl">A toy: rays stand in for the camera, a <span class="nw">hand-written</span> rule for the model.</span> <span class="cl">The real system writes this memory, as text, into a frozen model’s prompt.</span> <span class="cl">The guards in the footer’s hidden game search where they last saw you, then give up.</span></figcaption>
+            </figure>
+            <p class="search-code"><a class="link" href="https://github.com/Wavy-Hec/VLM" rel="noopener">GitHub<span class="sr-only">: revisable memory</span></a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- flowcount -->
+    <section class="screen" data-route="work/flowcount" aria-labelledby="work/flowcount">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/flowcount" tabindex="-1">FlowCount: <span class="nw">real-time</span> traffic analytics</h2>
+        <dl class="save-meta"></dl>
+        <p class="save-line">YOLO11 detections feed a ByteTrack-style tracker.</p>
+        <div class="save-body">
+          <p>YOLO11 detections feed a ByteTrack-style tracker (Kalman filter + Hungarian matching) for line counts, wrong-way alerts, zone occupancy, and heatmaps from webcam, video, or RTSP input. Web dashboard, Docker deploy, CI.</p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">GitHub<span class="sr-only">: FlowCount</span></a>
+        </p>
+      </div>
+      <div class="save-art">
+        <figure class="track">
+          <div class="plate">
+            <canvas aria-hidden="true"></canvas>
+            <p class="sr-only" hidden>FlowCount’s tracker following synthetic traffic, two lanes each way. Vehicles pass under an overpass, where the detector cannot see them and the tracker keeps their numbers. A line across the road counts each direction and flags a car driving the wrong way. With raw detections on, the detector’s own boxes show under the tracks: they shift from frame to frame and vanish under the overpass, where the tracks carry on. <span class="totals"></span></p>
+          </div>
+          <button type="button" class="pause"><span>Pause</span><span class="sr-only"> the traffic</span></button>
+          <button type="button" class="raw" aria-pressed="false"><span>Raw detections</span></button>
+          <figcaption>Real tracker, synthetic traffic</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- go2 -->
+    <section class="screen" data-route="work/go2" aria-labelledby="work/go2">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/go2" tabindex="-1">Go2 locomotion</h2>
+        <dl class="save-meta">
+          <div><dt>Status</dt><dd>In simulation</dd></div>
+        </dl>
+        <p class="save-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</p>
+        <div class="save-body">
+          <p>PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors, trained in MuJoCo and Isaac Sim.<span class="needs-js later"> The sketch below takes the same two commands.</span></p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://github.com/Wavy-Hec/VLM/tree/main/vlmrl/rl" rel="noopener">GitHub<span class="sr-only">: Go2 locomotion</span></a>
+        </p>
+      </div>
+      <div class="save-art">
+        <div class="later">
           <div class="band">
             <!-- the sketch -->
             <div class="xray">
@@ -386,320 +432,318 @@
             </div>
             <p class="sr-only" role="status"></p>
           </div>
-
-          <ul class="rows">
-            <li>
-              <img class="thumb" src="img/proj-rl-isaaclab-ink.png?v=3" srcset="img/proj-rl-isaaclab-ink.png?v=3 640w, img/proj-rl-isaaclab-ink-2x.png?v=3 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">RL in Isaac Lab</h4>
-                <p class="d">A fork of Isaac Lab for multi-agent systems and legged locomotion, with LocoMuJoCo for imitation and benchmarking.</p>
-                <p class="links">
-                  <a class="link" href="https://github.com/Wavy-Hec/RL_IsaacLab" rel="noopener">GitHub<span class="sr-only">: RL in Isaac Lab</span></a>
-                </p>
-              </div>
-            </li>
-            <li>
-              <img class="thumb" src="img/proj-humanoid-ink.png" srcset="img/proj-humanoid-ink.png 640w, img/proj-humanoid-ink-2x.png 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">Unitree G1 humanoid</h4>
-                <p class="d">Walking policies for the Unitree G1 humanoid, learned by imitation from motion-capture data in LocoMuJoCo (MuJoCo, JAX). In simulation, the same VLM navigator that drives the Go2 commands the G1 too.</p>
-              </div>
-            </li>
-          </ul>
-        </section>
-
-        <section class="grp" aria-labelledby="g-play">
-          <header class="grp-h">
-            <h3 id="g-play">Play</h3>
-          </header>
-
-          <ul class="rows">
-            <li>
-              <img class="thumb" src="img/proj-poker-ink.png?v=2" srcset="img/proj-poker-ink.png?v=2 640w, img/proj-poker-ink-2x.png?v=2 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">Poker RL: 6-max no-limit hold’em</h4>
-                <p class="d">A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard, evaluated in mbb/hand with 95% CIs. It runs as a real-time browser poker table over FastAPI + WebSockets, with CI and tests.</p>
-                <p class="links">
-                  <button type="button" class="watch" aria-expanded="false" aria-controls="clip-poker" hidden>Watch a hand</button>
-                  <a class="link" href="https://github.com/Wavy-Hec/poker-rl" rel="noopener">GitHub<span class="sr-only">: Poker RL</span></a>
-                </p>
-                <div class="clip" id="clip-poker" hidden>
-                  <video muted playsinline loop preload="none" width="880" height="618" data-poster="media/poker-table.jpg" data-src="media/poker-table.mp4" aria-label="The browser poker table: one human seat and five seats played by the trained agent, a hand in progress"></video>
-                </div>
-              </div>
-            </li>
-            <li>
-              <img class="thumb" src="img/proj-chess-ink.png?v=2" srcset="img/proj-chess-ink.png?v=2 640w, img/proj-chess-ink-2x.png?v=2 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">Chess-AlphaGO</h4>
-                <p class="d">AlphaZero-style self-play for Gardner chess (5 × 5) built on Pgx, with batched, JIT-compiled GPU rollouts in JAX and MCTS via Gumbel MuZero.</p>
-                <p class="links">
-                  <a class="link" href="https://github.com/Wavy-Hec/Chess-AlphaGO" rel="noopener">GitHub<span class="sr-only">: Chess-AlphaGO</span></a>
-                </p>
-              </div>
-            </li>
-            <li>
-              <img class="thumb" src="img/proj-planet-ink.png" srcset="img/proj-planet-ink.png 640w, img/proj-planet-ink-2x.png 1280w" sizes="(max-width: 720px) 104px, 240px" width="640" height="360" loading="lazy" decoding="async" alt="">
-              <div>
-                <h4 class="t">planet.txt</h4>
-                <p class="d">A small planet you can fly down to and walk around on, drawn entirely in text. A WebGL 2 ray marcher picks each character by brightness, and by its shape where an edge runs through the cell. One HTML file, no dependencies.</p>
-                <p class="links">
-                  <a class="link" href="https://wavy-hec.github.io/planet.txt/" rel="noopener">Play<span class="sr-only"> planet.txt</span></a>
-                  <a class="link" href="https://github.com/Wavy-Hec/planet.txt" rel="noopener">GitHub<span class="sr-only">: planet.txt</span></a>
-                </p>
-              </div>
-            </li>
-          </ul>
-        </section>
+        </div>
       </div>
     </section>
 
+    <!-- g1 -->
+    <section class="screen" data-route="work/g1" aria-labelledby="work/g1">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/g1" tabindex="-1">Unitree G1 humanoid</h2>
+        <dl class="save-meta">
+          <div><dt>Status</dt><dd>In simulation</dd></div>
+        </dl>
+        <p class="save-line">Walking policies for the Unitree G1 humanoid.</p>
+        <div class="save-body">
+          <p>Walking policies for the Unitree G1 humanoid, learned by imitation from motion-capture data in LocoMuJoCo (MuJoCo, JAX). In simulation, the same VLM navigator that drives the Go2 commands the G1 too.</p>
+        </div>
+        <p class="save-links"></p>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
+    <!-- isaaclab -->
+    <section class="screen" data-route="work/isaaclab" aria-labelledby="work/isaaclab">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/isaaclab" tabindex="-1">RL in Isaac Lab</h2>
+        <dl class="save-meta"></dl>
+        <p class="save-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</p>
+        <div class="save-body">
+          <p>A fork of Isaac Lab for multi-agent systems and legged locomotion, with LocoMuJoCo for imitation and benchmarking.</p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://github.com/Wavy-Hec/RL_IsaacLab" rel="noopener">GitHub<span class="sr-only">: RL in Isaac Lab</span></a>
+        </p>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
+    <!-- poker -->
+    <section class="screen" data-route="work/poker" aria-labelledby="work/poker">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/poker" tabindex="-1">Poker RL: 6-max no-limit hold’em</h2>
+        <dl class="save-meta">
+          <div><dt>Year</dt><dd>2026</dd></div>
+          <div><dt>Status</dt><dd>Built for fun</dd></div>
+        </dl>
+        <p class="save-line">A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard.</p>
+        <div class="save-body">
+          <p>A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard, evaluated in mbb/hand with 95% CIs. It runs as a real-time browser poker table over FastAPI + WebSockets, with CI and tests.</p>
+        </div>
+        <p class="save-links">
+          <button type="button" class="watch" aria-expanded="false" aria-controls="clip-poker" hidden>Watch a hand</button>
+          <a class="link" href="https://github.com/Wavy-Hec/poker-rl" rel="noopener">GitHub<span class="sr-only">: Poker RL</span></a>
+        </p>
+        <div class="clip" id="clip-poker" hidden>
+          <video muted playsinline loop preload="none" width="880" height="618" data-poster="media/poker-table.jpg" data-src="media/poker-table.mp4" aria-label="The browser poker table: one human seat and five seats played by the trained agent, a hand in progress"></video>
+        </div>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
+    <!-- chess -->
+    <section class="screen" data-route="work/chess" aria-labelledby="work/chess">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/chess" tabindex="-1">Chess-AlphaGO</h2>
+        <dl class="save-meta">
+          <div><dt>Status</dt><dd>Built for fun</dd></div>
+        </dl>
+        <p class="save-line">AlphaZero-style self-play for Gardner chess.</p>
+        <div class="save-body">
+          <p>AlphaZero-style self-play for Gardner chess (5 × 5) built on Pgx, with batched, JIT-compiled GPU rollouts in JAX and MCTS via Gumbel MuZero.</p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://github.com/Wavy-Hec/Chess-AlphaGO" rel="noopener">GitHub<span class="sr-only">: Chess-AlphaGO</span></a>
+        </p>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
+    <!-- planet -->
+    <section class="screen" data-route="work/planet" aria-labelledby="work/planet">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/planet" tabindex="-1">planet.txt</h2>
+        <dl class="save-meta">
+          <div><dt>Status</dt><dd>Built for fun</dd></div>
+        </dl>
+        <p class="save-line">A small planet you can fly down to and walk around on, drawn entirely in text.</p>
+        <div class="save-body">
+          <p>A WebGL 2 ray marcher picks each character by brightness, and by its shape where an edge runs through the cell. One HTML file, no dependencies.</p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://wavy-hec.github.io/planet.txt/" rel="noopener">Play<span class="sr-only"> planet.txt</span></a>
+          <a class="link" href="https://github.com/Wavy-Hec/planet.txt" rel="noopener">GitHub<span class="sr-only">: planet.txt</span></a>
+        </p>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
+    <!-- denoise -->
+    <section class="screen" data-route="work/denoise" aria-labelledby="work/denoise">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/denoise" tabindex="-1">Signal denoising at Idaho National Laboratory</h2>
+        <dl class="save-meta">
+          <div><dt>Years</dt><dd>2025–2026</dd></div>
+        </dl>
+        <p class="save-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals so anomalies stand out.</p>
+        <div class="save-body"></div>
+        <p class="save-links"></p>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
+    <!-- compression -->
+    <section class="screen" data-route="work/compression" aria-labelledby="work/compression">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/compression" tabindex="-1">Senior project: autoencoder state compression for RL</h2>
+        <dl class="save-meta"></dl>
+        <p class="save-line">Compressing the observations a PPO agent sees with an autoencoder.</p>
+        <div class="save-body">
+          <p>Compressing the observations a PPO agent sees with an autoencoder, and measuring how the compression affects its performance.</p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://github.com/Wavy-Hec/Senior_AEproject" rel="noopener">GitHub<span class="sr-only">: senior project</span></a>
+        </p>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
+    <!-- railway -->
+    <section class="screen" data-route="work/railway" aria-labelledby="work/railway">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/railway" tabindex="-1">Railway crossing accidents at UC Riverside</h2>
+        <dl class="save-meta">
+          <div><dt>Year</dt><dd>2023</dd></div>
+          <div><dt>Venue</dt><dd>ASME JRC 2024</dd></div>
+        </dl>
+        <p class="save-line">The open-source code behind the ASME JRC 2024 paper.</p>
+        <div class="save-body">
+          <p>The open-source code behind the ASME JRC 2024 paper: spectral clustering over USDOT railway crossing accident records.</p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">GitHub<span class="sr-only">: railway crossing accidents</span></a>
+        </p>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
+    <!-- chemo -->
+    <section class="screen" data-route="work/chemo" aria-labelledby="work/chemo">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/chemo" tabindex="-1">Personalized chemotherapy dosing</h2>
+        <dl class="save-meta">
+          <div><dt>Year</dt><dd>2025</dd></div>
+          <div><dt>Venue</dt><dd>ICICT 2025</dd></div>
+        </dl>
+        <p class="save-line">A Decision Transformer learns personalized dosing from offline patient data.</p>
+        <div class="save-body">
+          <p>A Decision Transformer learns personalized dosing from offline patient data, framing treatment planning as offline RL. Published at ICICT 2025.</p>
+        </div>
+        <p class="save-links">
+          <a class="link" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Paper<span class="sr-only">: chemotherapy dosing</span></a>
+        </p>
+      </div>
+      <div class="save-art"></div>
+    </section>
+
     <!-- experience -->
-    <section class="chapter" id="experience" aria-labelledby="h-exp">
+    <section class="screen chapter" data-route="experience" aria-labelledby="experience">
       <div class="mark" aria-hidden="true">
         <span class="num">02</span>
         <span class="line"></span>
       </div>
-      <div class="in">
-        <h2 id="h-exp">Experience</h2>
-        <ol class="jobs">
-          <li>
-            <span class="when">May–Aug 2026</span>
-            <div>
-              <h3>AI/ML Research Intern</h3>
-              <p class="org">Air Force Research Laboratory (AFRL)</p>
-              <p>Designed and open-sourced a Python evaluation harness for a multi-agent, neuro-symbolic video search system that answers questions across distributed camera streams. Benchmarked vision-language models on 650K+ answers across a multi-GPU SLURM cluster: joint multi-camera reasoning beat per-camera summaries by up to 14 points. Exposed a text-only shortcut in a benchmark and built a filtered version where models score 5 to 10% without the video.</p>
-              <p class="links">
-                <a class="link" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">GitHub<span class="sr-only">: AFRL multi-camera harness</span></a>
-              </p>
-            </div>
-          </li>
-          <li>
-            <span class="when">Jan 2023&thinsp;–&thinsp;Aug 2026</span>
-            <div>
-              <h3>Research Assistant</h3>
-              <p class="org">Machine Intelligence Lab, UTRGV</p>
-              <p>Developed hierarchical control for simulated Unitree Go2 and G1 robots, in which a vision-language model navigator commands RL locomotion policies, and co-authored an accepted IEEE ICMLA 2026 paper on it. Trained G1 humanoid walking policies from motion-capture data with imitation learning in LocoMuJoCo (MuJoCo, JAX). Built Isaac Sim and MuJoCo environments and trained PPO locomotion and navigation policies, adding state autoencoders that cut compute cost and sped up training.</p>
-            </div>
-          </li>
-          <li>
-            <span class="when">May 2025&thinsp;–&thinsp;Jun 2026</span>
-            <div>
-              <h3>Machine Learning Engineer Intern</h3>
-              <p class="org">Idaho National Laboratory (INL)</p>
-              <p>Engineered a ResNet autoencoder to denoise smart-grid sensor signals for anomaly detection. Cut model training time by over 93% (30 days to 1–2 days) through signal preprocessing and parallel computing.</p>
-            </div>
-          </li>
-          <li>
-            <span class="when">Jan 2024&thinsp;–&thinsp;present</span>
-            <div>
-              <h3>Teaching Assistant and Graduate Co-Instructor</h3>
-              <p class="org">The University of Texas Rio Grande Valley (UTRGV)</p>
-              <p>Co-taught CS 1101 (Intro to CS). Teaching assistant for the graduate Digital Image Processing course: labs and grading for 40+ students.</p>
-            </div>
-          </li>
-          <li>
-            <span class="when">Jun–Aug 2023</span>
-            <div>
-              <h3>Data Science Research Intern</h3>
-              <p class="org">University of California, Riverside</p>
-              <p>Applied spectral clustering to USDOT railway crossing accident records. Published at ASME JRC 2024.</p>
-            </div>
-          </li>
-        </ol>
-        <p class="after">
-          <a class="link" href="resume.html">Full résumé</a>
-        </p>
-      </div>
+      <h2 class="screen-h" id="experience" tabindex="-1">Experience</h2>
+      <ol class="jobs">
+        <li>
+          <span class="when">May–Aug 2026</span>
+          <div>
+            <h3>AI/ML Research Intern</h3>
+            <p class="org">Air Force Research Laboratory (AFRL)</p>
+            <p>Designed and open-sourced a Python evaluation harness for a multi-agent, neuro-symbolic video search system that answers questions across distributed camera streams. Benchmarked vision-language models on 650K+ answers across a multi-GPU SLURM cluster: joint multi-camera reasoning beat per-camera summaries by up to 14 points. Exposed a text-only shortcut in a benchmark and built a filtered version where models score 5 to 10% without the video.</p>
+            <p class="links">
+              <a class="link" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">GitHub<span class="sr-only">: AFRL multi-camera harness</span></a>
+            </p>
+          </div>
+        </li>
+        <li>
+          <span class="when">Jan 2023&thinsp;–&thinsp;Aug 2026</span>
+          <div>
+            <h3>Research Assistant</h3>
+            <p class="org">Machine Intelligence Lab, UTRGV</p>
+            <p>Developed hierarchical control for simulated Unitree Go2 and G1 robots, in which a vision-language model navigator commands RL locomotion policies, and co-authored an accepted IEEE ICMLA 2026 paper on it. Trained G1 humanoid walking policies from motion-capture data with imitation learning in LocoMuJoCo (MuJoCo, JAX). Built Isaac Sim and MuJoCo environments and trained PPO locomotion and navigation policies, adding state autoencoders that cut compute cost and sped up training.</p>
+          </div>
+        </li>
+        <li>
+          <span class="when">May 2025&thinsp;–&thinsp;Jun 2026</span>
+          <div>
+            <h3>Machine Learning Engineer Intern</h3>
+            <p class="org">Idaho National Laboratory (INL)</p>
+            <p>Engineered a ResNet autoencoder to denoise smart-grid sensor signals for anomaly detection. Cut model training time by over 93% (30 days to 1–2 days) through signal preprocessing and parallel computing.</p>
+          </div>
+        </li>
+        <li>
+          <span class="when">Jan 2024&thinsp;–&thinsp;present</span>
+          <div>
+            <h3>Teaching Assistant and Graduate Co-Instructor</h3>
+            <p class="org">The University of Texas Rio Grande Valley (UTRGV)</p>
+            <p>Co-taught CS 1101 (Intro to CS). Teaching assistant for the graduate Digital Image Processing course: labs and grading for 40+ students.</p>
+          </div>
+        </li>
+        <li>
+          <span class="when">Jun–Aug 2023</span>
+          <div>
+            <h3>Data Science Research Intern</h3>
+            <p class="org">University of California, Riverside</p>
+            <p>Applied spectral clustering to USDOT railway crossing accident records. Published at ASME JRC 2024.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="after">
+        <a class="link" href="resume.html">Full résumé</a>
+      </p>
     </section>
 
     <!-- research -->
-    <section class="chapter" id="research" aria-labelledby="h-research">
+    <section class="screen chapter" data-route="research" aria-labelledby="research">
       <div class="mark" aria-hidden="true">
         <span class="num">03</span>
         <span class="line"></span>
       </div>
-      <div class="in">
-        <h2 id="h-research">Research &amp;&nbsp;publications</h2>
-        <p class="lede">Two threads. The first is navigation for legged robots: the ICMLA paper, then a follow-up on search and memory. The second, begun at the Air Force Research Laboratory, asks when fusing the views of several cameras helps a vision-language model.</p>
+      <h2 class="screen-h" id="research" tabindex="-1">Research &amp;&nbsp;publications</h2>
+      <p class="lede">Two threads. The first is navigation for legged robots: the ICMLA paper, then a follow-up on search and memory. The second, begun at the Air Force Research Laboratory, asks when fusing the views of several cameras helps a vision-language model.</p>
 
-        <div class="results" id="results">
-          <h3 class="fig-h" id="h-results">What the paper found</h3>
-          <figure>
-            <div class="res-tabs" role="tablist" aria-labelledby="h-results">
-              <button type="button" role="tab" id="res-tab-stop" aria-selected="true" aria-controls="res-panel"><span>Stop rule</span></button>
-              <button type="button" role="tab" id="res-tab-steering" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Steering</span></button>
-              <button type="button" role="tab" id="res-tab-passes" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Passes</span></button>
-              <button type="button" role="tab" id="res-tab-rate" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Update rate</span></button>
-            </div>
-            <div class="res-panel" id="res-panel" role="tabpanel" aria-labelledby="res-tab-stop" tabindex="0">
-              <div class="res-finding" aria-hidden="true">
-                <p class="on"><span>Asked directly when to stop, the VLM succeeded in 8&nbsp;to&nbsp;14% of runs.</span> <span>Reading the bottom edge of its bounding box: 79&nbsp;to&nbsp;86%.</span></p>
-                <p><span>A continuous heading beat five discrete&nbsp;choices,</span> <span>most of all in the hard scenarios.</span></p>
-                <p><span>Three sub-prompts steer a little better.</span> <span>One prompt stops a little better.</span></p>
-                <p><span>Asking the VLM every 20&nbsp;steps, not 50, barely changes steering.</span> <span>Stopping in the hard scenarios rises from 43.8&nbsp;to&nbsp;51.7%.</span></p>
-              </div>
-              <div class="res-chart">
-                <p class="res-legend mono" aria-hidden="true">
-                  <span class="res-key"><canvas></canvas><span>Bounding box</span></span>
-                  <span class="res-key"><canvas></canvas><span>Direct</span></span>
-                </p>
-                <div class="res-plots mono" aria-hidden="true">
-                  <div class="res-plot"><canvas></canvas></div>
-                  <div class="res-plot" hidden><canvas></canvas></div>
-                </div>
-                <div class="res-table">
-                  <table>
-                    <caption>Asked directly when to stop, the VLM succeeded in 8 to 14% of runs. Reading the bottom edge of its bounding box: 79 to 86%.</caption>
-                    <thead>
-                      <tr><th scope="col">Scenarios</th><th scope="col">Stopping success, bounding box</th><th scope="col">Stopping success, direct</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><th scope="row">Easy, <span class="nw">18 scenarios</span></th><td>82.2%</td><td>14.4%</td></tr>
-                      <tr><th scope="row">Moderate, <span class="nw">12 scenarios</span></th><td>86.4%</td><td>8.2%</td></tr>
-                      <tr><th scope="row">Hard, <span class="nw">30 scenarios</span></th><td>78.9%</td><td>10.9%</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <div class="res-note">
-                <p class="on">Success: the robot stops within 2&nbsp;m of the target without hitting it</p>
-                <p>Success: the robot gets within 3&nbsp;m of the target without hitting another object</p>
-                <p>Multi-pass: three <span class="nw">sub-prompts</span>, for scene understanding, steering, and stop</p>
-                <p>Stopping success here averages both stop rules, so it sits below the bounding box alone</p>
-              </div>
-            </div>
-            <figcaption>
-              <span class="cl">IEEE ICMLA 2026, Figs. 4–7</span><span class="sep">; </span>
-              <span class="cl">60 scenarios, 10 runs each</span>
-            </figcaption>
-          </figure>
-          <p class="res-paper"><a class="link" href="papers/lugo-icmla-2026.pdf?v=2">Read the paper</a></p>
-        </div>
-
-        <div class="search" id="search">
-          <h3 class="fig-h" id="h-search">A memory that can be revised</h3>
-          <p class="search-d">A toy version of the follow-up: three robots search the same room for the same chair, and only their memory differs. Once the chair is moved out of sight, the robot that never revises its memory keeps returning to the empty spot.</p>
-          <figure>
-            <div class="search-rooms">
-              <div class="search-room">
-                <canvas aria-hidden="true"></canvas>
-                <span class="search-hint" aria-hidden="true">Drag the chair</span>
-                <p class="search-name">No memory</p>
-                <dl class="search-count mono">
-                  <div><dt>Steps to reacquire</dt><dd></dd></div>
-                  <div><dt>Stale revisits</dt><dd></dd></div>
-                </dl>
-              </div>
-              <div class="search-room">
-                <canvas aria-hidden="true"></canvas>
-                <p class="search-name">Memory, never revised</p>
-                <dl class="search-count mono">
-                  <div><dt>Steps to reacquire</dt><dd></dd></div>
-                  <div><dt>Stale revisits</dt><dd></dd></div>
-                </dl>
-              </div>
-              <div class="search-room">
-                <canvas aria-hidden="true"></canvas>
-                <p class="search-name">Memory, revised</p>
-                <dl class="search-count mono">
-                  <div><dt>Steps to reacquire</dt><dd></dd></div>
-                  <div><dt>Stale revisits</dt><dd></dd></div>
-                </dl>
-              </div>
-            </div>
-            <div class="search-act">
-              <button type="button" class="search-move"><span>Move the chair</span></button>
-              <button type="button" class="search-reset"><span>Reset</span></button>
-              <button type="button" class="search-pause"><span>Pause</span><span class="sr-only"> the search</span></button>
-            </div>
-            <p class="search-result mono"></p>
-            <p class="sr-only">Three plans of the same room, each with one robot and one chair. The robots walk to the chair and stop, then the chair moves out of their sight. The robot with no memory turns in circles and wanders, and may never come across the chair. The one whose memory is never revised keeps walking back to where the chair used to be. The one that revises its memory checks that spot once, strikes it out, and searches the rest of the room. The line under the rooms gives the steps each one took.</p>
-            <figcaption><span class="cl">A toy: rays stand in for the camera, a <span class="nw">hand-written</span> rule for the model.</span> <span class="cl">The real system writes this memory, as text, into a frozen model’s prompt.</span> <span class="cl">The guards in the footer’s hidden game search where they last saw you, then give up.</span></figcaption>
-          </figure>
-          <p class="search-code"><a class="link" href="https://github.com/Wavy-Hec/VLM" rel="noopener">GitHub<span class="sr-only">: revisable memory</span></a></p>
-        </div>
-
-        <h3 class="fig-h" id="h-pubs">Publications</h3>
-        <ol class="rows pubs" aria-labelledby="h-pubs">
-          <li>
-            <span class="venue">IEEE ICMLA 2026</span>
-            <p class="t">
-              <a href="papers/lugo-icmla-2026.pdf?v=2" rel="noopener">Vision–Language Guided Quadruped Navigation with Reinforcement Learning Control</a>
-              <span class="note">Accepted, co-author</span>
-              <span class="doi">DOI 10.1109/ICMLA69890.2026.00094<span class="sep">, </span><span class="nw">© 2026 IEEE</span></span>
-            </p>
-          </li>
-          <li>
-            <span class="venue">ICICT 2025</span>
-            <p class="t">
-              <a href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Personalized Chemotherapy Dosing Through Offline Reinforcement Learning</a>
-              <span class="note">First author</span>
-            </p>
-          </li>
-          <li>
-            <span class="venue">ICICT 2025</span>
-            <p class="t">
-              <a href="https://par.nsf.gov/servlets/purl/10673002" rel="noopener">Offline Reinforcement Learning Approaches for Safe and Effective Smart Grid Control</a>
-            </p>
-          </li>
-          <li>
-            <span class="venue">ASME JRC 2024</span>
-            <p class="t">
-              <a href="https://scholarworks.utrgv.edu/me_fac/354/" rel="noopener">Spectral Clustering in Railway Crossing Accidents Analysis</a>
-              <span class="note"><a class="link" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">Code<span class="sr-only">: railway crossing accidents</span></a></span>
-            </p>
-          </li>
-        </ol>
-        <p class="after">
-          <a class="link" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Full list on Google Scholar</a>
-        </p>
-      </div>
+      <h3 class="fig-h" id="h-pubs">Publications</h3>
+      <ol class="rows pubs" aria-labelledby="h-pubs">
+        <li>
+          <span class="venue">IEEE ICMLA 2026</span>
+          <p class="t">
+            <a href="papers/lugo-icmla-2026.pdf?v=2" rel="noopener">Vision–Language Guided Quadruped Navigation with Reinforcement Learning Control</a>
+            <span class="note">Accepted, co-author</span>
+            <span class="doi">DOI 10.1109/ICMLA69890.2026.00094<span class="sep">, </span><span class="nw">© 2026 IEEE</span></span>
+          </p>
+        </li>
+        <li>
+          <span class="venue">ICICT 2025</span>
+          <p class="t">
+            <a href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Personalized Chemotherapy Dosing Through Offline Reinforcement Learning</a>
+            <span class="note">First author</span>
+          </p>
+        </li>
+        <li>
+          <span class="venue">ICICT 2025</span>
+          <p class="t">
+            <a href="https://par.nsf.gov/servlets/purl/10673002" rel="noopener">Offline Reinforcement Learning Approaches for Safe and Effective Smart Grid Control</a>
+          </p>
+        </li>
+        <li>
+          <span class="venue">ASME JRC 2024</span>
+          <p class="t">
+            <a href="https://scholarworks.utrgv.edu/me_fac/354/" rel="noopener">Spectral Clustering in Railway Crossing Accidents Analysis</a>
+            <span class="note"><a class="link" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">Code<span class="sr-only">: railway crossing accidents</span></a></span>
+          </p>
+        </li>
+      </ol>
+      <p class="after">
+        <a class="link" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Full list on Google Scholar</a>
+      </p>
     </section>
 
     <!-- about -->
-    <section class="chapter about" id="about" aria-labelledby="h-about">
+    <section class="screen chapter" data-route="about" aria-labelledby="about">
       <div class="mark" aria-hidden="true">
         <span class="num">04</span>
         <span class="line"></span>
       </div>
-      <div class="in">
-        <h2 id="h-about">About</h2>
-        <div class="about-top">
-          <figure class="print">
-            <div class="mat">
-              <img src="img/about-hike.jpg" width="660" height="933" loading="lazy" decoding="async" alt="Hector seen from behind, sitting on a rock ledge with a backpack, looking out over a canyon of pines and sandstone cliffs">
-            </div>
-            <figcaption>On the trail</figcaption>
-          </figure>
-          <div class="about-text">
-            <p>Most of what I build comes down to one loop: a machine looks at the world, then decides what to do. At UTRGV’s Machine Intelligence Lab that machine is a Unitree Go2 in simulation, learning to walk and to find things. At Idaho National Laboratory it was a power grid’s sensors, and for fun, a poker table and a chessboard.</p>
-            <p>In summer 2026 at the Air Force Research Laboratory I studied how vision-language models handle multi-camera video. The internship has ended, but I’m still working on that research, and a manuscript is in preparation.</p>
-            <p>When I’m not training agents, I train myself: taekwondo and hiking, slowly working up to summiting a&nbsp;real&nbsp;mountain.</p>
+      <h2 class="screen-h" id="about" tabindex="-1">About</h2>
+      <div class="about-top">
+        <figure class="print">
+          <div class="mat">
+            <img src="img/about-hike.jpg" width="660" height="933" loading="lazy" decoding="async" alt="Hector seen from behind, sitting on a rock ledge with a backpack, looking out over a canyon of pines and sandstone cliffs">
           </div>
+          <figcaption>On the trail</figcaption>
+        </figure>
+        <div class="about-text">
+          <p>Most of what I build comes down to one loop: a machine looks at the world, then decides what to do. At UTRGV’s Machine Intelligence Lab that machine is a Unitree Go2 in simulation, learning to walk and to find things. At Idaho National Laboratory it was a power grid’s sensors, and for fun, a poker table and a chessboard.</p>
+          <p>In summer 2026 at the Air Force Research Laboratory I studied how vision-language models handle multi-camera video. The internship has ended, but I’m still working on that research, and a manuscript is in preparation.</p>
+          <p>When I’m not training agents, I train myself: taekwondo and hiking, slowly working up to summiting a&nbsp;real&nbsp;mountain.</p>
         </div>
       </div>
-    </section>
 
-    <div class="ridge" aria-hidden="true"></div>
+      <div class="ridge" aria-hidden="true"></div>
+
+      <!-- contact -->
+      <footer class="foot" id="contact">
+        <div class="sign">
+          <h3>Hector Lugo III</h3>
+          <small>M.S. Computer Science, UTRGV, expected December 2026 <span class="cl">Robotics and reinforcement learning</span></small>
+        </div>
+        <div class="cols">
+          <p class="brand">Open to full-time roles and PhD opportunities. The fastest way is email: <a class="mail" href="mailto:hlugo576@gmail.com">hlugo576@gmail.com</a></p>
+          <div><h4>Site</h4><ul><li><a href="#work">Work</a></li><li><a href="#experience">Experience</a></li><li><a href="#research">Research</a></li><li><a href="#about">About</a></li><li><a href="resume.html">Résumé</a></li></ul></div>
+          <div><h4>Contact</h4><ul><li><a href="mailto:hlugo576@gmail.com">Email</a></li><li><a href="https://linkedin.com/in/hector-lugo-3rd" rel="noopener">LinkedIn</a></li><li><a href="https://github.com/Wavy-Hec" rel="noopener">GitHub</a></li><li><a href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Google Scholar</a></li></ul></div>
+        </div>
+        <div class="legal">
+          <svg class="seal" aria-hidden="true" focusable="false"><use href="#seal"/></svg>
+          <span>© 2026 Hector Lugo III</span>
+          <button type="button" id="codec-launch" class="freq" aria-label="140.85: a secret for fans, opens a hidden mini-game">140.85</button>
+        </div>
+      </footer>
+    </section>
   </main>
 
-  <!-- contact -->
-  <footer class="foot" id="contact">
-    <div class="sign">
-      <h2>Hector Lugo III</h2>
-      <small>M.S. Computer Science, UTRGV, expected December 2026 <span class="cl">Robotics and reinforcement learning</span></small>
-    </div>
-    <div class="cols">
-      <p class="brand">Open to full-time roles and PhD opportunities. The fastest way is email: <a class="mail" href="mailto:hlugo576@gmail.com">hlugo576@gmail.com</a></p>
-      <div><h3>Site</h3><ul><li><a href="#work">Work</a></li><li><a href="#experience">Experience</a></li><li><a href="#research">Research</a></li><li><a href="#about">About</a></li><li><a href="resume.html">Résumé</a></li></ul></div>
-      <div><h3>Contact</h3><ul><li><a href="mailto:hlugo576@gmail.com">Email</a></li><li><a href="https://linkedin.com/in/hector-lugo-3rd" rel="noopener">LinkedIn</a></li><li><a href="https://github.com/Wavy-Hec" rel="noopener">GitHub</a></li><li><a href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Google Scholar</a></li></ul></div>
-    </div>
-    <div class="legal">
-      <svg class="seal" aria-hidden="true" focusable="false"><use href="#seal"/></svg>
-      <span>© 2026 Hector Lugo III</span>
-      <button type="button" id="codec-launch" class="freq" aria-label="140.85: a secret for fans, opens a hidden mini-game">140.85</button>
-    </div>
+  <footer class="band bottom">
+    <p class="band-where"></p>
+    <button type="button" class="pause" hidden><span>Pause</span><span class="sr-only"> the motion</span></button>
   </footer>
 
   <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>

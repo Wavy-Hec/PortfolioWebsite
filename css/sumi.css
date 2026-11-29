@@ -104,6 +104,9 @@ button {
 main:focus {
   outline: none;
 }
+html.js .later {
+  display: none;
+}
 .defs {
   position: absolute;
   width: 0;
@@ -202,336 +205,6 @@ body::after {
 .nav .cv a:hover,
 .nav .cv a:focus-visible {
   color: var(--paper);
-}
-/* the fold. The fighter's ring is laid out in metres (--m): a floor line 2.5 long, --fy above the
-   fold's foot, his mark 0.95 from its left end; the moon hangs above him and to the board's side,
-   where only the top of his jump crosses it. Under the floor, the kicks and the caption */
-.hero {
-  --F: calc(100vh - var(--nav));
-  --fs: clamp(44px, min(5.6vw, 13.5vh), 200px);
-  --fy: 132px;
-  --m: min(calc((var(--F) - var(--fy) - 40px) / 2.42), 21vw);
-  --rw: calc(var(--m) * 2.5);
-  --rx: calc(100% - var(--rw) - 2vw - var(--m) * 0.3);
-  --md: calc(var(--m) * 0.85);
-  --sf: clamp(16px, calc(var(--fs) * 0.18), 28px);
-  position: relative;
-  isolation: isolate;
-  min-height: var(--F);
-  padding: 0 var(--gutter);
-  overflow: hidden;
-  overflow: clip;
-}
-@supports (height: 100svh) {
-  .hero {
-    --F: calc(100svh - var(--nav));
-    --fs: clamp(44px, min(5.6vw, 13.5svh), 200px);
-  }
-}
-.scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.scene > * {
-  position: absolute;
-  display: block;
-}
-/* never above the scene's top, where the stacked fold is short */
-.scene .moon {
-  left: calc(var(--rx) + var(--m) * 1.5 - var(--md) / 2);
-  bottom: min(calc(var(--fy) + var(--m) * 1.95 - var(--md) / 2), calc(100% - var(--md) - 8px));
-  width: var(--md);
-  height: var(--md);
-}
-/* the ring: his canvas, the floor his feet stand on, and under it the kicks and the caption */
-.scene .ring {
-  left: var(--rx);
-  bottom: 0;
-  width: var(--rw);
-  height: 100%;
-  pointer-events: auto;
-  -webkit-tap-highlight-color: transparent;
-}
-/* the canvas reaches past the ring to the window's edge, so the board's halves are not cut */
-.ring canvas {
-  position: absolute;
-  left: -8vw;
-  top: 0;
-  width: calc(100% + 10vw + var(--m) * 0.3);
-  height: 100%;
-  pointer-events: none;
-}
-/* the glow is a small canvas stretched over the stage and added to it */
-.ring canvas.glow {
-  mix-blend-mode: screen;
-  mix-blend-mode: plus-lighter;
-}
-.ring .floor {
-  position: absolute;
-  left: var(--fx, 0px);
-  bottom: var(--fy);
-  width: var(--rw);
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--rule-strong) 14%,
-    var(--rule-strong) 86%,
-    transparent
-  );
-}
-.ring .deck,
-.ring figcaption {
-  position: absolute;
-  left: calc(var(--fx, 0px) + var(--rw) * 0.06);
-  right: 0;
-}
-.ring .deck {
-  top: calc(100% - var(--fy) + 10px);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 20px;
-}
-.ring .deck[hidden] {
-  display: none;
-}
-.ring .kicks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
-}
-.ring .kick,
-.ring .pause {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 0;
-  background: none;
-  border: 0;
-  font: 15px/1.2 var(--serif);
-  white-space: nowrap;
-  color: var(--dim);
-  cursor: pointer;
-}
-.ring .kick::before,
-.ring .pause::before {
-  content: '';
-  flex: none;
-  width: 6px;
-  height: 6px;
-  background: var(--paper-55);
-  transition: background 0.2s;
-}
-.ring .kick:focus-visible,
-.ring .pause:focus-visible,
-.ring .kick[aria-pressed='true'] {
-  color: var(--paper);
-}
-.ring .kick:focus-visible::before,
-.ring .pause:focus-visible::before {
-  background: var(--paper);
-}
-@media (hover: hover) {
-  .ring .kick:hover,
-  .ring .pause:hover {
-    color: var(--paper);
-  }
-  .ring .kick:hover::before,
-  .ring .pause:hover::before {
-    background: var(--paper);
-  }
-}
-/* the chosen kick's marker is the belt's red, the one colour off the figure */
-.ring .kick[aria-pressed='true']::before {
-  background: #e5484d;
-}
-@media (forced-colors: active) {
-  .ring .kick::before,
-  .ring .pause::before,
-  .ring .kick:hover::before,
-  .ring .pause:hover::before,
-  .ring .kick:focus-visible::before,
-  .ring .pause:focus-visible::before {
-    forced-color-adjust: none;
-    background: GrayText;
-  }
-  .ring .kick[aria-pressed='true']::before {
-    background: CanvasText;
-  }
-}
-/* the scripts add .still under reduced motion: a media query would hide a pause that still works if
-   the setting changes mid-visit */
-.ring.still .pause {
-  display: none;
-}
-/* once he has bowed nothing moves by itself: the pause keeps its place in the row, unseen */
-.ring.bowed .pause {
-  visibility: hidden;
-}
-.ring figcaption {
-  top: calc(100% - var(--fy) + 60px);
-  max-width: 36em;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--dim);
-  text-wrap: pretty;
-}
-/* the narrowest side-by-side fold: the kicks and pause still fit one row */
-@media (min-width: 961px) and (max-width: 1100px) {
-  .ring .kick,
-  .ring .pause {
-    font-size: 14px;
-  }
-}
-/* the still without script: Hector in type, 60 rows for his 1.75 m on wide screens and 32 on
-   phones. tools/make-type-still.html sets it and the rules that follow this one */
-.ring .type {
-  position: absolute;
-  margin: 0;
-  /* a system mono, not the web font: the still's grid never changes width when a font arrives */
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  line-height: 1.08;
-  white-space: pre;
-}
-.ring .type.wide {
-  left: calc(var(--fx, 0px) + var(--m) * 0.8199);
-  bottom: calc(var(--fy) + var(--m) * 0.2333);
-  font-size: max(6px, calc(var(--m) * 0.027));
-}
-.ring .type.narrow {
-  display: none;
-  left: calc(var(--fx, 0px) + var(--m) * 0.8057);
-  bottom: calc(var(--fy) + var(--m) * 0.2188);
-  font-size: max(6px, calc(var(--m) * 0.0506));
-}
-@media (max-width: 720px) {
-  .ring .type.wide {
-    display: none;
-  }
-  .ring .type.narrow {
-    display: block;
-  }
-}
-.ring .type .c1 {
-  color: #5f5e5b;
-}
-.ring .type .c2 {
-  color: #aba9a4;
-}
-.ring .type .c3 {
-  color: #e9e7e2;
-}
-.ring .type .s1 {
-  color: #6e4a33;
-}
-.ring .type .s2 {
-  color: #b9815a;
-}
-.ring .type .s3 {
-  color: #e8b48a;
-}
-.ring .type .h1 {
-  color: #5a3a28;
-}
-.ring .type .h2 {
-  color: #8a5a3c;
-}
-.ring .type .h3 {
-  color: #c28e62;
-}
-.ring .type .b1 {
-  color: #8a2a2e;
-}
-.ring .type .b2 {
-  color: #e5484d;
-}
-.ring .type .b3 {
-  color: #ff6166;
-}
-.ring .type .i1 {
-  color: #2a2a2e;
-}
-.ring .type .w1 {
-  color: #5f5b55;
-}
-.ring .type .w2 {
-  color: #aaa49a;
-}
-.ring .type .w3 {
-  color: #e9e5dc;
-}
-/* the words sit top left, over the scene; the headline is always two lines */
-.hero .copy {
-  position: relative;
-  z-index: 2;
-  padding: 10vh 0 48px;
-  pointer-events: none;
-}
-.hero .copy > :not(h1) {
-  pointer-events: auto;
-}
-/* only the headline's words take the pointer, so the ring under its box can be used */
-.hero h1 {
-  font-weight: 400;
-  font-size: var(--fs);
-  line-height: 1.04;
-  letter-spacing: -0.018em;
-  pointer-events: none;
-  text-shadow:
-    0 0 1px var(--sumi),
-    0 0 8px var(--sumi),
-    0 0 22px var(--sumi),
-    0 2px 34px rgba(20, 20, 22, 0.9);
-}
-.hero h1 .l {
-  display: block;
-  width: fit-content;
-  white-space: nowrap;
-  pointer-events: auto;
-}
-/* the sub holds five lines' height, so nothing below moves if a fallback face sets fewer */
-.hero .sub {
-  max-width: 28em;
-  min-height: 8em;
-  margin-top: calc(var(--fs) * 0.34);
-  font-size: var(--sf);
-  line-height: 1.6;
-  color: var(--dim);
-  text-shadow:
-    0 0 2px var(--sumi),
-    0 0 12px var(--sumi);
-}
-/* on a phone the nav shows only the seal: the name is here */
-.hero .sub .who {
-  color: var(--paper);
-}
-.hero .status {
-  max-width: 28em;
-  margin-top: 18px;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--dim);
-  text-shadow:
-    0 0 2px var(--sumi),
-    0 0 12px var(--sumi);
-}
-.hero .ctas {
-  display: flex;
-  width: fit-content;
-  flex-wrap: wrap;
-  gap: 0 32px;
-  margin-top: 8px;
-}
-.hero .cta {
-  margin: 0;
-  font-size: 17px;
-  text-shadow:
-    0 0 2px var(--sumi),
-    0 0 12px var(--sumi);
 }
 /* chapters */
 .chapter {
@@ -641,15 +314,15 @@ body::after {
 .reel {
   margin-top: 36px;
 }
-.screen {
+.reel .screen {
   position: relative;
   aspect-ratio: 16 / 9;
   background: var(--deep);
   border: 1px solid var(--rule-strong);
   overflow: hidden;
 }
-.screen .still,
-.screen video {
+.reel .screen .still,
+.reel .screen video {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1383,7 +1056,7 @@ body::after {
     background: CanvasText;
   }
 }
-/* the FlowCount plate, live (js/sumi-track.js): the still plate shows until the canvas has drawn */
+/* the FlowCount plate, live (js/sumi-track.js) */
 .track {
   display: flex;
   flex-wrap: wrap;
@@ -1394,18 +1067,13 @@ body::after {
 .track .plate {
   position: relative;
   flex: 1 0 100%;
+  aspect-ratio: 16 / 9;
   margin-bottom: 28px;
   background: var(--paper);
   border: 1px solid var(--rule-strong);
   box-shadow:
     10px 10px 0 var(--deep),
     11px 11px 0 var(--rule);
-}
-.track .plate img {
-  width: 100%;
-  height: auto;
-  border: 0;
-  box-shadow: none;
 }
 .track canvas {
   position: absolute;
@@ -1524,16 +1192,10 @@ body::after {
     display: none;
   }
 }
+/* without scripting the plate has nothing to show */
 @media (scripting: none) {
-  .track .plate {
-    margin-bottom: 0;
-  }
-  .track button,
-  .track figcaption {
+  .track {
     display: none;
-  }
-  .feat:has(> .track) > div {
-    margin-bottom: 0;
   }
 }
 /* project rows and publications */
@@ -2506,15 +2168,8 @@ main:has(> .ridge:last-child) + .foot .sign {
   .print figcaption,
   .sign small,
   .cols h3,
-  .legal,
-  .hero .status,
-  .ring .kick,
-  .ring .pause,
-  .ring figcaption {
+  .legal {
     font-size: 16px;
-  }
-  .hero .cta {
-    font-size: 19px;
   }
   .rows .t {
     font-size: 21px;
@@ -2549,59 +2204,6 @@ main:has(> .ridge:last-child) + .foot .sign {
   .mono,
   .freq {
     font-size: 12.5px;
-  }
-}
-@media (max-width: 1279px) {
-  .hero {
-    --fs: clamp(44px, 5.2vw, 84px);
-  }
-}
-/* stacked: the words, then the scene in flow under them. The ring spans the scene and is sized
-   to its height (--sh, from js/sumi-fold.js), with the floor line centred in it. Under the floor,
-   on the text's left edge, the kicks in a row and the caption */
-@media (max-width: 960px) {
-  .hero {
-    display: flex;
-    flex-direction: column;
-    --fs: clamp(40px, 6.4vw, 60px);
-    --sh0: max(420px, calc(var(--F) - 336px - 2.08 * var(--fs)));
-    --fy: 132px;
-    --m: min(calc((var(--sh, var(--sh0)) - var(--fy) - 8px) / 2.12), 38vw);
-    --rx: calc(50% - var(--rw) / 2);
-    --fx: calc(50% - var(--rw) / 2);
-  }
-  .scene .ring {
-    left: 0;
-    width: 100%;
-  }
-  .ring canvas {
-    left: 0;
-    top: -72px;
-    width: 100%;
-    height: calc(100% + 72px);
-  }
-  .ring .deck,
-  .ring figcaption {
-    left: var(--gutter);
-    right: var(--gutter);
-  }
-  /* the stacked scene can be short: the moon sits further toward the board, clear of his head */
-  .scene .moon {
-    left: calc(var(--rx) + var(--m) * 1.72 - var(--md) / 2);
-  }
-  .hero .copy {
-    padding: 56px 0 0;
-  }
-  .hero .sub {
-    font-size: 16px;
-    margin-top: 30px;
-  }
-  .scene {
-    position: relative;
-    inset: auto;
-    flex: 1 0 auto;
-    min-height: 420px;
-    margin: 8px calc(-1 * var(--gutter)) 0;
   }
 }
 @media (min-width: 721px) and (max-width: 960px) {
@@ -2742,60 +2344,6 @@ main:has(> .ridge:last-child) + .foot .sign {
     .nav .cv {
       margin-left: 0;
     }
-  }
-  /* phones: the kicks wrap under the floor, the caption under them; the fold grows by the
-     caption, so the first screen ends on the kicks. He is a little smaller and left of centre, so
-     each kick and its board keep a sixth of the stage free on both sides */
-  .hero {
-    --fs: clamp(28px, 8.8vw, 40px);
-    --sh0: max(340px, calc(var(--F) - 282.5px - 2.2 * var(--fs)));
-    --fy: 180px;
-    --m: min(calc((var(--sh, var(--sh0)) - var(--fy) - 8px) / 2.12), 33vw);
-    --fx: calc(50% - var(--rw) / 2 - var(--m) * 0.06);
-    --rx: var(--fx);
-    min-height: calc(var(--F) + 88px);
-  }
-  .ring .deck {
-    top: calc(100% - var(--fy) + 6px);
-  }
-  /* the kicks take two rows; pause ends the second */
-  .ring .pause {
-    position: absolute;
-    right: 0;
-    top: 40px;
-  }
-  .ring figcaption {
-    top: calc(100% - var(--fy) + 98px);
-    font-size: 13px;
-  }
-  /* under the larger screens' 420 px, so on a 740 px phone the scene ends near the screen's foot */
-  .scene {
-    min-height: 340px;
-  }
-  .hero .copy {
-    padding: 36px 0 0;
-  }
-  .hero h1 {
-    letter-spacing: -0.012em;
-    line-height: 1.1;
-  }
-  .hero .sub {
-    min-height: 6.2em;
-    font-size: 15px;
-    line-height: 1.55;
-    margin-top: 18px;
-    max-width: 18.5em;
-  }
-  /* phones: the three places are in Experience, a scroll below */
-  .hero .sub .more {
-    display: none;
-  }
-  .hero .status {
-    margin-top: 14px;
-    max-width: 21em;
-  }
-  .hero .ctas {
-    margin-top: 4px;
   }
   .chapter {
     padding: 64px var(--gutter) 56px;
@@ -3023,42 +2571,6 @@ main:has(> .ridge:last-child) + .foot .sign {
   }
   .mgs-alert {
     font-size: 5rem;
-  }
-}
-/* short phones: the status line gives way to the ring (the footer carries the same two facts) */
-@media (max-width: 720px) and (max-height: 600px) {
-  .hero .status {
-    display: none;
-  }
-  .hero .ctas {
-    margin-top: 14px;
-  }
-}
-/* the shortest phones sideways: the sub runs wider, in two lines, so the links stay on screen */
-@media (max-width: 720px) and (max-height: 340px) {
-  .hero .sub {
-    max-width: 28em;
-    min-height: 3.1em;
-  }
-}
-/* phones sideways and short desktop windows: under 580 px the full words would push the links or
-   the floor off the first screen */
-@media (min-width: 721px) and (max-width: 960px) and (max-height: 500px),
-  (min-width: 961px) and (max-height: 579px) {
-  .hero .copy {
-    padding-bottom: 0;
-  }
-  .hero .sub {
-    min-height: 3.2em;
-  }
-  .hero .sub .more {
-    display: none;
-  }
-  .hero .status {
-    display: none;
-  }
-  .hero .ctas {
-    margin-top: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

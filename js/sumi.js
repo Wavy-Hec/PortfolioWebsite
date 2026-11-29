@@ -1,5 +1,5 @@
 // The page's one frame loop (about 30 fps, asleep while nothing is subscribed), the scripts
-// that load on approach, and the footer's secret.
+// that load on approach, and the dial that opens the hidden game.
 (() => {
   'use strict';
 
@@ -55,13 +55,14 @@
   addEventListener('gameopen', stop);
   addEventListener('gameclose', start);
 
-  // each script loads when its element nears the screen, or four seconds after the page loads
+  // each script loads when its element nears the screen, so a save's demo loads when it opens
   const LAZY_SCRIPTS = [
     ['.reel', 'js/sumi-clips.js?v=2'],
+    ['.watch', 'js/sumi-clips.js?v=2'],
     ['.results', 'js/sumi-results.js?v=2'],
     ['.search', 'js/sumi-search.js?v=2'],
     ['.xray', 'js/sumi-xray.js?v=17'],
-    ['.track', 'js/sumi-track.js?v=2'],
+    ['.track', 'js/sumi-track.js?v=3'],
     ['.ridge', 'js/sumi-ridge.js?v=3'],
   ];
   const waiting = new Map();
@@ -80,34 +81,22 @@
   );
 
   function loadScriptFor(el) {
-    if (!waiting.has(el)) return;
+    const src = waiting.get(el);
+    if (!src) return;
+    // the reel and the poker clip share one script
+    for (const [other, otherSrc] of waiting) {
+      if (otherSrc !== src) continue;
+      waiting.delete(other);
+      nearby.unobserve(other);
+    }
     const script = document.createElement('script');
-    script.src = waiting.get(el);
-    waiting.delete(el);
-    nearby.unobserve(el);
+    script.src = src;
     document.body.appendChild(script);
   }
 
   for (const el of waiting.keys()) nearby.observe(el);
-  addEventListener('load', () =>
-    setTimeout(() => [...waiting.keys()].forEach(loadScriptFor), 4000),
-  );
 
-  // late web fonts grow the chapters above a linked section: until the visitor moves, or for ten
-  // seconds, it is put back as the page grows, before the grown page is painted. The fonts' own
-  // stylesheet loads late, so document.fonts.ready can come before them
-  const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-  if (target && target !== document.body) {
-    const keep = new ResizeObserver(() => target.scrollIntoView({ behavior: 'instant' }));
-    const release = () => keep.disconnect();
-    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
-      addEventListener(type, release, { once: true, passive: true });
-    }
-    keep.observe(document.getElementById('main'));
-    setTimeout(release, 10000);
-  }
-
-  // the footer's 140.85, clicked or typed, or the Konami code rings the codec and opens the game
+  // 140.85, clicked or typed, or the Konami code rings the codec and opens the game
   const FREQUENCY = '140.85';
   const KONAMI = [
     'ArrowUp',

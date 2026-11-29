@@ -1,6 +1,6 @@
 // The FlowCount plate, live: FlowCount's tracker (flowcount/tracker.py) and line counter
 // (flowcount/analytics/line_counter.py), ported, following synthetic traffic under an overpass.
-// The still plate shows until the first frame is drawn; under reduced motion that frame holds.
+// Under reduced motion the first frame holds.
 (() => {
   'use strict';
 
@@ -9,7 +9,6 @@
   const canvas = root && root.querySelector('canvas');
   if (!canvas) return;
 
-  const img = root.querySelector('img');
   const pause = root.querySelector('.pause');
   const toggle = root.querySelector('.raw');
   const summary = root.querySelector('.sr-only');
@@ -21,7 +20,7 @@
   const DPR = Math.min(2, devicePixelRatio || 1);
   const MONO = '"Share Tech Mono", ui-monospace, Menlo, Consolas, monospace';
 
-  // the scene is laid out in the still plate's pixels; speeds are per video frame
+  // the scene is laid out in the plate's pixels; speeds are per video frame
   const PLATE_W = 640;
   const PLATE_H = 360;
   const FRAME_S = 1 / 15;
@@ -784,7 +783,8 @@
   // the backing store takes the box's fractional size, which the stylesheet maps pixel for pixel
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
-    if (width === laidOutWidth) return false;
+    // on a hidden screen the plate has no size: it keeps the last one
+    if (!width || width === laidOutWidth) return false;
     laidOutWidth = width;
     canvas.width = Math.round(width * DPR);
     canvas.height = Math.round(height * DPR);
@@ -975,7 +975,6 @@
     draw(0);
     if (S.REDUCED) root.classList.add('still');
     root.classList.add('live');
-    img.setAttribute('aria-hidden', 'true');
     summary.hidden = false;
 
     toggle.addEventListener('click', () => {
