@@ -421,6 +421,7 @@
     lattice = null;
     canvas.hidden = true;
     pause.hidden = true;
+    document.dispatchEvent(new Event('pausechange'));
   }
 
   // the scroller and the screen shown are watched, so that a screen whose words grow or shrink is
@@ -454,6 +455,7 @@
     if (!lattice) return;
     canvas.hidden = false;
     pause.hidden = S.REDUCED;
+    document.dispatchEvent(new Event('pausechange'));
     resized.observe(scroller);
     stage(C.route());
     watchRatio();
@@ -510,9 +512,11 @@
     }
   }
 
+  // FlowCount's traffic is held with the art (js/sumi-track.js)
   function showPaused() {
     document.documentElement.classList.toggle('paused', paused);
     pause.firstElementChild.textContent = paused ? 'Play' : 'Pause';
+    document.dispatchEvent(new Event('pausechange'));
   }
 
   C.paused = () => paused;

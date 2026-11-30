@@ -10,13 +10,15 @@
   if (!canvas) return;
 
   const pause = root.querySelector('.pause');
+  const bandPause = document.querySelector('.band.top .pause, .band.bottom .pause');
   const toggle = root.querySelector('.raw');
   const summary = root.querySelector('.sr-only');
   const totals = summary.querySelector('.totals');
   const ctx = canvas.getContext('2d');
 
-  const PAPER = '#e9e7e2';
-  const INK = '#141416';
+  // the console's field, and the cool white of its lit squares
+  const GROUND = '#07060c';
+  const INK = '#e9eef5';
   const DPR = Math.min(2, devicePixelRatio || 1);
   const MONO = '"Share Tech Mono", ui-monospace, Menlo, Consolas, monospace';
 
@@ -563,7 +565,7 @@
     }
   }
 
-  // every edge on a whole device pixel, so the plate stays ink and paper
+  // every edge on a whole device pixel, so the plate stays ink and ground
   let scale = 1;
   let bareIds = false;
   let labelPx = 11;
@@ -677,7 +679,7 @@
   function paintRoad() {
     const g = offscreen(canvas.width, canvas.height);
     const random = mulberry32(3);
-    g.fillStyle = PAPER;
+    g.fillStyle = GROUND;
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.fillStyle = INK;
     brush(g, random, -6, ROAD_TOP - 4, PLATE_W + 6, ROAD_TOP - 4, 7.5, 0.45);
@@ -704,7 +706,7 @@
     }
     g.restore();
 
-    g.fillStyle = PAPER;
+    g.fillStyle = GROUND;
     g.fillRect(at(DECK[0]), 0, at(DECK[1]) - at(DECK[0]), canvas.height);
     g.fillStyle = INK;
     const centre = (DECK[0] + DECK[1]) / 2;
@@ -760,7 +762,7 @@
     };
     // the row that digits and capitals centre on
     const middle = baseline - Math.round(digit.actualBoundingBoxAscent / 2);
-    return { size, step, baseline, height, middle, ink: sheet(INK), paper: sheet(PAPER) };
+    return { size, step, baseline, height, middle, ink: sheet(INK), ground: sheet(GROUND) };
   }
 
   function print(type, sheet, text, x, top) {
@@ -847,7 +849,8 @@
       ctx.fill(raw);
     }
 
-    // tag paper goes down before the vehicles, so it never covers one, and its ink after the boxes
+    // a tag's ground goes down before the vehicles, so it never covers one, and its ink after the
+    // boxes
     const pad = 2 * hairline;
     const half = Math.round(labelPx * 0.4);
     const solid = new Path2D();
@@ -878,7 +881,7 @@
       const tag = flag || place(name, box, heading);
       if (tag) tags.push(tag);
     }
-    ctx.fillStyle = PAPER;
+    ctx.fillStyle = GROUND;
     for (const tag of tags) {
       ctx.fillRect(tag.x - pad, tag.y - half - pad, tag.width + 2 * pad, 2 * (half + pad));
     }
@@ -909,7 +912,8 @@
     ctx.fill(coasting);
     for (const { text, x, y } of tags) print(tagType, tagType.ink, text, x, y - tagType.middle);
 
-    // where a tag crosses a stroke, its letters print in paper through a clip of the stroke's ink
+    // where a tag crosses a stroke, its letters print in the ground's colour through a clip of the
+    // stroke's ink
     const crossing = [];
     const onInk = new Path2D();
     for (const tag of tags) {
@@ -923,7 +927,7 @@
       ctx.save();
       ctx.clip(onInk);
       for (const { text, x, y } of crossing) {
-        print(tagType, tagType.paper, text, x, y - tagType.middle);
+        print(tagType, tagType.ground, text, x, y - tagType.middle);
       }
       ctx.restore();
     }
@@ -985,11 +989,13 @@
       draw(acc / FRAME_S);
     });
 
+    // the band's Pause holds the traffic with the art; where the band shows none, the plate's own
+    // button does (css/demos.css)
     let onScreen = false;
     let held = false;
     let running = false;
     const run = () => {
-      const wanted = onScreen && !held;
+      const wanted = onScreen && !(bandPause.hidden ? held : window.CONSOLE.paused());
       if (wanted && !running) S.add(tick);
       if (!wanted && running) S.remove(tick);
       running = wanted;
@@ -999,6 +1005,7 @@
       pause.firstElementChild.textContent = held ? 'Play' : 'Pause';
       run();
     });
+    document.addEventListener('pausechange', run);
     if (!S.REDUCED) {
       new IntersectionObserver(entries => {
         onScreen = entries[entries.length - 1].isIntersecting;

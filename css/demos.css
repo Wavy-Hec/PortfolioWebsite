@@ -51,6 +51,10 @@
 .track.still .pause {
   display: none;
 }
+/* one Pause at a time: the band's holds the traffic too, and the plate's own shows without it */
+:root:has(:is(.band.top, .band.bottom) .pause:not([hidden])) .track .pause {
+  display: none;
+}
 
 /* the poker table's clip (js/sumi-clips.js): its button waits unseen in its place for the script */
 .watch[hidden] {
