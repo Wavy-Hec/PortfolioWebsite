@@ -185,14 +185,17 @@
 
   const lightUp = (item, on) => item.classList.toggle('is-selected', on);
 
-  // each list keeps its selection while its screen is away; on touch nothing is selected until a
-  // key is pressed but the menu's item, lit by a class that a phone shows
+  // each list keeps its selection while its screen is away; on touch the menu, and Work where a
+  // phone holds its pool, keep one lit, and the other lists wait for a key
   const menu = {
     items: [...document.querySelectorAll('.menu .item')],
     value: item => item.getAttribute('href').replace(/^#/, ''),
+    // the menu is lit as the other lists are; with a fine pointer its light is also where the
+    // visitor is, and on touch only an item opened is
     light(item, on) {
-      if (!FINE) item.classList.toggle('is-lit', on);
-      else if (on) item.setAttribute('aria-current', 'true');
+      lightUp(item, on);
+      if (!FINE) return;
+      if (on) item.setAttribute('aria-current', 'true');
       else item.removeAttribute('aria-current');
     },
   };

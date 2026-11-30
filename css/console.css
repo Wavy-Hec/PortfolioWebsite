@@ -220,7 +220,7 @@ html.js .later {
 .ctl[aria-pressed='true']::before,
 .ctl[aria-expanded='true']::before,
 .freq.dialed::before,
-.item[aria-current='true'] .item-name::before,
+.item.is-selected .item-name::before,
 .slot.is-selected .slot-title::before,
 .role.is-selected .role-title::before {
   opacity: 1;
@@ -538,7 +538,7 @@ section.screen[data-route=''] {
   line-height: 1.55;
   text-wrap: pretty;
 }
-.item[aria-current='true'] {
+.item.is-selected {
   color: var(--accent);
 }
 .value-name {
@@ -572,7 +572,7 @@ section.screen[data-route=''] {
   html.js .menu li + li {
     margin-top: calc(var(--step) - 1.1 * var(--t-item));
   }
-  html.js .item:not([aria-current='true']) {
+  html.js .item:not(.is-selected) {
     color: var(--ink-dim);
   }
   html.js .item-value {
@@ -585,7 +585,7 @@ section.screen[data-route=''] {
     color: var(--ink);
     visibility: hidden;
   }
-  html.js .item[aria-current='true'] .item-value {
+  html.js .item.is-selected .item-value {
     visibility: visible;
     animation: arrive 170ms linear;
   }
@@ -596,8 +596,8 @@ section.screen[data-route=''] {
     color: var(--ink-hi);
   }
 }
-/* a phone's menu is one screen: the pool takes the height the words leave, and only the lit item
-   shows its line, under it. The name leaves the sentence, as the band says it just above */
+/* a phone's menu is one screen: the pool takes the height the words leave. The name leaves the
+   sentence, as the band says it just above */
 @media (width < 720px) {
   section.screen[data-route=''] {
     display: flex;
@@ -630,42 +630,29 @@ section.screen[data-route=''] {
   html.js .menu li + li {
     margin-top: 0;
   }
-  html.js .menu ul {
-    padding-bottom: 0;
-  }
   /* an item's pitch leaves its letters inside its own box at any size of type */
   .item {
     --pitch: clamp(1.4em, 9dvh - 1.125rem, 3rem);
     padding-block: calc((var(--pitch) - 1.1em) / 2);
   }
-  html.js .item {
+}
+/* on a touch phone the lit item's line stands under it, and the others show none; a mouse keeps the
+   line's one place under the list, so the list never moves under it */
+@media (width < 720px) and (pointer: coarse) {
+  html.js .item:not(.is-selected) {
     color: var(--ink-dim);
-  }
-  html.js .item[aria-current='true'],
-  html.js .item.is-lit {
-    color: var(--accent);
-  }
-  .item.is-lit .item-name::before {
-    opacity: 1;
   }
   html.js .item-value {
     display: none;
-    position: static;
-    height: auto;
     margin-top: 0.1875rem;
     color: var(--ink);
     font-size: var(--t-info);
     line-height: 1.4;
     letter-spacing: 0.02em;
-    visibility: visible;
   }
-  html.js .item[aria-current='true'] .item-value,
-  html.js .item.is-lit .item-value {
+  html.js .item.is-selected .item-value {
     display: block;
     animation: arrive 170ms linear;
-  }
-  html.js .value-name {
-    display: none;
   }
 }
 
@@ -1072,8 +1059,7 @@ section.screen[data-route^='work/'] {
   animation: arrive 170ms linear;
 }
 /* while an arrow key is held the selection runs on, and its words wait, dark, for the key to rise */
-html.held .item[aria-current='true'] .item-value,
-html.held .item.is-lit .item-value,
+html.held .item.is-selected .item-value,
 html.held .count > *,
 html.held .save-panel.is-selected > *,
 html.held .role-data > .is-selected {
@@ -1331,7 +1317,8 @@ html.js .role.pressed .role-title {
   :root {
     --cell: 3px;
     --square: 2px;
-    --mark-gap: 8px;
+    /* the mark hangs 6 px clear of the screen's edge */
+    --mark-gap: 5px;
     --area: calc(100dvh - 5.75rem);
   }
   .band.top {
