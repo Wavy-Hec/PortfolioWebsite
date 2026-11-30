@@ -16,6 +16,10 @@
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const PHONE = matchMedia('(width < 720px)');
+  // a phone tall enough holds Work's pool over its list
+  const POOLED = matchMedia('(width < 720px) and (height >= 480px)');
+  // the list rests this long before the light follows it
+  const READ_REST_MS = 120;
 
   const screens = new Map();
   for (const screen of document.querySelectorAll('section.screen[data-route]')) {
@@ -192,7 +196,8 @@
     items: [...document.querySelectorAll('.saves .slot')],
     value: slot => slot.dataset.slug,
     light: lightUp,
-    show: showSave,
+    // the panel beside the grid shows only to a fine pointer
+    show: FINE ? showSave : null,
     panel: saveData,
   };
   const roles = {
@@ -220,7 +225,7 @@
   ]);
 
   // a save's place in Work, its number in two cells of one width, read out as one plain line
-  function counted(slot) {
+  function counted(slot, lead = 'Work, ') {
     const n = work.items.indexOf(slot) + 1;
     const of = work.items.length;
     const said = document.createElement('span');
@@ -235,7 +240,7 @@
     }
     const shown = document.createElement('span');
     shown.setAttribute('aria-hidden', 'true');
-    shown.append('Work, ', cells, ` of ${of}`);
+    shown.append(lead, cells, ` of ${of}`);
     return [said, shown];
   }
 
@@ -263,6 +268,24 @@
   where.after(nextControl);
   const home = document.querySelector('.home');
 
+  // over a phone's pool, the lit save's place in Work; its words change only with the save it
+  // counts, so where a change of screen keeps the pool's object it holds still
+  const count = document.createElement('p');
+  count.className = 'count';
+  count.hidden = true;
+  scroller.querySelector('canvas.lattice').after(count);
+  let counting = null;
+
+  const countOf = route => (POOLED.matches && route === 'work' ? work.selected : null);
+
+  function showCount(slot) {
+    count.hidden = !slot;
+    count.classList.toggle('held', current === 'work');
+    if (slot === counting) return;
+    counting = slot;
+    if (slot) count.replaceChildren(...counted(slot, ''));
+  }
+
   function select(list, item) {
     if (item === list.selected) return;
     if (list.selected) list.light(list.selected, false);
@@ -272,6 +295,7 @@
     if (list.show) list.show(item);
     if (list !== lists.get(current)) return;
     where.replaceChildren(...whereOf(current));
+    showCount(countOf(current));
     notify('select', current, list.value(item));
   }
 
@@ -371,6 +395,10 @@
     if (current === '' && !FINE) {
       lastOpened = menu.items.find(item => menu.value(item) === route) || lastOpened;
     }
+    // a phone's Work lights its first row until another is lit
+    if (route === 'work' && POOLED.matches && !work.selected) select(work, work.items[0]);
+    reading = false;
+    clearTimeout(readTimer);
     current = route;
     if (!route && lastOpened) lightOpened();
     for (const [name, screen] of screens) {
@@ -385,8 +413,9 @@
     }
     // Work comes back to the save that was open
     const opened = slotOf(route);
-    if (opened && work.selected) select(work, opened);
+    if (opened && (work.selected || POOLED.matches)) select(work, opened);
     where.replaceChildren(...whereOf(route));
+    showCount(countOf(route));
     backControl.hidden = !route;
     if (route) backControl.setAttribute('href', addressOf(parentOf(route)));
     const next = opened && work.items[work.items.indexOf(opened) + 1];
@@ -419,13 +448,21 @@
         { duration: SCREEN_OUT_MS, easing: 'ease-in', fill: 'forwards' },
       );
     fading = { route, y, out, in: null, timer: setTimeout(fadeIn, SCREEN_OUT_MS) };
+    // the count goes with the words it changes with
+    if (countOf(route) !== counting) {
+      fading.countOut = count.animate(
+        { opacity: [1, 0] },
+        { duration: SCREEN_OUT_MS, easing: 'ease-in', fill: 'forwards' },
+      );
+    }
     // heard once the change is under way, so that a listener going elsewhere settles it first
     notify('leaving', current, { from: current, to: route });
   }
 
   function fadeIn() {
-    const { route, y, out, timer } = fading;
+    const { route, y, out, timer, countOut } = fading;
     clearTimeout(timer);
+    if (countOut) countOut.cancel();
     fading.in = screens
       .get(route)
       .animate({ opacity: [0, 1] }, { duration: SCREEN_IN_MS, easing: 'ease-out' });
@@ -513,6 +550,43 @@
     { passive: true },
   );
 
+  // on a phone the light follows Work's list as it rests: a reading line runs from the first row's
+  // place at the top of the scroll to the last row's at its end, and the row on it is lit. A touch
+  // or a wheel sets this going, and a key stops it, so it never lights a row a key did not
+  let reading = false;
+  let readTimer = 0;
+
+  function readList() {
+    const most = scroller.scrollHeight - scroller.clientHeight;
+    if (current !== 'work' || !POOLED.matches || most <= 0) return;
+    const origin = scroller.getBoundingClientRect().top - scroller.scrollTop;
+    const middle = slot => {
+      const box = slot.getBoundingClientRect();
+      return box.top + box.height / 2 - origin;
+    };
+    const first = middle(work.items[0]);
+    const last = middle(work.items[work.items.length - 1]);
+    const line = first + (scroller.scrollTop / most) * (last - first);
+    let nearest = work.items[0];
+    for (const slot of work.items) {
+      if (Math.abs(middle(slot) - line) < Math.abs(middle(nearest) - line)) nearest = slot;
+    }
+    select(work, nearest);
+  }
+
+  scroller.addEventListener(
+    'scroll',
+    () => {
+      if (!reading) return;
+      clearTimeout(readTimer);
+      readTimer = setTimeout(readList, READ_REST_MS);
+    },
+    { passive: true },
+  );
+  for (const type of ['touchstart', 'wheel']) {
+    scroller.addEventListener(type, () => (reading = true), { passive: true });
+  }
+
   // links to a screen change it here, so that every change runs the same way
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
@@ -586,6 +660,8 @@
     if (!list) return;
     if (arrow) {
       event.preventDefault();
+      reading = false;
+      clearTimeout(readTimer);
       // a held key runs the selection on, and the words it brings wait for the key to rise
       document.documentElement.classList.toggle('held', event.repeat);
       const next = list.selected ? neighbour(list, event.key) : list.items[0];

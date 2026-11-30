@@ -77,6 +77,12 @@
     return { x: pool.x - side / 2, y: pool.y - side / 2, w: side, h: side };
   }
 
+  // where a phone's pool stands its object: the box's height, a third wider at most, in its middle
+  function objectIn(box) {
+    const w = Math.min(box.w, (4 / 3) * box.h);
+    return { x: box.x + (box.w - w) / 2, y: box.y, w, h: box.h };
+  }
+
   // the menu: the Go2 turns in its pool. Over the type the pool has a box of its own; beside it
   // the pool is centered between the screen's left edge and the type's, on the middle of the
   // first screen
@@ -105,10 +111,30 @@
     };
   }
 
-  // Work: every save in its slot, the selected one chosen
+  // Work: every save in its slot, the selected one chosen; or where a phone holds a pool over the
+  // list, the lit save's object alone in it, the list passing under a lid of the art
   function work(screen) {
     const slots = [...screen.querySelectorAll('.slot')];
+    const stage = screen.querySelector('.stage');
     const selected = C.selected();
+    if (getComputedStyle(stage).display !== 'none') {
+      return {
+        objects: slots.map(slot =>
+          object(slot.dataset.slug, {
+            rocks: true,
+            framed: true,
+            chosen: slot.dataset.slug === selected,
+          }),
+        ),
+        solo: true,
+        lid: stage,
+        place() {
+          const box = boxOf(stage);
+          const rect = box && objectIn(box);
+          return { pool: box && poolAcross(box), boxes: slots.map(() => rect) };
+        },
+      };
+    }
     return {
       objects: slots.map(slot =>
         object(slot.dataset.slug, {

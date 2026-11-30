@@ -26,6 +26,11 @@
   // what follows the selection closes on it with this time constant, and is there this near it
   const FOLLOW_MS = 55;
   const ARRIVED = 0.03;
+  // in a pool that shows one object, the old one goes out through the tiers, then the new comes up
+  const SWAP_OUT_MS = 100;
+  const SWAP_IN_MS = 200;
+  // under a phone's pool held over Work's list the words fade in this many rem
+  const LID_FADE_REM = 1.5;
   // left alone this long, the ambient motion rests until the next key, pointer, touch or scroll
   const REST_AFTER_MS = 180000;
   const FOG_AMOUNT = 1;
@@ -109,8 +114,8 @@
     return since === undefined ? 1 : 1 - clamp((now - since) / DEMO_OUT_MS);
   }
 
-  // an object as it stands: its light runs from 0 at rest to 1 when chosen, and awake counts the
-  // seconds it has turned or rocked since it last stood at rest
+  // an object as it stands: its light runs from 0 at rest to 1 when chosen, how much of it shows
+  // from 0 to 1, and awake counts the seconds it has turned or rocked since it last stood at rest
   function actorOf(object) {
     return {
       ...object,
@@ -118,7 +123,8 @@
       box: null,
       // how far its picture is moved to stand in the middle of its box
       shift: { x: 0, y: 0 },
-      light: object.chosen ? 1 : 0,
+      light: object.chosen || scene.solo ? 1 : 0,
+      shown: object.chosen || !scene.solo ? 1 : 0,
       target: object.chosen ? 1 : 0,
       awake: 0,
       fitted: '',
@@ -167,16 +173,21 @@
     const placed = scene.place(area);
     const draws = placed.pool || placed.boxes.some(Boolean);
     const sticks = scene.sticky && getComputedStyle(scene.sticky).position === 'sticky';
-    const held = !draws || sticks || content.height <= area.height + 0.5;
+    // over a phone's Work the canvas is a lid, held from the scroller's top to a fade under the pool
+    const lid = draws && scene.lid ? scene.lid.getBoundingClientRect().bottom : 0;
+    const held = !draws || sticks || lid > 0 || content.height <= area.height + 0.5;
     // the box stays inside the scroller, clear of the bands, which do not hide it
     const top = Math.ceil((area.top * dpr) / step) * step;
     // riding, its top is this far from the scroller's own
     const inset = top / dpr - area.top;
     const width = whole(scroller.clientWidth * dpr);
-    const space = whole(area.bottom * dpr - top);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const end = lid > 0 ? lid + LID_FADE_REM * rem : area.bottom;
+    const space = whole(end * dpr - top);
     const tall = Math.min(whole((content.height - inset) * dpr), whole(MOST_DEVICE_PX));
     const height = held ? space : tall;
     canvas.style.position = held ? 'fixed' : 'absolute';
+    canvas.classList.toggle('lid', lid > 0);
     canvas.style.top = (held ? top / dpr : inset) + 'px';
     canvas.style.width = width / dpr + 'px';
     canvas.style.height = height / dpr + 'px';
@@ -194,9 +205,14 @@
     draw(now);
   }
 
+  // what an actor's light and its showing go to: in a pool of one object the chosen one alone shows,
+  // at its full light
+  const lightGoal = actor => (scene.solo ? 1 : actor.target);
+  const shownGoal = actor => (scene.solo ? actor.target : 1);
+  const arriving = actor => actor.light !== lightGoal(actor) || actor.shown !== shownGoal(actor);
+
   // whether an actor turns, rocks, or is on its way between rest and chosen
-  const moves = actor =>
-    actor.turns || (actor.rocks && actor.target === 1) || actor.light !== actor.target;
+  const moves = actor => actor.turns || (actor.rocks && actor.target === 1) || arriving(actor);
 
   const rockOf = actor =>
     window.SOLIDS.ROCK_DEG *
@@ -211,7 +227,7 @@
     // an object that is off is left out, since even unlit it would cut its shape from the fog
     for (const actor of up ? actors : []) {
       const { box, item } = actor;
-      if (!item.mesh || !box) continue;
+      if (!item.mesh || !box || !actor.shown) continue;
       const grown = actor.grows * actor.light;
       item.rect.x = box.x - (grown * box.w) / 2 + actor.shift.x;
       item.rect.y = box.y - (grown * box.h) / 2 + actor.shift.y;
@@ -219,7 +235,9 @@
       item.rect.h = box.h * (1 + grown);
       item.view.yawDeg = actor.turns ? heading : rockOf(actor) * actor.light;
       item.gain =
-        (REST_GAIN + (LIT_GAIN - REST_GAIN) * actor.light) * smoothstep(OBJECTS_FROM, 1, lit);
+        (REST_GAIN + (LIT_GAIN - REST_GAIN) * actor.light) *
+        smoothstep(OBJECTS_FROM, 1, lit) *
+        actor.shown;
       item.ceiling = REST_CEILING + (1 - REST_CEILING) * actor.light;
       // an object that nothing moves shows its rest picture, whatever it showed on the way
       item.settled = lit === 1 && (S.REDUCED || !moves(actor));
@@ -238,7 +256,7 @@
     if (!level.to || now - fromLink(level.since) < level.ms) return true;
     if (now - fromLink(landed) < MESH_IN_MS) return true;
     if (now - handed.get(scene.route) < DEMO_OUT_MS) return true;
-    return actors.some(actor => actor.light !== actor.target);
+    return actors.some(arriving);
   }
 
   // whether something moves by itself: the fog's drift, the Go2's turn, a chosen save's rock
@@ -276,11 +294,18 @@
       // an object holds its rest pose until it is fully lit
       if (levelAt(now) === 1 && risenAt(now) === 1) wake(dt);
     }
-    const closing = 1 - Math.exp(-Math.max(0, now - followed) / FOLLOW_MS);
+    const elapsed = Math.max(0, now - followed);
+    const closing = 1 - Math.exp(-elapsed / FOLLOW_MS);
     followed = now;
+    const leaving = actors.some(actor => actor.shown > shownGoal(actor));
     for (const actor of actors) {
-      actor.light += (actor.target - actor.light) * closing;
-      if (Math.abs(actor.target - actor.light) < ARRIVED) actor.light = actor.target;
+      actor.light += (lightGoal(actor) - actor.light) * closing;
+      if (Math.abs(lightGoal(actor) - actor.light) < ARRIVED) actor.light = lightGoal(actor);
+      if (actor.shown > shownGoal(actor)) {
+        actor.shown = Math.max(0, actor.shown - elapsed / SWAP_OUT_MS);
+      } else if (actor.shown < shownGoal(actor) && !leaving) {
+        actor.shown = Math.min(1, actor.shown + elapsed / SWAP_IN_MS);
+      }
     }
     draw(now);
     pace(now);
@@ -293,7 +318,10 @@
     const now = performance.now();
     followed = now;
     if (S.REDUCED) {
-      for (const actor of actors) actor.light = actor.target;
+      for (const actor of actors) {
+        actor.light = lightGoal(actor);
+        actor.shown = shownGoal(actor);
+      }
       S.remove(tick);
       rate = '';
     } else {
@@ -349,6 +377,11 @@
   const resized = new ResizeObserver(() => {
     clearTimeout(resizing);
     resizing = setTimeout(layout, RESIZE_MS);
+  });
+
+  // a window that starts or stops holding a phone's pool over Work's list shows Work another way
+  matchMedia('(width < 720px) and (height >= 480px)').addEventListener('change', () => {
+    if (lattice) stage(C.route());
   });
 
   // a new pixel ratio (zoom, another display) lays the art out again
@@ -489,8 +522,8 @@
   C.on('select', 'work', slug => {
     for (const actor of actors) {
       const chosen = actor.name === slug;
-      // a save that stood at rest starts its rock from rest
-      if (chosen && !actor.light) actor.awake = 0;
+      // a save that stood at rest, or out of its pool, starts its rock from rest
+      if (chosen && !(scene.solo ? actor.shown : actor.light)) actor.awake = 0;
       actor.target = chosen ? 1 : 0;
     }
     refresh();

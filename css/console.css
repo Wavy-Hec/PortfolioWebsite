@@ -295,6 +295,12 @@ canvas.lattice {
   left: 0;
   z-index: -1;
 }
+/* over a phone's Work the canvas is a lid on the list: the rows pass under it and fade as they go */
+canvas.lattice.lid {
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+}
 section.screen {
   padding: var(--pad) var(--gutter);
 }
@@ -693,13 +699,63 @@ section.screen[data-route=''] {
     color: var(--ink-dim);
   }
 }
-/* a phone's rows are words alone: their art waits for one pool of its own */
+/* a phone's rows are words alone, a title over its line; the lit row raises its line to ink */
 @media (width < 720px) {
   html.js .slot {
     display: block;
   }
   html.js .slot-art {
     display: none;
+  }
+  html.js .slot-title,
+  html.js .slot-line {
+    display: block;
+  }
+  .slot.is-selected .slot-line {
+    color: var(--ink);
+  }
+}
+/* a phone tall enough holds one pool over Work's list, under the top band: the lit save's object
+   stands in it, its count at its top right, and the rows scroll under it */
+.stage,
+.count {
+  display: none;
+}
+@media (width < 720px) and (height >= 480px) {
+  :root {
+    --stage: clamp(8.75rem, 26dvh, 13.25rem);
+  }
+  section.screen[data-route='work'] {
+    padding-top: 0;
+  }
+  html.js .stage {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: var(--stage);
+    margin-bottom: 1.5rem;
+  }
+  /* a row brought into view by a key comes to rest under the pool, not beneath it */
+  :root:has(section.screen[data-route='work']:not([hidden])) main {
+    scroll-padding-top: calc(var(--stage) + 1.5rem);
+  }
+  .count {
+    display: block;
+    position: absolute;
+    top: 0.375rem;
+    right: var(--gutter);
+    z-index: 2;
+    color: var(--ink-dim);
+    font-size: var(--t-info);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+  }
+  .count.held {
+    position: fixed;
+    top: 3.125rem;
+  }
+  .count > * {
+    animation: arrive 170ms linear;
   }
 }
 @media (width >= 720px) {
@@ -975,6 +1031,7 @@ section.screen[data-route^='work/'] {
 /* while an arrow key is held the selection runs on, and its words wait, dark, for the key to rise */
 html.held .item[aria-current='true'] .item-value,
 html.held .item.is-lit .item-value,
+html.held .count > *,
 html.held .save-panel.is-selected > *,
 html.held .role-data > .is-selected {
   opacity: 0;
@@ -983,7 +1040,8 @@ html.held .role-data > .is-selected {
 @media (prefers-reduced-motion: reduce) {
   .item-value,
   .save-panel > *,
-  .role-data > * {
+  .role-data > *,
+  .count > * {
     animation: none !important;
   }
 }
