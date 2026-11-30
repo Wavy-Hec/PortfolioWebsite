@@ -412,12 +412,25 @@ function crossing(x, y, z) {
   );
 }
 
-// a capsule along x, its cap toward +x and fatter than its body, with a step at the seam
-function capsule(x, y, z) {
-  const out = Math.hypot(y, z);
-  const cap = Math.max(Math.hypot(x - clamp(x, 0, 0.29), out) - 0.21, -x);
-  const body = Math.hypot(x - clamp(x, -0.36, 0.02), out) - 0.14;
-  return Math.min(cap, body);
+// a cone along x from radius r0 at x0 to r1 at x1, r the distance from its axis
+function cone(x, r, x0, r0, x1, r1) {
+  const t = clamp((x - x0) / (x1 - x0), 0, 1);
+  const slope = Math.cos(Math.atan2(r0 - r1, x1 - x0));
+  return Math.max((r - (r0 + (r1 - r0) * t)) * slope, x0 - x, x - x1);
+}
+
+// a syringe along x, its needle toward +x: thumb pad, plunger, flange, barrel, hub and needle cone
+function syringe(x, y, z) {
+  const r = Math.hypot(y, z);
+  return Math.min(
+    cylinder(y, x + 0.45, z, 0.18, 0.05, 0.015),
+    cylinder(y, x + 0.3, z, 0.056, 0.12, 0.01),
+    box(x + 0.19, y, z, 0.05, 0.23, 0.12, 0.03),
+    cylinder(y, x - 0.05, z, 0.13, 0.2, 0.02),
+    cone(x, r, 0.24, 0.13, 0.31, 0.065),
+    cylinder(y, x - 0.32, z, 0.065, 0.02, 0.008),
+    cone(x, r, 0.33, 0.055, 0.5, 0.014),
+  );
 }
 
 // each save's object turned to show its designed side to the lens at yaw 0, from its pitch
@@ -433,7 +446,7 @@ const FIELDS = {
   denoise: { field: turned(tipped(ribbon, -25), -20), pitchDeg: 15 },
   compression: { field: turned(hourglass, -30), pitchDeg: 12 },
   railway: { field: turned(crossing, -6), pitchDeg: 10 },
-  chemo: { field: rolled(capsule, 35), pitchDeg: 12 },
+  chemo: { field: turned(rolled(syringe, 15), -12), pitchDeg: 8 },
 };
 const SEAL = { field: seal, pitchDeg: 15 };
 
