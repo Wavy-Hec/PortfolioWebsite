@@ -297,13 +297,14 @@ canvas.lattice {
   z-index: -1;
 }
 /* on a phone the canvas holds the pool alone and fades under it; over Work it is a lid on the list,
-   whose rows pass under it and fade as they go */
+   whose rows pass under it and fade as they go, and a finger goes through it to the list */
 canvas.lattice.pool-only {
   -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
   mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
 }
 canvas.lattice.lid {
   z-index: 1;
+  pointer-events: none;
 }
 section.screen {
   padding: var(--pad) var(--gutter);
@@ -751,10 +752,12 @@ section.screen[data-route=''] {
   section.screen[data-route='work'] {
     padding-top: 0;
   }
+  /* the pool takes the touches over it, so a tap there opens no row hidden under it */
   html.js .stage {
     display: block;
     position: sticky;
     top: 0;
+    z-index: 1;
     height: var(--stage);
     margin-bottom: 1.5rem;
   }
@@ -772,6 +775,7 @@ section.screen[data-route=''] {
     font-size: var(--t-info);
     line-height: 1.4;
     letter-spacing: 0.02em;
+    pointer-events: none;
   }
   .count.held {
     position: fixed;
