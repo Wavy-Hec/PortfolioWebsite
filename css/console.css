@@ -603,6 +603,7 @@ section.screen[data-route=''] {
     left: 0;
     right: 0;
     bottom: 0;
+    max-width: 34em;
     height: calc(2 * 1.55 * var(--t-body));
     margin: 0;
     color: var(--ink);
@@ -923,10 +924,14 @@ section.screen[data-route=''] {
     letter-spacing: 0.01em;
     text-wrap: balance;
   }
+  /* every save's data holds as many lines as the longest's at this width, one from 1295 px wide and
+     two below, where VLM's wraps, an empty one too, so each title's last line rests where every
+     other's does */
   .save-data .save-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 0.125rem 1.5rem;
+    min-height: 1.4em;
   }
   .save-data .save-meta div {
     display: flex;
@@ -937,6 +942,12 @@ section.screen[data-route=''] {
   }
   .save-data .save-line {
     grid-area: 3 / 1;
+  }
+}
+
+@media (width >= 1025px) and (width < 1295px) and (hover: hover) and (pointer: fine) {
+  .save-data .save-meta {
+    min-height: calc(2 * 1.4em + 0.125rem);
   }
 }
 
