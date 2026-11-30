@@ -231,23 +231,19 @@
     ['experience', roles],
   ]);
 
-  // a save's place in Work, its number in two cells of one width, read out as one plain line
+  // a save's place in Work, its number in a box two digits wide, read out as one plain line
   function counted(slot, lead = 'Work, ') {
     const n = work.items.indexOf(slot) + 1;
-    const of = work.items.length;
+    const total = work.items.length;
     const said = document.createElement('span');
     said.className = 'sr-only';
-    said.textContent = `Work, ${n} of ${of}`;
-    const cells = document.createElement('span');
-    cells.className = 'cells';
-    for (const digit of String(n).padStart(2)) {
-      const cell = document.createElement('span');
-      cell.textContent = digit.trim();
-      cells.append(cell);
-    }
+    said.textContent = `Work, ${n} of ${total}`;
+    const number = document.createElement('span');
+    number.className = 'number';
+    number.textContent = n;
     const shown = document.createElement('span');
     shown.setAttribute('aria-hidden', 'true');
-    shown.append(lead, cells, ` of ${of}`);
+    shown.append(lead, number, ` of ${total}`);
     return [said, shown];
   }
 

@@ -419,10 +419,11 @@ a.skip:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* a count's number sits in two cells of one width, so the words round it never move */
-.cells span {
+/* a count's number stands in the middle of a box two digits wide, so the words round it keep their
+   places and stand as far from it on either side */
+.number {
   display: inline-block;
-  width: 0.62em;
+  width: 1.24em;
   text-align: center;
 }
 /* Pause and Play share one box as wide as the longer word, so the label keeps its place; a finger's
