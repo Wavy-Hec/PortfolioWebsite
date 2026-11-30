@@ -174,7 +174,7 @@
     const draws = placed.pool || placed.boxes.some(Boolean);
     const sticks = scene.sticky && getComputedStyle(scene.sticky).position === 'sticky';
     // on a phone the canvas holds the pool alone, down to a fade under its foot: held over Work's
-    // list as a lid on the words, riding at the head of a save under them, the same box in both
+    // list as a lid on the words, riding at the head of the menu or a save over them
     const foot = draws && placed.foot;
     const lid = Boolean(foot && scene.lid);
     const held = !draws || sticks || lid || (!foot && content.height <= area.height + 0.5);
@@ -218,11 +218,8 @@
   const shownGoal = actor => (scene.solo ? actor.target : 1);
   const arriving = actor => actor.light !== lightGoal(actor) || actor.shown !== shownGoal(actor);
 
-  // whether an actor turns, rocks, or is on its way between rest and chosen; a turn or a rock the
-  // pause or the rest holds is still
-  const moves = actor =>
-    arriving(actor) ||
-    (!paused && !resting && (actor.turns || (actor.rocks && actor.target === 1)));
+  // whether an actor turns, rocks, or is on its way between rest and chosen
+  const moves = actor => actor.turns || (actor.rocks && actor.target === 1) || arriving(actor);
 
   const rockOf = actor =>
     window.SOLIDS.ROCK_DEG *

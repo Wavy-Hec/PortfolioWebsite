@@ -96,7 +96,7 @@
         let pool = null;
         if (box && C.PHONE.matches) {
           pool = poolAcross(box);
-          return { pool, boxes: [pool && { ...box, h: box.h - FLOOR_PX }] };
+          return { pool, boxes: [pool && { ...box, h: box.h - FLOOR_PX }], foot: box.y + box.h };
         }
         if (box && box.x + box.w > left + 1) {
           pool = poolIn(box);
