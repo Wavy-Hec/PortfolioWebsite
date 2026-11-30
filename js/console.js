@@ -322,8 +322,10 @@
     let bestScore = Infinity;
     for (const item of list.items) {
       const box = item.getBoundingClientRect();
-      // only what lies past the selected box that way: a save beside the two-row lead does not
-      if (down ? box.top < from.bottom : box.bottom > from.top) continue;
+      // only what lies past the selected box that way, give or take half a row, as boxes that abut
+      // may meet a hair apart or overlap a little: a save beside the two-row lead does not
+      const slack = Math.min(box.height, from.height) / 2;
+      if (down ? box.top < from.bottom - slack : box.bottom > from.top + slack) continue;
       const score =
         Math.abs(box.top + box.height / 2 - fromY) + 2 * Math.abs(box.left + box.width / 2 - fromX);
       if (score < bestScore) {
