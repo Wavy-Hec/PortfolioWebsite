@@ -99,8 +99,8 @@
     };
   }
 
-  // an opened save: its object in a pool at the top of its art box, beside its title however tall
-  // the box, rocking, or at rest where a demo is to take the box
+  // an opened save: its object in a pool in the middle of its art box, rocking, or at rest where a
+  // demo is to take the box
   function save(screen, route) {
     const art = screen.querySelector('.save-art');
     return {
@@ -108,7 +108,7 @@
       sticky: art,
       place() {
         const box = boxOf(art);
-        const pool = box && poolIn({ ...box, h: Math.min(box.h, box.w) });
+        const pool = box && poolIn(box);
         return { pool, boxes: [pool && squareIn(pool)] };
       },
     };

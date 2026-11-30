@@ -660,6 +660,32 @@ section.screen[data-route=''] {
   }
 }
 
+/* a window taller than wide gives Work its height: the saves take the whole width over the selected
+   save's data, their boxes as tall as the height leaves room for, and the block stands centered
+   between the bands */
+@media (width >= 1025px) and (aspect-ratio < 1) and (hover: hover) and (pointer: fine) {
+  section.screen[data-route='work'] {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-content: center;
+  }
+  .saves {
+    grid-column: 1 / -1;
+  }
+  html.js .slot-art {
+    height: min(
+      (100vw - 2 * var(--gutter) - 3rem) / 4 * 0.9,
+      (var(--area) - 2 * var(--pad) - 34rem) / 4
+    );
+  }
+  .save-data {
+    grid-column: 1 / -1;
+    position: static;
+    max-width: calc(var(--column-gap) + var(--side) + 12rem);
+    margin-top: var(--column-gap);
+    padding-left: 0;
+  }
+}
+
 /* an opened save: its art or demo beside its words, the art held still while the words scroll */
 section.screen[data-route^='work/'] {
   display: flex;
@@ -693,6 +719,30 @@ section.screen[data-route^='work/'] {
     grid-row: 1;
   }
 }
+
+/* on a window taller than wide the art stands over the words, across the screen and most of its
+   height, its demo in the middle, and the words hang from the line under it */
+@media (width >= 1025px) and (aspect-ratio < 1) {
+  section.screen[data-route^='work/'] {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    row-gap: var(--column-gap);
+  }
+  .save-art {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: static;
+    min-height: 0;
+    height: calc((var(--area) - 2 * var(--pad)) * 0.72);
+  }
+  .save-text {
+    grid-column: 1;
+    grid-row: 2;
+    max-width: 62ch;
+  }
+}
+
 /* Experience: the selected role's description beside the list, or under its role on touch */
 .jobs {
   margin-top: clamp(0.75rem, 2.4vh, 1.5rem);
