@@ -332,11 +332,31 @@ a.skip:focus-visible {
   height: 100%;
 }
 .band-name {
-  margin-left: 0.875rem;
   color: var(--ink-hi);
   font-size: var(--t-body);
   line-height: 1.2;
   white-space: nowrap;
+}
+/* the seal and the name are one way home, lit as any control is: the mark in the gutter on hover,
+   the name underlined on keyboard focus. The seal itself never changes, and on the menu, where the
+   visitor already is, nothing lights on hover */
+.home {
+  --ctl-rest: var(--ink-hi);
+  display: flex;
+  align-items: center;
+}
+.home .name {
+  margin-left: 0.875rem;
+}
+.home:focus-visible {
+  text-decoration: none;
+}
+.home:focus-visible .name {
+  text-decoration: underline var(--accent) 1px;
+  text-underline-offset: 0.3em;
+}
+.home[aria-current='page']:hover::before {
+  opacity: 0;
 }
 .band-menu {
   display: none;
@@ -346,6 +366,9 @@ a.skip:focus-visible {
   display: flex;
   gap: 2rem;
   margin-left: auto;
+}
+.band.bottom .next {
+  white-space: nowrap;
 }
 .band-where {
   min-width: 0;
@@ -1055,10 +1078,6 @@ html:not(.js) .jobs > li {
   align-items: center;
   gap: 0.875rem;
 }
-.legal .seal {
-  width: 28px;
-  height: 28px;
-}
 .freq {
   margin-left: auto;
 }
@@ -1116,7 +1135,8 @@ html.js .role:active .role-title {
     align-items: center;
     gap: 1.5rem;
   }
-  .band-where {
+  .band-where,
+  .band.bottom .next {
     display: none;
   }
   .band.bottom .pause {

@@ -237,7 +237,14 @@
     return [said, shown];
   }
 
+  // the save a route opens, if it opens one
+  const slotOf = route => work.items.find(slot => 'work/' + slot.dataset.slug === route);
+
+  // where the visitor stands: a screen's title, or in Work and in a save, the save's place among
+  // the thirteen, counted from the save itself so that a link from outside reads it right
   function whereOf(route) {
+    const opened = slotOf(route);
+    if (opened) return counted(opened);
     if (route !== 'work') return [route ? textOf(headingOf(route)) : ''];
     return work.selected ? counted(work.selected) : ['Work'];
   }
@@ -247,6 +254,12 @@
   backControl.className = 'back ctl';
   backControl.textContent = 'Back';
   where.before(backControl);
+  // in a save, the next save by its title; it takes the save's place in history, so Back is always
+  // one step to Work
+  const nextControl = document.createElement('a');
+  nextControl.className = 'next ctl';
+  where.after(nextControl);
+  const home = document.querySelector('.home');
 
   function select(list, item) {
     if (item === list.selected) return;
@@ -348,11 +361,19 @@
     }
     document.title = titleOf(route);
     // Work comes back to the save that was open
-    const opened = work.items.find(slot => 'work/' + slot.dataset.slug === route);
+    const opened = slotOf(route);
     if (opened && work.selected) select(work, opened);
     where.replaceChildren(...whereOf(route));
     backControl.hidden = !route;
     if (route) backControl.setAttribute('href', addressOf(parentOf(route)));
+    const next = opened && work.items[work.items.indexOf(opened) + 1];
+    nextControl.hidden = !next;
+    if (next) {
+      nextControl.setAttribute('href', '#work/' + next.dataset.slug);
+      nextControl.textContent = 'Next: ' + textOf(next.querySelector('.slot-title'));
+    }
+    if (route) home.removeAttribute('aria-current');
+    else home.setAttribute('aria-current', 'page');
     scroller.scrollTo({ top: y, behavior: 'instant' });
     if (focus) headingOf(route).focus({ preventScroll: true });
     notify('enter', route);
@@ -407,13 +428,18 @@
     return route;
   }
 
-  function go(route) {
+  // to a screen, a new step in history, or in place of the screen shown
+  function go(route, replace = false) {
     route = resolve(route);
     if (fading && fading.route === route) return;
     settle();
     if (route === current) return;
-    saveScroll();
-    history.pushState({ prev: current }, '', addressOf(route));
+    if (replace) {
+      history.replaceState({ prev: history.state && history.state.prev }, '', addressOf(route));
+    } else {
+      saveScroll();
+      history.pushState({ prev: current }, '', addressOf(route));
+    }
     change(route, 0);
   }
 
@@ -475,6 +501,12 @@
   backControl.addEventListener('click', event => {
     event.preventDefault();
     back();
+  });
+
+  nextControl.addEventListener('click', event => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    go(nextControl.getAttribute('href').slice(1), true);
   });
 
   // the skip link goes to the screen's heading, not to an address of its own
