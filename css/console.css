@@ -62,6 +62,7 @@ html {
   color-scheme: dark;
   font-size: clamp(100%, min(100% + (100vw - 1680px) / 165, 1.6327vh), 133.333%);
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 body {
   margin: 0;
@@ -227,6 +228,12 @@ html.js .later {
 @media (hover: hover) {
   .ctl:hover::before {
     opacity: 1;
+  }
+}
+/* words a selection brings come up over 170 ms, and the words they replace go at once */
+@keyframes arrive {
+  from {
+    opacity: 0;
   }
 }
 .item,
@@ -516,14 +523,10 @@ section.screen[data-route=''] {
     margin: 0;
     color: var(--ink);
     visibility: hidden;
-    opacity: 0;
-    transition:
-      opacity var(--select-ms),
-      visibility var(--select-ms);
   }
   html.js .item[aria-current='true'] .item-value {
     visibility: visible;
-    opacity: 1;
+    animation: arrive 170ms linear;
   }
   /* under the list the value is led by its item's name, so it reads as that item's */
   html.js .value-name {
@@ -657,6 +660,9 @@ section.screen[data-route=''] {
   }
   .save-panel:not(.is-selected) {
     visibility: hidden;
+  }
+  .save-panel.is-selected > * {
+    animation: arrive 170ms linear;
   }
   .save-head {
     grid-area: 1 / 1;
@@ -842,6 +848,23 @@ section.screen[data-route^='work/'] {
 }
 .role-data > :not(.is-selected) {
   visibility: hidden;
+}
+.role-data > .is-selected {
+  animation: arrive 170ms linear;
+}
+/* while an arrow key is held the selection runs on, and its words wait, dark, for the key to rise */
+html.held .item[aria-current='true'] .item-value,
+html.held .save-panel.is-selected > *,
+html.held .role-data > .is-selected {
+  opacity: 0;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .item-value,
+  .save-panel > *,
+  .role-data > * {
+    animation: none !important;
+  }
 }
 .role-text p + p,
 .role-data p + p {
@@ -1049,6 +1072,26 @@ html:not(.js) .jobs > li {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: var(--column-gap);
   }
+}
+
+/* a press is the light of a selection, at once, while the finger or button is down: the browser
+   settles a tap from a scroll first, so a scroll lights nothing */
+.ctl:active {
+  color: var(--ink-hi);
+  transition: none;
+}
+html.js .item:active,
+html.js .slot:active .slot-title,
+html.js .role:active .role-title {
+  color: var(--accent);
+  transition: none;
+}
+.ctl:active::before,
+.item:active .item-name::before,
+.slot:active .slot-title::before,
+.role:active .role-title::before {
+  opacity: 1;
+  transition: none;
 }
 
 /* phones: Résumé and Email move down to the bottom band, and Menu takes their place on top */

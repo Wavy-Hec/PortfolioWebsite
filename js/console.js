@@ -530,6 +530,8 @@
     if (!list) return;
     if (arrow) {
       event.preventDefault();
+      // a held key runs the selection on, and the words it brings wait for the key to rise
+      document.documentElement.classList.toggle('held', event.repeat);
       const next = list.selected ? neighbour(list, event.key) : list.items[0];
       if (!next) return;
       select(list, next);
@@ -538,6 +540,12 @@
       list.selected.click();
     }
   });
+
+  for (const type of ['keyup', 'blur']) {
+    addEventListener(type, () => document.documentElement.classList.remove('held'));
+  }
+  // iOS shows a press (:active) only on a page that listens for touches
+  document.addEventListener('touchstart', () => {}, { passive: true });
 
   // a fine pointer selects what it holds still on, so a sweep at any speed changes nothing, and a
   // move toward the list's panel keeps what is selected, so the panel's links belong to the item
