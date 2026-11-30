@@ -18,16 +18,17 @@
   --ink: #c4cad4;
   --ink-dim: #8a91a0;
 
-  /* type and spacing run from their 390 px values to their 1440 px values */
+  /* type and spacing run from their 390 px values to their 1440 px values, each intercept its old
+     px figure over 16 */
   --t-item: clamp(1.875rem, 1.333vw + 1.55rem, 2.75rem);
-  --t-title: clamp(1.375rem, 0.571vw + 1.235625rem, 1.75rem);
-  --t-body: clamp(1rem, 0.19vw + 0.95375rem, 1.125rem);
-  --t-info: clamp(0.8125rem, 0.19vw + 0.76625rem, 0.9375rem);
-  --t-hint: clamp(0.8125rem, 0.095vw + 0.789375rem, 0.875rem);
+  --t-title: clamp(1.375rem, 0.571vw + 1.236rem, 1.75rem);
+  --t-body: clamp(1rem, 0.19vw + 0.954rem, 1.125rem);
+  --t-info: clamp(0.8125rem, 0.19vw + 0.766rem, 0.9375rem);
+  --t-hint: clamp(0.8125rem, 0.095vw + 0.789rem, 0.875rem);
   --font: 'Albert Sans', 'Albert Sans fallback', sans-serif;
-  --gutter: clamp(1rem, 7.619vw - 0.856875rem, 6rem);
-  --band: clamp(2.5rem, 1.524vw + 2.12875rem, 3.5rem);
-  --seal: clamp(1.625rem, 0.571vw + 1.485625rem, 2rem);
+  --gutter: clamp(1rem, 7.619vw - 0.857rem, 6rem);
+  --band: clamp(2.5rem, 1.524vw + 2.129rem, 3.5rem);
+  --seal: clamp(1.625rem, 0.571vw + 1.486rem, 2rem);
   --area: calc(100dvh - 2 * var(--band));
   --pad: clamp(1rem, 4.4vh, 2.5rem);
   --column-gap: clamp(2rem, 5.5vw, 5.5rem);
@@ -57,10 +58,15 @@
   box-sizing: border-box;
 }
 /* the frame is measured in rem, so it grows on a large display: from 1680 px wide to a third larger
-   at 2560, never more than the window's height has room for (980 px tall holds it at its size) */
+   at 2560, and only as far as the window's height has room for, a pixel for every 82.5 px over 980.
+   Both terms start from the reader's own size, so browser zoom still enlarges the frame */
 html {
   color-scheme: dark;
-  font-size: clamp(100%, min(100% + (100vw - 1680px) / 165, 1.6327vh), 133.333%);
+  font-size: clamp(
+    100%,
+    min(100% + (100vw - 1680px) / 165, 100% + (100vh - 980px) / 82.5),
+    133.333%
+  );
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1235,7 +1241,8 @@ html:not(.js) .jobs > li {
   min-width: 0;
 }
 .print img {
-  width: min(41.25rem, (var(--area) - 2 * var(--pad) - 4rem) * 660 / 933);
+  /* never drawn past the photograph's own 660 pixels */
+  width: min(660px, (var(--area) - 2 * var(--pad) - 4rem) * 660 / 933);
   min-height: 0;
   /* the print's average brightness held under about 40% */
   filter: brightness(0.66);

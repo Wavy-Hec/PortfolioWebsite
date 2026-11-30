@@ -184,8 +184,9 @@
     const held = !draws || sticks || lid || (!foot && content.height <= area.height + 0.5);
     // the box stays inside the scroller, clear of the bands, which do not hide it
     const top = Math.ceil((area.top * dpr) / step) * step;
-    // riding, its top is this far from the scroller's own
-    const inset = top / dpr - area.top;
+    // riding, its top is this far from the scroller's own, in the layout's sixty-fourths of a device
+    // pixel: the scroller's top comes back a hair off one, which would drop the box below its pixel
+    const inset = Math.round((top - area.top * dpr) * 64) / 64 / dpr;
     const width = whole(scroller.clientWidth * dpr);
     const space = whole(area.bottom * dpr - top);
     const tall = Math.min(whole((content.height - inset) * dpr), whole(MOST_DEVICE_PX));
