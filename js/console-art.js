@@ -34,7 +34,7 @@
   const PAUSED_KEY = 'ambient-paused';
   // the address js/solids.js fetches, so that the browser answers it from this request
   const SOLIDS_FILE = 'media/solids.bin?v=2';
-  const SCRIPTS = ['js/lattice.js?v=3', 'js/solids.js?v=2'];
+  const SCRIPTS = ['js/lattice.js?v=4', 'js/solids.js?v=2'];
   // js/lattice.js's own: the context asked for here is the one the lattice gets
   const CONTEXT = {
     alpha: false,

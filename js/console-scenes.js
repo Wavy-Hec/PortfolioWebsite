@@ -19,6 +19,9 @@
   // square reaches a pixel past its cell's center
   const TYPE_CLEAR_PX = 36;
   const EDGE_CLEAR_PX = 8;
+  // on a phone the Go2 stands this far over the foot of its pool
+  const FLOOR_PX = 12;
+  const PHONE = matchMedia('(width < 720px)');
 
   // an object the lattice draws: lit unless it stands at rest, still unless it turns or rocks, and
   // fitted to its box, or framed so that its picture stands in the box's middle
@@ -53,6 +56,20 @@
   const poolIn = box =>
     poolAt(box.x + box.w / 2, box.y + box.h / 2, Math.min(box.w, box.h) / 2 - EDGE_CLEAR_PX);
 
+  // a phone's pool spans its box, which is wider than tall: its fog is as much wider as the box,
+  // and ends inside the box's edges all round
+  function poolAcross(box) {
+    const across = box.w / 2 - EDGE_CLEAR_PX;
+    const down = box.h / 2 - EDGE_CLEAR_PX;
+    if (across <= 0 || down <= 0) return null;
+    return {
+      x: box.x + box.w / 2,
+      y: box.y + box.h / 2,
+      r: down / FOG_REACH,
+      stretch: across / down,
+    };
+  }
+
   function squareIn(pool) {
     const side = OBJECT_SPAN * pool.r;
     return { x: pool.x - side / 2, y: pool.y - side / 2, w: side, h: side };
@@ -70,6 +87,10 @@
         const box = boxOf(room);
         const left = type.getBoundingClientRect().left;
         let pool = null;
+        if (box && PHONE.matches) {
+          pool = poolAcross(box);
+          return { pool, boxes: [pool && { ...box, h: box.h - FLOOR_PX }] };
+        }
         if (box && box.x + box.w > left + 1) {
           pool = poolIn(box);
         } else if (box) {

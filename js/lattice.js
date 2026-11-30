@@ -106,6 +106,8 @@ uniform sampler2D blue;
 uniform float cellPx;
 uniform float fogAmount;
 uniform vec3 pool;
+// how many times wider than tall the pool is
+uniform float poolStretch;
 uniform float time;
 out vec4 code;
 
@@ -179,11 +181,12 @@ void main() {
       bank = bankAt(p / CLOUD_PX, drift);
     } else {
       vec2 from = p - pool.xy;
+      vec2 inPool = from / vec2(poolStretch, 1.0);
       float radius = max(pool.z, 0.001);
-      float r = length(from) / radius;
-      bank = bankAt(from / (POOL_CLOUD * radius), drift);
+      float r = length(inPool) / radius;
+      bank = bankAt(from / (POOL_CLOUD * radius * sqrt(poolStretch)), drift);
       // the edge's radius follows noise read round a circle, and reaches out under a bank
-      vec2 toward = from / max(length(from), 0.001);
+      vec2 toward = inPool / max(length(inPool), 0.001);
       float wander = 0.7 * valueNoise(1.2 * toward + vec2(0.5 * drift + 31.0, 31.0))
         + 0.3 * valueNoise(2.6 * toward + vec2(47.0, 47.0 - 0.4 * drift));
       float rim = min(RIM_NEAR + 0.53 * wander + 0.3 * (bank - 0.5), RIM_FAR);
@@ -751,6 +754,7 @@ void main() {
       gl.uniform1f(tiers.uniforms.cellPx, layout.pitch / layout.dpr);
       gl.uniform1f(tiers.uniforms.fogAmount, fog.amount);
       gl.uniform3fv(tiers.uniforms.pool, pool);
+      gl.uniform1f(tiers.uniforms.poolStretch, (fog.pool && fog.pool.stretch) || 1);
       gl.uniform1f(tiers.uniforms.time, fog.t);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 

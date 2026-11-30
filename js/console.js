@@ -15,6 +15,7 @@
   const SCROLL_SAVE_MS = 400;
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const PHONE = matchMedia('(width < 720px)');
 
   const screens = new Map();
   for (const screen of document.querySelectorAll('section.screen[data-route]')) {
@@ -177,12 +178,13 @@
   const lightUp = (item, on) => item.classList.toggle('is-selected', on);
 
   // each list keeps its selection while its screen is away; on touch nothing is selected until a
-  // key is pressed
+  // key is pressed but the menu's item, lit by a class that a phone shows
   const menu = {
     items: [...document.querySelectorAll('.menu .item')],
     value: item => item.getAttribute('href').replace(/^#/, ''),
     light(item, on) {
-      if (on) item.setAttribute('aria-current', 'true');
+      if (!FINE) item.classList.toggle('is-lit', on);
+      else if (on) item.setAttribute('aria-current', 'true');
       else item.removeAttribute('aria-current');
     },
   };
@@ -351,10 +353,26 @@
     history.replaceState({ ...history.state, y: Math.round(scroller.scrollTop) }, '');
   }
 
+  // on touch the menu comes back lit on the item last opened, which on a phone is also the one
+  // current, so a screen reader hears where the visitor has been and not a light it never chose
+  let lastOpened = null;
+
+  function lightOpened() {
+    for (const item of menu.items) {
+      if (item === lastOpened && PHONE.matches) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
+    }
+    select(menu, lastOpened);
+  }
+
   function show(route, y, focus) {
     rest();
     if (current !== null) notify('leave', current);
+    if (current === '' && !FINE) {
+      lastOpened = menu.items.find(item => menu.value(item) === route) || lastOpened;
+    }
     current = route;
+    if (!route && lastOpened) lightOpened();
     for (const [name, screen] of screens) {
       screen.hidden = name !== route;
       screen.inert = name !== route;
@@ -477,6 +495,7 @@
     for (const item of list.items) item.tabIndex = item === list.items[0] ? 0 : -1;
     if (FINE) select(list, list.items[0]);
   }
+  if (!FINE) select(menu, menu.items[0]);
   // the stylesheet times a change of selection by this
   document.documentElement.style.setProperty('--select-ms', (REDUCED ? 0 : SELECT_MS) + 'ms');
 

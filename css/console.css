@@ -531,11 +531,6 @@ section.screen[data-route=''] {
 .value-name {
   display: none;
 }
-@media (width < 720px) {
-  .sub .more {
-    display: none;
-  }
-}
 /* the type starts on the line a save's art ends on, never narrower than the headline; the pool
    has the rest, in a window tall enough to leave the Go2 forty cells across, and not so tall
    that the pool would have more room over the type */
@@ -586,6 +581,78 @@ section.screen[data-route=''] {
     display: inline;
     margin-right: 0.6em;
     color: var(--ink-hi);
+  }
+}
+/* a phone's menu is one screen: the pool takes the height the words leave, and only the lit item
+   shows its line, under it. The name leaves the sentence, as the band says it just above */
+@media (width < 720px) {
+  section.screen[data-route=''] {
+    display: flex;
+    flex-direction: column;
+    padding-block: 0.75rem;
+  }
+  /* a pool at its tallest leaves the rest of the height half over it and half over the items */
+  .pool {
+    flex: 1 1 8.25rem;
+    min-height: 8.25rem;
+    max-height: 18.75rem;
+    height: auto;
+    margin-top: auto;
+  }
+  .sub {
+    margin-top: 0.5rem;
+  }
+  .sub .who,
+  .sub .more {
+    display: none;
+  }
+  .status {
+    margin-top: 0.375rem;
+  }
+  .menu {
+    margin-top: auto;
+    padding-top: clamp(0.875rem, 3vh, 1.75rem);
+  }
+  .menu li + li,
+  html.js .menu li + li {
+    margin-top: 0;
+  }
+  html.js .menu ul {
+    padding-bottom: 0;
+  }
+  /* an item's pitch leaves its letters inside its own box at any size of type */
+  .item {
+    --pitch: clamp(1.4em, 9dvh - 1.125rem, 3rem);
+    padding-block: calc((var(--pitch) - 1.1em) / 2);
+  }
+  html.js .item {
+    color: var(--ink-dim);
+  }
+  html.js .item[aria-current='true'],
+  html.js .item.is-lit {
+    color: var(--accent);
+  }
+  .item.is-lit .item-name::before {
+    opacity: 1;
+  }
+  html.js .item-value {
+    display: none;
+    position: static;
+    height: auto;
+    margin-top: 0.1875rem;
+    color: var(--ink);
+    font-size: var(--t-info);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    visibility: visible;
+  }
+  html.js .item[aria-current='true'] .item-value,
+  html.js .item.is-lit .item-value {
+    display: block;
+    animation: arrive 170ms linear;
+  }
+  html.js .value-name {
+    display: none;
   }
 }
 
@@ -907,6 +974,7 @@ section.screen[data-route^='work/'] {
 }
 /* while an arrow key is held the selection runs on, and its words wait, dark, for the key to rise */
 html.held .item[aria-current='true'] .item-value,
+html.held .item.is-lit .item-value,
 html.held .save-panel.is-selected > *,
 html.held .role-data > .is-selected {
   opacity: 0;
