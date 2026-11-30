@@ -16,9 +16,12 @@ const DEG = Math.PI / 180;
 // the lens the site frames a solid with, as js/solids.js sets it
 const { FOV_DEG, ROCK_DEG, FILL } = (() => {
   const window = {};
-  vm.runInNewContext(fs.readFileSync(LOADER, 'utf8'), { window });
-  return window.SOLIDS;
+  vm.runInNewContext(fs.readFileSync(LOADER, 'utf8'), { window }, { filename: LOADER });
+  return window.SOLIDS || {};
 })();
+if (![FOV_DEG, ROCK_DEG, FILL].every(Number.isFinite)) {
+  throw new Error('js/solids.js must give SOLIDS.FOV_DEG, ROCK_DEG and FILL as numbers');
+}
 // the boxes the site gives a save as it rocks, Work's slot and a phone's row, and the menu's Go2
 const SAVE_VIEWS = {
   boxes: [
@@ -746,9 +749,20 @@ function yUp(mesh, deg) {
   return { ...mesh, positions };
 }
 
-// each Go2 posed, skinned and thinned; go2.json's v is x forward, y left, z up in tenths of a mm
+// go2.json's v: x forward, y left, z up in tenths of a mm; f its triangles; m their materials
+function go2Source() {
+  try {
+    const { v, f, m } = JSON.parse(zlib.gunzipSync(fs.readFileSync(GO2_FILE)));
+    if (!(v.length && f.length && f.length === 3 * m.length)) throw new Error('no mesh in it');
+    return { v, f, m };
+  } catch (error) {
+    throw new Error(`tools/go2-home.json.gz: ${error.message}`);
+  }
+}
+
+// each Go2 posed, skinned and thinned
 function go2Meshes() {
-  const { v, f, m } = JSON.parse(zlib.gunzipSync(fs.readFileSync(GO2_FILE)));
+  const { v, f, m } = go2Source();
   const positions = Float64Array.from(v, value => value / 10000);
   const triangles = Int32Array.from(f);
   const loose = splitByPart(positions, triangles, partsOf(positions, triangles, m));

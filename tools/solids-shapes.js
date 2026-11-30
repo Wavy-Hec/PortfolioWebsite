@@ -282,17 +282,31 @@ function humanoid(x, y, z) {
   );
 }
 
-// a flight of stairs climbing toward +x, its stepped side toward +z, a lip on each tread
-const STAIR_STEPS = 3;
-function stairs(x, y, z) {
-  let d = Infinity;
+// a flight of stairs climbing toward +x on a stringer, its stepped side toward +z
+const STAIR_STEPS = 4;
+const STAIR_RUN = 0.3;
+const STAIR_RISE = 0.25;
+// the stringer's underside runs this far under the steps' inner corners, so the side is no wedge
+const STRINGER_DEPTH = 0.16;
+const STRINGER = (() => {
+  const length = STAIR_STEPS * STAIR_RUN;
+  const points = [0, 0];
   for (let k = 0; k < STAIR_STEPS; k++) {
-    const rise = (k + 1) / STAIR_STEPS;
-    const from = k / STAIR_STEPS;
+    points.push(k * STAIR_RUN, (k + 1) * STAIR_RISE, (k + 1) * STAIR_RUN, (k + 1) * STAIR_RISE);
+  }
+  points.push(length, STAIR_STEPS * STAIR_RISE - STRINGER_DEPTH);
+  points.push((STRINGER_DEPTH * STAIR_RUN) / STAIR_RISE, 0);
+  return points.map((value, i) => (i % 2 ? value : value - length / 2));
+})();
+function stairs(x, y, z) {
+  let d = beveled(polygon(x, y, STRINGER), z, 0.25, 0.02);
+  for (let k = 0; k < STAIR_STEPS; k++) {
+    // a lip along each tread's nose
+    const middle = (k + 0.5 - STAIR_STEPS / 2) * STAIR_RUN;
+    const top = (k + 1) * STAIR_RISE;
     d = Math.min(
       d,
-      box(x - from / 2, y - rise / 2, z, (1 - from) / 2, rise / 2, 0.32, 0.012),
-      box(x - from / 2 + 0.015, y - rise + 0.02, z, (1 - from) / 2 + 0.015, 0.02, 0.32, 0.008),
+      box(x - middle + 0.015, y - top + 0.02, z, STAIR_RUN / 2 + 0.015, 0.02, 0.25, 0.008),
     );
   }
   return d;
@@ -398,23 +412,12 @@ function crossing(x, y, z) {
   );
 }
 
-// a capsule along x, its cap toward -x and fatter than its body, with a step at the seam
-function capsulePill(x, y, z) {
-  const out = Math.hypot(y - 0.19, z);
-  const body = Math.hypot(x - clamp(x, -0.02, 0.31), out) - 0.155;
-  const cap = Math.max(Math.hypot(x - clamp(x, -0.285, 0), out) - 0.19, x);
-  return Math.min(body, cap);
-}
-// the capsule rises away from the lens toward its body's end, a scored tablet beside its middle
-const risingPill = turned(capsulePill, 30);
-function pills(x, y, z) {
-  const tx = x - 0.2;
-  const tz = z - 0.36;
-  const tablet = Math.max(
-    cylinder(tx, y - 0.05, tz, 0.23, 0.05, 0.025),
-    -box(tx, y - 0.1, tz, 0.022, 0.03, 0.33, 0),
-  );
-  return Math.min(risingPill(x, y, z), tablet);
+// a capsule along x, its cap toward +x and fatter than its body, with a step at the seam
+function capsule(x, y, z) {
+  const out = Math.hypot(y, z);
+  const cap = Math.max(Math.hypot(x - clamp(x, 0, 0.29), out) - 0.21, -x);
+  const body = Math.hypot(x - clamp(x, -0.36, 0.02), out) - 0.14;
+  return Math.min(cap, body);
 }
 
 // each save's object turned to show its designed side to the lens at yaw 0, from its pitch
@@ -423,14 +426,14 @@ const FIELDS = {
   vlm: { field: turned(waypoint, -28), pitchDeg: 17 },
   flowcount: { field: turned(car, -3), pitchDeg: 12 },
   g1: { field: turned(humanoid, -120), pitchDeg: 10 },
-  isaaclab: { field: turned(stairs, -20), pitchDeg: 28 },
+  isaaclab: { field: turned(stairs, 15), pitchDeg: 12 },
   poker: { field: tipped(hand, -22), pitchDeg: 12 },
   chess: { field: turned(knight, -25), pitchDeg: 20 },
   planet: { field: planet, pitchDeg: 15 },
   denoise: { field: turned(tipped(ribbon, -25), -20), pitchDeg: 15 },
   compression: { field: turned(hourglass, -30), pitchDeg: 12 },
   railway: { field: turned(crossing, -6), pitchDeg: 10 },
-  chemo: { field: pills, pitchDeg: 38 },
+  chemo: { field: rolled(capsule, 35), pitchDeg: 12 },
 };
 const SEAL = { field: seal, pitchDeg: 15 };
 
