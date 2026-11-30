@@ -599,15 +599,16 @@ section.screen[data-route=''] {
 /* a phone's menu is one screen: the pool takes the height the words leave. The name leaves the
    sentence, as the band says it just above */
 @media (width < 720px) {
+  /* the last item ends where the screen starts to fade into the band */
   section.screen[data-route=''] {
     display: flex;
     flex-direction: column;
-    padding-block: 0.5rem 0.75rem;
+    padding-block: 0.5rem 1.25rem;
   }
   /* a pool at its tallest leaves the rest of the height half over it and half over the items */
   .pool {
-    flex: 1 1 8.25rem;
-    min-height: 8.25rem;
+    flex: 1 1 6rem;
+    min-height: 6rem;
     max-height: 18.75rem;
     height: auto;
     margin-top: auto;
@@ -634,6 +635,23 @@ section.screen[data-route=''] {
   .item {
     --pitch: clamp(1.4em, 9dvh - 1.125rem, 3rem);
     padding-block: calc((var(--pitch) - 1.1em) / 2);
+  }
+}
+/* a phone too short to give the pool 6rem beside the words shows the menu without it, the rest of
+   the height half over the words and half over the items, and the items a little closer, still
+   40 px a finger */
+@media (width < 720px) and (height < 660px), (width < 350px) and (height < 680px) {
+  .pool {
+    display: none;
+  }
+  section.screen[data-route=''] > .screen-h {
+    margin-top: auto;
+  }
+  .menu {
+    padding-top: 0.5rem;
+  }
+  .item {
+    --pitch: 1.35em;
   }
 }
 /* on a touch phone the lit item's line stands under it, and the others show none; a mouse keeps the
@@ -1310,9 +1328,17 @@ html.js .role.pressed .role-title {
   transition: none;
 }
 
-/* phones: the bottom band is the thumb's, three words a thumb apart, Back at the left gutter, Résumé
-   in the middle and Email at the right gutter; Menu takes their place on top, beside Pause, which a
-   visitor uses once if ever. The screen's last 20 px fade into the bottom band */
+/* on a phone and a tablet the screen's last 20 px fade into the bottom band, so no line of type is
+   cut at its edge, and what focus brings into view comes to rest above the fade */
+@media (width < 720px), (pointer: coarse) {
+  main {
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
+    scroll-padding-bottom: 1.25rem;
+  }
+}
+/* phones: the bottom band is the thumb's, its three words a thumb apart, and Menu and Pause go on
+   top */
 @media (width < 720px) {
   :root {
     --cell: 3px;
@@ -1329,10 +1355,6 @@ html.js .role.pressed .role-title {
   }
   main {
     inset: 2.75rem 0 3rem;
-    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
-    mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
-    /* what focus brings into view comes to rest above the fade */
-    scroll-padding-bottom: 1.25rem;
   }
   a.skip {
     line-height: 2.75rem;
