@@ -834,8 +834,9 @@ section.screen[data-route=''] {
 }
 @media (width >= 1025px) {
   .saves {
+    --slot-gap: 1rem;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(0.875rem, 2.4vh, 1.5rem) 1rem;
+    gap: clamp(0.875rem, 2.4vh, 1.5rem) var(--slot-gap);
   }
 }
 /* with a fine pointer the selected save's data has a fixed place, beside the grid */
@@ -934,8 +935,10 @@ section.screen[data-route=''] {
 }
 
 /* a window taller than wide gives Work its height: the saves take the whole width over the selected
-   save's data, their boxes as tall as the height leaves room for, and the block stands centered
-   between the bands */
+   save's data, and the block stands centered between the bands. A box is 0.9 as tall as its slot is
+   wide, which leaves the lead, two slots across and two rows down, about square; or a quarter of the
+   height left once 34rem holds the heading, four rows of titles and their gaps, and the save's data.
+   The data runs about sixty characters to a line */
 @media (width >= 1025px) and (aspect-ratio < 1) and (hover: hover) and (pointer: fine) {
   section.screen[data-route='work'] {
     grid-template-columns: max-content minmax(0, 1fr);
@@ -946,7 +949,7 @@ section.screen[data-route=''] {
   }
   html.js .slot-art {
     height: min(
-      (100vw - 2 * var(--gutter) - 3rem) / 4 * 0.9,
+      (100vw - 2 * var(--gutter) - 3 * var(--slot-gap)) / 4 * 0.9,
       (var(--area) - 2 * var(--pad) - 34rem) / 4
     );
   }
@@ -998,23 +1001,42 @@ section.screen[data-route^='work/'] {
   }
 }
 
-/* on a window taller than wide the art stands over the words, across the screen and most of its
-   height, and the words hang from the line under it */
+/* on a window taller than wide the art stands over the words, sized to what it shows: an object's
+   pool a square across the screen, as tall as most of the height allows, and a demo its own height.
+   The two stand together in the middle of the screen, but for at most a fifth of the height under
+   them, so a short demo has the rest over it */
 @media (width >= 1025px) and (aspect-ratio < 1) {
   section.screen[data-route^='work/'] {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    row-gap: var(--column-gap);
+    display: flex;
+    flex-direction: column;
+  }
+  section.screen[data-route^='work/']::before,
+  section.screen[data-route^='work/']::after {
+    content: '';
+    flex: 1 1 0;
+  }
+  section.screen[data-route^='work/']::before {
+    order: -2;
+  }
+  section.screen[data-route^='work/']::after {
+    max-height: calc(var(--area) / 5 - var(--pad) - 1rem);
   }
   .save-art {
     position: static;
+    align-self: center;
+    width: min(100%, (var(--area) - 2 * var(--pad)) * 0.72);
     min-height: 0;
-    height: calc((var(--area) - 2 * var(--pad)) * 0.72);
+    aspect-ratio: 1;
+  }
+  /* a demo's last line of controls keeps a line's room from the title */
+  .save-art:has(> :not(.later)) {
+    width: 100%;
+    aspect-ratio: auto;
+    padding-bottom: 1rem;
   }
   .save-text {
-    grid-column: 1;
-    grid-row: 2;
     max-width: 62ch;
+    margin-top: 0.25rem;
     padding-top: 0;
   }
 }
