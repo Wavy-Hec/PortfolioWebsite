@@ -42,6 +42,9 @@
   // how often the programs are asked whether they have linked, while the page goes on
   const LINK_POLL_MS = 8;
 
+  // a pool's place in the cloud and the place it goes over to, where a scene names none
+  const ORIGIN = new Float32Array(4);
+
   const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const vec3Of = hex => `vec3(${rgbOf(hex).join(', ')}) / 255.0`;
   const FIELD_RGB = rgbOf(PALETTE.field).map(level => level / 255);
@@ -95,7 +98,8 @@ void main() {
   // 5 to 7 fog in fog-low, fog and fog-lit. An item's tone is the mean of the cell's samples; its
   // tier is dithered with a 4 x 4 Bayer matrix and, where an item showed last frame, moves only
   // past a margin. Fog is drifting cloud, banks and gaps of value noise thinned by blue noise; in
-  // a pool the cloud is sized to the pool, and the pool's edge comes and goes with the angle
+  // a pool the cloud is sized to the pool, read at the pool's own place in it, and the pool's edge
+  // comes and goes with the angle
   const TIER_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -108,6 +112,12 @@ uniform float fogAmount;
 uniform vec3 pool;
 // how many times wider than tall the pool is
 uniform float poolStretch;
+// how far the clear well round the pool's object is open, from 0 with no object lit to 1
+uniform float poolWell;
+// where in the cloud the pool stands, and the place it goes over to: the cells whose blue noise,
+// read half the texture away, is under poolSwap stand there already
+uniform vec4 poolPlace;
+uniform float poolSwap;
 uniform float time;
 out vec4 code;
 
@@ -120,7 +130,8 @@ const float CLOUD_PX = 220.0;
 const float POOL_CLOUD = 0.9;
 const float DRIFT_S = 28.0;
 const float MOST_FOG = 0.45;
-// a pool's fog ends between these radii, round its center
+// a pool's edge wanders between these radii round its center; a gap draws it in by up to 0.15
+// more, to 0.82, and a bank pushes it out, never past the far one
 const float RIM_NEAR = 0.97;
 const float RIM_FAR = 1.5;
 
@@ -144,10 +155,10 @@ float valueNoise(vec2 p) {
   return mix(top, bottom, u.y);
 }
 
-// 0 in a gap between clouds, 1 in a bank; q counts clouds, and the finer noise drifts faster
+// 0 in a gap between clouds, 1 in a bank; q counts clouds, and the finer noise changes faster
 float bankAt(vec2 q, float drift) {
-  float cloud = 0.434 * valueNoise(q + vec2(drift, 0.0))
-    + 0.266 * valueNoise(2.2 * q + vec2(1.5 * drift + 17.0, 17.0))
+  float cloud = 0.7 * (0.62 * valueNoise(q + vec2(drift, 0.0))
+    + 0.38 * valueNoise(2.2 * q + vec2(1.5 * drift + 17.0, 17.0)))
     + 0.3 * valueNoise(4.7 * q + vec2(2.2 * drift + 29.0, 29.0));
   return smoothstep(0.38, 0.67, cloud);
 }
@@ -171,28 +182,40 @@ void main() {
       tier = clamp(last - 1, tierOf(dithered - MARGIN), tierOf(dithered + MARGIN));
     }
     result = 1 + tier;
-  } else if (fogAmount > 0.0) {
+  }
+  // fog stands where no square does, and in an item's dark cells only while the well round it is
+  // closed, so that an unlit object cuts no hole in its cloud
+  float through = covered ? 1.0 - poolWell : 1.0;
+  if (result <= 1 && fogAmount * through > 0.0) {
     vec2 p = (vec2(cell) + 0.5) * cellPx;
     float drift = time / DRIFT_S;
-    float bank;
-    float reach = 1.0;
+    float bank = 0.0;
+    float reach = 0.0;
     // a pool of no radius holds no fog; no pool at all is sent as a radius below 0
     if (pool.z < 0.0) {
       bank = bankAt(p / CLOUD_PX, drift);
+      reach = 1.0;
     } else {
       vec2 from = p - pool.xy;
       vec2 inPool = from / vec2(poolStretch, 1.0);
       float radius = max(pool.z, 0.001);
       float r = length(inPool) / radius;
-      bank = bankAt(from / (POOL_CLOUD * radius * sqrt(poolStretch)), drift);
-      // the edge's radius follows noise read round a circle, and reaches out under a bank
-      vec2 toward = inPool / max(length(inPool), 0.001);
-      float wander = 0.7 * valueNoise(1.2 * toward + vec2(0.5 * drift + 31.0, 31.0))
-        + 0.3 * valueNoise(2.6 * toward + vec2(47.0, 47.0 - 0.4 * drift));
-      float rim = min(RIM_NEAR + 0.53 * wander + 0.3 * (bank - 0.5), RIM_FAR);
-      reach = smoothstep(0.15, 0.85, r) * (1.0 - smoothstep(rim - 0.28, rim, r));
+      // the noise is read only where the edge can reach
+      if (r < RIM_FAR) {
+        float order = texelFetch(blue, (cell + ${BLUE_SIZE / 2}) & ${BLUE_SIZE - 1}, 0).r;
+        vec2 place = order < poolSwap ? poolPlace.zw : poolPlace.xy;
+        bank = bankAt(from / (POOL_CLOUD * radius * sqrt(poolStretch)) + place, drift);
+        // the edge's radius follows noise read round a circle, and reaches out under a bank
+        vec2 toward = inPool / max(length(inPool), 0.001);
+        float wander = 0.7 * valueNoise(1.2 * toward + place + vec2(0.5 * drift + 31.0, 31.0))
+          + 0.3 * valueNoise(2.6 * toward + place + vec2(47.0, 47.0 - 0.4 * drift));
+        float rim = min(mix(RIM_NEAR, RIM_FAR, wander) + 0.3 * (bank - 0.5), RIM_FAR);
+        // the well round the object clears as it lights, so that thin fog round it reads as cloud
+        float well = mix(1.0, smoothstep(0.15, 0.85, r), poolWell);
+        reach = well * (1.0 - smoothstep(rim - 0.28, rim, r));
+      }
     }
-    float density = min(fogAmount * reach * (0.03 + 0.55 * bank), MOST_FOG);
+    float density = min(fogAmount * through * reach * (0.03 + 0.55 * bank), MOST_FOG);
     if (density > texelFetch(blue, cell & ${BLUE_SIZE - 1}, 0).r) {
       float light = bank * reach;
       result = 5 + int(light > 0.3) + int(light > 0.7);
@@ -755,6 +778,9 @@ void main() {
       gl.uniform1f(tiers.uniforms.fogAmount, fog.amount);
       gl.uniform3fv(tiers.uniforms.pool, pool);
       gl.uniform1f(tiers.uniforms.poolStretch, (fog.pool && fog.pool.stretch) || 1);
+      gl.uniform1f(tiers.uniforms.poolWell, fog.well ?? 1);
+      gl.uniform4fv(tiers.uniforms.poolPlace, fog.place || ORIGIN);
+      gl.uniform1f(tiers.uniforms.poolSwap, fog.swap || 0);
       gl.uniform1f(tiers.uniforms.time, fog.t);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 

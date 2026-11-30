@@ -39,7 +39,7 @@
   const PAUSED_KEY = 'ambient-paused';
   // the address js/solids.js fetches, so that the browser answers it from this request
   const SOLIDS_FILE = 'media/solids.bin?v=2';
-  const SCRIPTS = ['js/lattice.js?v=4', 'js/solids.js?v=2'];
+  const SCRIPTS = ['js/lattice.js?v=5', 'js/solids.js?v=2'];
   // js/lattice.js's own: the context asked for here is the one the lattice gets
   const CONTEXT = {
     alpha: false,
@@ -76,7 +76,11 @@
   let paused = false;
   let resting = false;
   let restTimer = 0;
-  const picture = { items: [], fog: { amount: 0, pool: null, t: 0 } };
+  let cloudFrom = null;
+  const picture = {
+    items: [],
+    fog: { amount: 0, pool: null, t: 0, well: 0, place: new Float32Array(4), swap: 0 },
+  };
 
   const clamp = value => Math.min(1, Math.max(0, value));
 
@@ -226,12 +230,26 @@
     smoothstep(0, EASE_IN_S, actor.awake) *
     Math.sin((2 * Math.PI * actor.awake) / ROCK_S);
 
+  // where a pool's fog stands in the cloud: at its object's place, and in a pool of one object, the
+  // place of the one last shown whole, until the next has come up. Its cells go over to the next
+  // object's place as the old object goes out and the new comes up
+  function placeFog(fog) {
+    const coming = (scene.solo && actors.find(actor => actor.target === 1)) || actors[0];
+    if (!coming) return;
+    const going = Math.max(0, ...actors.map(actor => (actor === coming ? 0 : actor.shown)));
+    if (!cloudFrom || (!going && coming.shown === 1)) cloudFrom = coming.place;
+    fog.place.set(cloudFrom);
+    fog.place.set(coming.place, 2);
+    fog.swap = cloudFrom === coming.place ? 0 : (1 - going + coming.shown) / 2;
+  }
+
   function draw(now) {
     const up = Math.min(levelAt(now), standingAt(now));
     const lit = Math.min(up, risenAt(now));
+    const glow = smoothstep(OBJECTS_FROM, 1, lit);
     const { items, fog } = picture;
     items.length = 0;
-    // an object that is off is left out, since even unlit it would cut its shape from the fog
+    fog.well = 0;
     for (const actor of up ? actors : []) {
       const { box, item } = actor;
       if (!item.mesh || !box || !actor.shown) continue;
@@ -241,18 +259,18 @@
       item.rect.w = box.w * (1 + grown);
       item.rect.h = box.h * (1 + grown);
       item.view.yawDeg = actor.turns ? heading : rockOf(actor) * actor.light;
-      item.gain =
-        (REST_GAIN + (LIT_GAIN - REST_GAIN) * actor.light) *
-        smoothstep(OBJECTS_FROM, 1, lit) *
-        actor.shown;
+      item.gain = (REST_GAIN + (LIT_GAIN - REST_GAIN) * actor.light) * glow * actor.shown;
       item.ceiling = REST_CEILING + (1 - REST_CEILING) * actor.light;
       // an object that nothing moves shows its rest picture, whatever it showed on the way
       item.settled = lit === 1 && (S.REDUCED || !moves(actor));
       items.push(item);
+      // a pool's clear well opens as far as its object is lit
+      fog.well = Math.max(fog.well, glow * actor.shown);
     }
     fog.pool = pool;
     fog.amount = pool ? FOG_AMOUNT * smoothstep(0, FOG_WHOLE_AT, up) : 0;
     fog.t = clock;
+    if (pool) placeFog(fog);
     lattice.frame(picture);
   }
 
@@ -348,6 +366,7 @@
     scene = window.SCENES.of(route);
     resized.observe(scene.screen);
     actors = scene.objects.map(actorOf);
+    cloudFrom = null;
     const same = kept && actors.find(actor => actor.name === kept.name && actor.target === 1);
     if (same) same.awake = kept.awake;
     const from = kept && !same ? 0 : levelAt(now);

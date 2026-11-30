@@ -23,11 +23,21 @@
   // inside it, since a square reaches half a cell past its cell's center
   const FLOOR_PX = 12;
   const PHONE_CLEAR_PX = 10;
+  // each object's pool stands at a place of its own in the fog's cloud, so that no two pools draw
+  // the same banks, gaps or edge: the menu's Go2 at the cloud's origin and each save this many
+  // clouds on from the one before, a step that leaves every save's pool at rest about as thick as
+  // the menu's, or thinner
+  const CLOUD_STEP = [6, 10.9];
+  const NAMES = [
+    'go2-stand',
+    ...[...document.querySelectorAll('.saves .slot')].map(slot => slot.dataset.slug),
+  ];
 
   // an object the lattice draws: lit unless it stands at rest, still unless it turns or rocks, and
   // fitted to its box, or framed so that its picture stands in the box's middle
   const object = (name, how) => ({
     name,
+    place: CLOUD_STEP.map(step => step * NAMES.indexOf(name)),
     turns: false,
     rocks: false,
     grows: 0,
