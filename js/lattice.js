@@ -94,7 +94,8 @@ void main() {
   // a code for each cell: 0 nothing; 1 to 4 an item with no square, a dim, a mid or a bright one;
   // 5 to 7 fog in fog-low, fog and fog-lit. An item's tone is the mean of the cell's samples; its
   // tier is dithered with a 4 x 4 Bayer matrix and, where an item showed last frame, moves only
-  // past a margin. Fog is value noise thinned by blue noise
+  // past a margin. Fog is drifting cloud, banks and gaps of value noise thinned by blue noise; in
+  // a pool the cloud is sized to the pool, and the pool's edge comes and goes with the angle
   const TIER_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -112,10 +113,14 @@ const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0
   15.0, 7.0, 13.0, 5.0);
 const float MARGIN = 0.03;
 const int SAMPLES = ${SAMPLES};
+// a cloud's size with no pool, and in a pool's radii; one drifts by in 28 s
 const float CLOUD_PX = 220.0;
-// one cloud drifts by in 28 s
-const float DRIFT_PX = CLOUD_PX / 28.0;
+const float POOL_CLOUD = 0.9;
+const float DRIFT_S = 28.0;
 const float MOST_FOG = 0.45;
+// a pool's fog ends between these radii, round its center
+const float RIM_NEAR = 0.97;
+const float RIM_FAR = 1.5;
 
 int tierOf(float tone) {
   return int(tone >= 0.12) + int(tone >= 0.3) + int(tone >= 0.62);
@@ -135,6 +140,14 @@ float valueNoise(vec2 p) {
   float top = mix(hash(corner), hash(corner + ivec2(1, 0)), u.x);
   float bottom = mix(hash(corner + ivec2(0, 1)), hash(corner + ivec2(1, 1)), u.x);
   return mix(top, bottom, u.y);
+}
+
+// 0 in a gap between clouds, 1 in a bank; q counts clouds, and the finer noise drifts faster
+float bankAt(vec2 q, float drift) {
+  float cloud = 0.434 * valueNoise(q + vec2(drift, 0.0))
+    + 0.266 * valueNoise(2.2 * q + vec2(1.5 * drift + 17.0, 17.0))
+    + 0.3 * valueNoise(4.7 * q + vec2(2.2 * drift + 29.0, 29.0));
+  return smoothstep(0.38, 0.67, cloud);
 }
 
 void main() {
@@ -158,18 +171,28 @@ void main() {
     result = 1 + tier;
   } else if (fogAmount > 0.0) {
     vec2 p = (vec2(cell) + 0.5) * cellPx;
-    float drift = time * DRIFT_PX;
-    float cloud = smoothstep(0.25, 0.75, 0.65 * valueNoise((p + vec2(drift, 0.0)) / CLOUD_PX)
-      + 0.35 * valueNoise((p + vec2(0.6 * drift, 0.0)) / 90.0 + 17.0));
+    float drift = time / DRIFT_S;
+    float bank;
     float reach = 1.0;
     // a pool of no radius holds no fog; no pool at all is sent as a radius below 0
-    if (pool.z >= 0.0) {
-      float r = distance(p, pool.xy) / max(pool.z, 0.001);
-      reach = smoothstep(0.15, 0.9, r) * (1.0 - smoothstep(1.0, 1.5, r));
+    if (pool.z < 0.0) {
+      bank = bankAt(p / CLOUD_PX, drift);
+    } else {
+      vec2 from = p - pool.xy;
+      float radius = max(pool.z, 0.001);
+      float r = length(from) / radius;
+      bank = bankAt(from / (POOL_CLOUD * radius), drift);
+      // the edge's radius follows noise read round a circle, and reaches out under a bank
+      vec2 toward = from / max(length(from), 0.001);
+      float wander = 0.7 * valueNoise(1.2 * toward + vec2(0.5 * drift + 31.0, 31.0))
+        + 0.3 * valueNoise(2.6 * toward + vec2(47.0, 47.0 - 0.4 * drift));
+      float rim = min(RIM_NEAR + 0.53 * wander + 0.3 * (bank - 0.5), RIM_FAR);
+      reach = smoothstep(0.15, 0.85, r) * (1.0 - smoothstep(rim - 0.28, rim, r));
     }
-    float density = min(fogAmount * reach * (0.15 + 0.25 * cloud), MOST_FOG);
+    float density = min(fogAmount * reach * (0.03 + 0.55 * bank), MOST_FOG);
     if (density > texelFetch(blue, cell & ${BLUE_SIZE - 1}, 0).r) {
-      result = 5 + int(cloud > 0.4) + int(cloud > 0.75);
+      float light = bank * reach;
+      result = 5 + int(light > 0.3) + int(light > 0.7);
     }
   }
   code = vec4(float(result) / 255.0);
