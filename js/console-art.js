@@ -44,7 +44,7 @@
   };
 
   const scroller = document.getElementById('main');
-  const pause = document.querySelector('.band.bottom .pause');
+  const pause = document.querySelector('.band.top .pause, .band.bottom .pause');
 
   // the light of the whole canvas through a screen change: down from where it stood to 0 as the
   // old screen fades out, and up to 1 as the new one fades in

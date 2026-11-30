@@ -19,8 +19,10 @@
   // square reaches a pixel past its cell's center
   const TYPE_CLEAR_PX = 36;
   const EDGE_CLEAR_PX = 8;
-  // on a phone the Go2 stands this far over the foot of its pool
+  // on a phone the Go2 stands this far over the foot of its pool, and the fog's cells stop this far
+  // inside it, since a square reaches half a cell past its cell's center
   const FLOOR_PX = 12;
+  const PHONE_CLEAR_PX = 10;
   const PHONE = matchMedia('(width < 720px)');
 
   // an object the lattice draws: lit unless it stands at rest, still unless it turns or rocks, and
@@ -57,10 +59,10 @@
     poolAt(box.x + box.w / 2, box.y + box.h / 2, Math.min(box.w, box.h) / 2 - EDGE_CLEAR_PX);
 
   // a phone's pool spans its box, which is wider than tall: its fog is as much wider as the box,
-  // and ends inside the box's edges all round
+  // and ends inside the box's edges all round, far enough that type at an edge has 8 px clear
   function poolAcross(box) {
-    const across = box.w / 2 - EDGE_CLEAR_PX;
-    const down = box.h / 2 - EDGE_CLEAR_PX;
+    const across = box.w / 2 - PHONE_CLEAR_PX;
+    const down = box.h / 2 - PHONE_CLEAR_PX;
     if (across <= 0 || down <= 0) return null;
     return {
       x: box.x + box.w / 2,

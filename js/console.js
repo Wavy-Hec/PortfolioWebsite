@@ -378,6 +378,11 @@
       screen.inert = name !== route;
     }
     document.title = titleOf(route);
+    // a screen's pictures load once it shows, wherever it is scrolled to: through the scroller's
+    // fade the browser does not look ahead for them
+    for (const picture of screens.get(route).querySelectorAll('img[loading="lazy"]')) {
+      if (!picture.closest('.later')) picture.loading = 'eager';
+    }
     // Work comes back to the save that was open
     const opened = slotOf(route);
     if (opened && work.selected) select(work, opened);
@@ -614,6 +619,17 @@
 
   // iOS shows a press (:active) only on a page that listens for touches
   document.addEventListener('touchstart', () => {}, { passive: true });
+
+  // on a phone Pause leaves the thumb's band for the top one, beside Menu, and stands there in the
+  // reading order too
+  const pause = document.querySelector('.band.bottom .pause');
+  const bottomBand = pause.parentElement;
+  function placePause() {
+    if (PHONE.matches) document.querySelector('.band-menu').after(pause);
+    else bottomBand.append(pause);
+  }
+  PHONE.addEventListener('change', placePause);
+  placePause();
 
   // a fine pointer selects what it holds still on, so a sweep at any speed changes nothing, and a
   // move toward the list's panel keeps what is selected, so the panel's links belong to the item

@@ -589,7 +589,7 @@ section.screen[data-route=''] {
   section.screen[data-route=''] {
     display: flex;
     flex-direction: column;
-    padding-block: 0.75rem;
+    padding-block: 0.5rem 0.75rem;
   }
   /* a pool at its tallest leaves the rest of the height half over it and half over the items */
   .pool {
@@ -607,11 +607,11 @@ section.screen[data-route=''] {
     display: none;
   }
   .status {
-    margin-top: 0.375rem;
+    margin-top: 0.25rem;
   }
   .menu {
     margin-top: auto;
-    padding-top: clamp(0.875rem, 3vh, 1.75rem);
+    padding-top: clamp(0.875rem, 2.5vh, 1.75rem);
   }
   .menu li + li,
   html.js .menu li + li {
@@ -1211,12 +1211,34 @@ html.js .role:active .role-title {
   transition: none;
 }
 
-/* phones: Résumé and Email move down to the bottom band, and Menu takes their place on top */
+/* phones: the bottom band is the thumb's, three words a thumb apart, Back at the left gutter, Résumé
+   in the middle and Email at the right gutter; Menu takes their place on top, beside Pause, which a
+   visitor uses once if ever. The screen's last 20 px fade into the bottom band */
 @media (width < 720px) {
   :root {
     --cell: 3px;
     --square: 2px;
     --mark-gap: 8px;
+    --area: calc(100dvh - 5.75rem);
+  }
+  .band.top {
+    height: 2.75rem;
+  }
+  .band.bottom {
+    height: 3rem;
+  }
+  main {
+    inset: 2.75rem 0 3rem;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
+  }
+  a.skip {
+    line-height: 2.75rem;
+  }
+  .band.top .ctl {
+    padding-block: 0;
+    margin-block: 0;
+    line-height: 2.75rem;
   }
   .band-menu {
     display: inline-block;
@@ -1225,19 +1247,43 @@ html.js .role:active .role-title {
   :root:has(section.screen[data-route='']:not([hidden])) .band-menu {
     display: none;
   }
+  /* Pause and Play share one box at the right gutter, so neither it nor Menu moves */
+  .band.top .pause {
+    width: 3rem;
+    margin-left: 1rem;
+    text-align: right;
+  }
+  :root:has(section.screen[data-route='']:not([hidden])) .band.top .pause {
+    margin-left: auto;
+  }
+  /* Résumé's box stands on the band's middle and Email's ends at the gutter */
   .band-links {
     position: fixed;
+    left: calc(50% - 3rem);
     right: var(--gutter);
     bottom: 0;
-    height: var(--band);
+    height: 3rem;
+    justify-content: space-between;
     align-items: center;
-    gap: 1.5rem;
+    gap: 0;
+  }
+  .band.bottom .back,
+  .band.top .band-links .ctl {
+    --ctl-rest: var(--ink);
+    min-width: 6rem;
+    padding: 0;
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 3rem;
+  }
+  .band-resume {
+    text-align: center;
+  }
+  .band-email {
+    text-align: right;
   }
   .band-where,
   .band.bottom .next {
     display: none;
-  }
-  .band.bottom .pause {
-    margin-left: 0;
   }
 }
