@@ -384,7 +384,7 @@
     clearTimeout(saveTimer);
     saveTimer = 0;
     // while a screen fades out, the address already belongs to the next one
-    if (fading && !fading.in) return;
+    if (fadingOut()) return;
     history.replaceState({ ...history.state, y: Math.round(scroller.scrollTop) }, '');
   }
 
@@ -455,6 +455,7 @@
 
   // the latest screen change: the old screen fades to black, then the new one fades in
   let fading = null;
+  const fadingOut = () => Boolean(fading && !fading.in);
 
   function change(route, y) {
     settle();
@@ -463,12 +464,14 @@
       show(route, y, true);
       return;
     }
-    const out = screens
-      .get(current)
-      .animate(
-        { opacity: [1, 0] },
-        { duration: SCREEN_OUT_MS, easing: 'ease-in', fill: 'forwards' },
-      );
+    // the screen going takes nothing more: a tap on it lands nowhere, and its list's light stays
+    const leaving = screens.get(current);
+    leaving.inert = true;
+    clearTimeout(readTimer);
+    const out = leaving.animate(
+      { opacity: [1, 0] },
+      { duration: SCREEN_OUT_MS, easing: 'ease-in', fill: 'forwards' },
+    );
     fading = { route, y, out, in: null, timer: setTimeout(fadeIn, SCREEN_OUT_MS) };
     // the count goes with the words it changes with
     if (countOf(route) !== counting) {
@@ -612,7 +615,7 @@
   }
 
   function readList() {
-    if (current === 'work' && POOLED.matches) select(work, rowOnLine());
+    if (current === 'work' && POOLED.matches && !fadingOut()) select(work, rowOnLine());
   }
 
   scroller.addEventListener(
@@ -696,7 +699,7 @@
   // a key pressed while a screen fades out is for the screen coming in, except Enter on a control
   // of the bands, or on the link to the screen coming in, which go() takes as the same press
   function forIncoming(key) {
-    if (!fading || fading.in) return false;
+    if (!fadingOut()) return false;
     if (key !== 'Enter') return true;
     const list = lists.get(current);
     const pressed = idle() ? list && list.selected : document.activeElement;
