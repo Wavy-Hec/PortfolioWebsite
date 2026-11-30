@@ -276,7 +276,13 @@
   scroller.querySelector('canvas.lattice').after(count);
   let counting = null;
 
-  const countOf = route => (POOLED.matches && route === 'work' ? work.selected : null);
+  // Work's count is its lit row's, a save's its own, but where the save's art box holds a demo
+  function countOf(route) {
+    if (!POOLED.matches) return null;
+    if (route === 'work') return work.selected;
+    const opened = slotOf(route);
+    return opened && !screens.get(route).querySelector('.save-art > :not(.later)') ? opened : null;
+  }
 
   function showCount(slot) {
     count.hidden = !slot;

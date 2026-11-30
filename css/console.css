@@ -295,11 +295,14 @@ canvas.lattice {
   left: 0;
   z-index: -1;
 }
-/* over a phone's Work the canvas is a lid on the list: the rows pass under it and fade as they go */
-canvas.lattice.lid {
-  z-index: 1;
+/* on a phone the canvas holds the pool alone and fades under it; over Work it is a lid on the list,
+   whose rows pass under it and fade as they go */
+canvas.lattice.pool-only {
   -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
   mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+}
+canvas.lattice.lid {
+  z-index: 1;
 }
 section.screen {
   padding: var(--pad) var(--gutter);
@@ -756,6 +759,20 @@ section.screen[data-route=''] {
   }
   .count > * {
     animation: arrive 170ms linear;
+  }
+  /* an opened save stands in the same place: its pool first, the very rect of Work's, then its
+     words; a save whose art box holds a demo gives the demo the room it needs */
+  section.screen[data-route^='work/'] {
+    padding-top: 0;
+  }
+  html.js .save-art {
+    width: 100%;
+    height: var(--stage);
+    aspect-ratio: auto;
+  }
+  html.js .save-art:has(> :not(.later)) {
+    height: auto;
+    padding-top: 0.75rem;
   }
 }
 @media (width >= 720px) {

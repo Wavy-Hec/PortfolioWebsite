@@ -29,7 +29,7 @@
   // in a pool that shows one object, the old one goes out through the tiers, then the new comes up
   const SWAP_OUT_MS = 100;
   const SWAP_IN_MS = 200;
-  // under a phone's pool held over Work's list the words fade in this many rem
+  // under a phone's pool the canvas fades in this many rem
   const LID_FADE_REM = 1.5;
   // left alone this long, the ambient motion rests until the next key, pointer, touch or scroll
   const REST_AFTER_MS = 180000;
@@ -173,21 +173,28 @@
     const placed = scene.place(area);
     const draws = placed.pool || placed.boxes.some(Boolean);
     const sticks = scene.sticky && getComputedStyle(scene.sticky).position === 'sticky';
-    // over a phone's Work the canvas is a lid, held from the scroller's top to a fade under the pool
-    const lid = draws && scene.lid ? scene.lid.getBoundingClientRect().bottom : 0;
-    const held = !draws || sticks || lid > 0 || content.height <= area.height + 0.5;
+    // on a phone the canvas holds the pool alone, down to a fade under its foot: held over Work's
+    // list as a lid on the words, riding at the head of a save under them, the same box in both
+    const foot = draws && placed.foot;
+    const lid = Boolean(foot && scene.lid);
+    const held = !draws || sticks || lid || (!foot && content.height <= area.height + 0.5);
     // the box stays inside the scroller, clear of the bands, which do not hide it
     const top = Math.ceil((area.top * dpr) / step) * step;
     // riding, its top is this far from the scroller's own
     const inset = top / dpr - area.top;
     const width = whole(scroller.clientWidth * dpr);
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const end = lid > 0 ? lid + LID_FADE_REM * rem : area.bottom;
-    const space = whole(end * dpr - top);
+    const space = whole(area.bottom * dpr - top);
     const tall = Math.min(whole((content.height - inset) * dpr), whole(MOST_DEVICE_PX));
-    const height = held ? space : tall;
+    let height = held ? space : tall;
+    if (foot) {
+      // the pool's foot from the scroller's top: a lid holds it, a head scrolls with it
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const below = foot - area.top + (lid ? 0 : scroller.scrollTop) + LID_FADE_REM * rem;
+      height = whole((below - inset) * dpr);
+    }
     canvas.style.position = held ? 'fixed' : 'absolute';
-    canvas.classList.toggle('lid', lid > 0);
+    canvas.classList.toggle('pool-only', Boolean(foot));
+    canvas.classList.toggle('lid', lid);
     canvas.style.top = (held ? top / dpr : inset) + 'px';
     canvas.style.width = width / dpr + 'px';
     canvas.style.height = height / dpr + 'px';
@@ -211,8 +218,11 @@
   const shownGoal = actor => (scene.solo ? actor.target : 1);
   const arriving = actor => actor.light !== lightGoal(actor) || actor.shown !== shownGoal(actor);
 
-  // whether an actor turns, rocks, or is on its way between rest and chosen
-  const moves = actor => actor.turns || (actor.rocks && actor.target === 1) || arriving(actor);
+  // whether an actor turns, rocks, or is on its way between rest and chosen; a turn or a rock the
+  // pause or the rest holds is still
+  const moves = actor =>
+    arriving(actor) ||
+    (!paused && !resting && (actor.turns || (actor.rocks && actor.target === 1)));
 
   const rockOf = actor =>
     window.SOLIDS.ROCK_DEG *
@@ -331,16 +341,42 @@
   }
 
   // a screen comes on at the dark frame of its change, or, where a new change cut the last one
-  // short, at the light it had fallen to; its scene is laid out, then lit
+  // short, at the light it had fallen to; its scene is laid out, then lit. Where the change kept a
+  // phone's pool, its object goes on as it was
   function stage(route) {
     const now = performance.now();
+    const kept = keeping && actors.find(actor => actor.shown && actor.target === 1);
+    keeping = false;
     if (scene) resized.unobserve(scene.screen);
     scene = window.SCENES.of(route);
     resized.observe(scene.screen);
     actors = scene.objects.map(actorOf);
-    level = S.REDUCED ? LIT : { from: levelAt(now), to: 1, since: now, ms: C.SCREEN_IN_MS };
+    const same = kept && actors.find(actor => actor.name === kept.name);
+    if (same) same.awake = kept.awake;
+    const from = kept && !same ? 0 : levelAt(now);
+    level = S.REDUCED || same ? LIT : { from, to: 1, since: now, ms: C.SCREEN_IN_MS };
     layout(now);
     if (!S.REDUCED) refresh();
+  }
+
+  // on a phone Work and every save share one pool: a change between a lit row and its own save,
+  // or back from a save still at its head, keeps the pool and the object lit where they stand
+  let keeping = false;
+
+  function sharesPool(from, to) {
+    const stage = document.querySelector('[data-route="work"] .stage');
+    if (!lattice || getComputedStyle(stage).display === 'none') return false;
+    const save = from === 'work' ? to : from;
+    if ((from === 'work') === (to === 'work') || !save.startsWith('work/')) return false;
+    if (from === 'work') {
+      const lit = actors.find(actor => actor.name === save.slice(5));
+      return lit.target === 1 && lit.shown === 1 && !handed.has(save);
+    }
+    const art = scene.sticky.getBoundingClientRect().top;
+    return (
+      standingAt(performance.now()) === 1 &&
+      Math.abs(art - scroller.getBoundingClientRect().top) < 1
+    );
   }
 
   function landing(found) {
@@ -512,8 +548,10 @@
   }
   showPaused();
 
-  C.on('leaving', /^/, () => {
+  C.on('leaving', /^/, ({ from, to }) => {
     if (S.REDUCED) return;
+    keeping = sharesPool(from, to);
+    if (keeping) return;
     const now = performance.now();
     level = { from: levelAt(now), to: 0, since: now, ms: C.SCREEN_OUT_MS };
     refresh();

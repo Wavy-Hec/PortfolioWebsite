@@ -131,7 +131,11 @@
         place() {
           const box = boxOf(stage);
           const rect = box && objectIn(box);
-          return { pool: box && poolAcross(box), boxes: slots.map(() => rect) };
+          return {
+            pool: box && poolAcross(box),
+            boxes: slots.map(() => rect),
+            foot: box && box.y + box.h,
+          };
         },
       };
     }
@@ -151,9 +155,11 @@
   }
 
   // an opened save: its object in a pool in the middle of its art box, rocking, or at rest where a
-  // demo is to take the box
+  // demo is to take the box. On a phone that holds Work's pool, the save's pool is the same rect,
+  // at the head of its art box
   function save(screen, route) {
     const art = screen.querySelector('.save-art');
+    const stage = document.querySelector('[data-route="work"] .stage');
     return {
       objects: [
         object(route.slice(5), {
@@ -164,6 +170,12 @@
       sticky: art,
       place() {
         const box = boxOf(art);
+        const held = getComputedStyle(stage);
+        // the art box's own height, but where a demo makes it taller than the pool Work holds
+        if (box && held.display !== 'none') {
+          const head = { ...box, h: Math.min(box.h, parseFloat(held.height)) };
+          return { pool: poolAcross(head), boxes: [objectIn(head)], foot: head.y + head.h };
+        }
         const pool = box && poolIn(box);
         return { pool, boxes: [pool && squareIn(pool)] };
       },
