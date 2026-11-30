@@ -1,6 +1,6 @@
 // The page's one frame loop (about 30 fps, or the display's rate for what answers input; asleep
-// while nothing is subscribed), the scripts that load on approach, and the dial that opens the
-// hidden game.
+// while nothing is subscribed), the scripts that load on approach, the dial that opens the hidden
+// game, and SUMI.announce(sentence), the page's one voice for screen readers.
 (() => {
   'use strict';
 
@@ -159,6 +159,7 @@
     clearTimeout(statusTimer);
     if (message) statusTimer = setTimeout(() => (liveStatus.textContent = message), 50);
   }
+  window.SUMI.announce = announce;
 
   function ring() {
     audio = audio || new AudioContext();

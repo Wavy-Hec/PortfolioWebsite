@@ -384,24 +384,40 @@ a.skip:focus-visible {
   gap: 2rem;
   margin-left: auto;
 }
-/* from 900 px the band prints the address itself, beside a control that copies it and says so for
-   two seconds; its two words share one box, so nothing beside it moves */
+/* from 900 px the band prints the address itself, and half the band's gap from it a control that
+   copies it. Its answers stand where Copy starts and run on into the gutter, so its box is Copy's
+   own: Copy ends on the gutter, and nothing beside it moves. Its mark hangs close by it in the half
+   gap, nearer it than the address */
 .email-address,
 .band-copy {
   display: none;
 }
+.band-copy {
+  --mark-gap: 3px;
+  margin-left: -1rem;
+}
 .copy-words {
-  display: inline-grid;
+  position: relative;
 }
-.copy-words span {
-  grid-area: 1 / 1;
-}
-.copy-words span + span,
-.copied .copy-words span:first-child {
+.copy-words > span + span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
   visibility: hidden;
 }
-.copied .copy-words span + span {
+.copied .copy-words > :first-child,
+.refused .copy-words > :first-child {
+  visibility: hidden;
+}
+.copied .copy-words > :nth-child(2),
+.refused .copy-words > :nth-child(3) {
   visibility: visible;
+}
+/* the word shown is underlined itself, as no decoration reaches a word set apart from the line */
+.band-copy:focus-visible .copy-words > span {
+  text-decoration: underline var(--accent) 1px;
+  text-underline-offset: 0.3em;
 }
 @media (width >= 900px) {
   .email-word {

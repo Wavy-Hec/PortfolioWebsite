@@ -24,6 +24,7 @@
   // a touch held this still this long is a press, as a phone's own tap delay has it
   const TAP_DELAY_MS = 100;
   const TAP_SLOP_PX = 10;
+  const COPY_ANSWER_MS = 2000;
 
   const screens = new Map();
   for (const screen of document.querySelectorAll('section.screen[data-route]')) {
@@ -765,21 +766,31 @@
   for (const type of ['keyup', 'blur']) {
     addEventListener(type, () => document.documentElement.classList.remove('held'));
   }
-  // the address, for whoever would rather paste it; the control says Copied for two seconds
-  const copy = document.querySelector('.band-copy');
+  // the address, for whoever would rather paste it, offered only where there is a clipboard to
+  // write to; the control and a screen reader say whether it was copied, the control for a while
+  const copyControl = document.querySelector('.band-copy');
   const address = document.querySelector('.band-email').getAttribute('href').replace('mailto:', '');
   const liveStatus = document.getElementById('live-status');
-  let copied = 0;
-  copy.addEventListener('click', () =>
-    navigator.clipboard.writeText(address).then(() => {
-      copy.classList.add('copied');
-      liveStatus.textContent = 'The address is copied.';
-      clearTimeout(copied);
-      copied = setTimeout(() => {
-        copy.classList.remove('copied');
-        liveStatus.textContent = '';
-      }, 2000);
-    }),
+  let answerTimer = 0;
+  copyControl.hidden = !navigator.clipboard;
+
+  function answerCopy(state, sentence) {
+    copyControl.classList.remove('copied', 'refused');
+    copyControl.classList.add(state);
+    window.SUMI.announce(sentence);
+    clearTimeout(answerTimer);
+    answerTimer = setTimeout(() => {
+      copyControl.classList.remove(state);
+      // a later sentence of the page's own stays
+      if (liveStatus.textContent === sentence) window.SUMI.announce('');
+    }, COPY_ANSWER_MS);
+  }
+
+  copyControl.addEventListener('click', () =>
+    navigator.clipboard.writeText(address).then(
+      () => answerCopy('copied', 'The address is copied.'),
+      () => answerCopy('refused', 'The address could not be copied.'),
+    ),
   );
 
   // a finger lights what it presses once the touch is a tap: still for a tap's delay, or let go
