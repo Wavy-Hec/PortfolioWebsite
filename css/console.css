@@ -367,6 +367,36 @@ a.skip:focus-visible {
   gap: 2rem;
   margin-left: auto;
 }
+/* from 900 px the band prints the address itself, beside a control that copies it and says so for
+   two seconds; its two words share one box, so nothing beside it moves */
+.email-address,
+.band-copy {
+  display: none;
+}
+.copy-words {
+  display: inline-grid;
+}
+.copy-words span {
+  grid-area: 1 / 1;
+}
+.copy-words span + span,
+.copied .copy-words span:first-child {
+  visibility: hidden;
+}
+.copied .copy-words span + span {
+  visibility: visible;
+}
+@media (width >= 900px) {
+  .email-word {
+    display: none;
+  }
+  .email-address {
+    display: inline;
+  }
+  html.js .band-copy {
+    display: inline-block;
+  }
+}
 .band.bottom .next {
   white-space: nowrap;
 }

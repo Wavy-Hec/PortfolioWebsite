@@ -576,6 +576,23 @@
   for (const type of ['keyup', 'blur']) {
     addEventListener(type, () => document.documentElement.classList.remove('held'));
   }
+  // the address, for whoever would rather paste it; the control says Copied for two seconds
+  const copy = document.querySelector('.band-copy');
+  const address = document.querySelector('.band-email').getAttribute('href').replace('mailto:', '');
+  const liveStatus = document.getElementById('live-status');
+  let copied = 0;
+  copy.addEventListener('click', () =>
+    navigator.clipboard.writeText(address).then(() => {
+      copy.classList.add('copied');
+      liveStatus.textContent = 'The address is copied.';
+      clearTimeout(copied);
+      copied = setTimeout(() => {
+        copy.classList.remove('copied');
+        liveStatus.textContent = '';
+      }, 2000);
+    }),
+  );
+
   // iOS shows a press (:active) only on a page that listens for touches
   document.addEventListener('touchstart', () => {}, { passive: true });
 

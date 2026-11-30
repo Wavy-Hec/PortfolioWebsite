@@ -26,6 +26,8 @@
   // what follows the selection closes on it with this time constant, and is there this near it
   const FOLLOW_MS = 55;
   const ARRIVED = 0.03;
+  // left alone this long, the ambient motion rests until the next key, pointer, touch or scroll
+  const REST_AFTER_MS = 180000;
   const FOG_AMOUNT = 1;
   const MOST_DEVICE_PX = 4096;
   const RESIZE_MS = 150;
@@ -67,6 +69,8 @@
   let followed = 0;
   let rate = '';
   let paused = false;
+  let resting = false;
+  let restTimer = 0;
   const picture = { items: [], fog: { amount: 0, pool: null, t: 0 } };
 
   const clamp = value => Math.min(1, Math.max(0, value));
@@ -239,7 +243,7 @@
 
   // whether something moves by itself: the fog's drift, the Go2's turn, a chosen save's rock
   function ambient(now) {
-    if (paused || !standingAt(now)) return false;
+    if (paused || resting || !standingAt(now)) return false;
     return Boolean(pool) || actors.some(actor => actor.box && moves(actor));
   }
 
@@ -439,6 +443,23 @@
     refresh();
   };
   pause.addEventListener('click', () => C.setPaused(!paused));
+
+  // any input wakes what rests, where it stood, and starts the wait again
+  function stir() {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => {
+      resting = true;
+      refresh();
+    }, REST_AFTER_MS);
+    if (!resting) return;
+    resting = false;
+    refresh();
+  }
+  for (const type of ['keydown', 'pointermove', 'pointerdown', 'wheel', 'touchstart']) {
+    addEventListener(type, stir, { passive: true });
+  }
+  scroller.addEventListener('scroll', stir, { passive: true });
+  stir();
 
   // a visitor who asks for less motion in the middle of a visit gets it at once: the art stands
   // still where it is, a chosen save at rest
