@@ -787,7 +787,8 @@
   );
 
   // a finger lights what it presses once the touch is a tap: still for a tap's delay, or let go
-  // before it. A finger that moves on, or that the browser takes for a scroll, lights nothing
+  // before it. A finger that moves on, or that the browser takes for a scroll or holds for its
+  // menu, lights nothing; a second finger is no press, and leaves the first one's alone
   let press = null;
 
   function unpress() {
@@ -797,32 +798,41 @@
     press = null;
   }
 
+  const sameFinger = event => press && event.pointerId === press.id;
+
   document.addEventListener(
     'pointerdown',
     event => {
+      if (!event.isPrimary) return;
       unpress();
       const target = event.target.closest('.item, .slot, .next-save, .role, .ctl');
       if (event.pointerType !== 'touch' || !target) return;
       const timer = setTimeout(() => target.classList.add('pressed'), TAP_DELAY_MS);
-      press = { target, timer, x: event.clientX, y: event.clientY };
+      press = { id: event.pointerId, target, timer, x: event.clientX, y: event.clientY };
     },
     { passive: true },
   );
   document.addEventListener(
     'pointermove',
     event => {
-      if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP_PX) {
-        unpress();
-      }
+      if (!sameFinger(event)) return;
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP_PX) unpress();
     },
     { passive: true },
   );
-  document.addEventListener('pointercancel', unpress, { passive: true });
+  document.addEventListener(
+    'pointercancel',
+    event => {
+      if (sameFinger(event)) unpress();
+    },
+    { passive: true },
+  );
+  document.addEventListener('contextmenu', unpress);
   // a tap lights for a frame, and the light goes as a button's does
   document.addEventListener(
     'pointerup',
-    () => {
-      if (!press) return;
+    event => {
+      if (!sameFinger(event)) return;
       const { target } = press;
       clearTimeout(press.timer);
       press = null;
