@@ -1245,6 +1245,8 @@ html:not(.js) .jobs > li {
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
+/* the small print is a block of its own, so its lines keep its own leading */
+.sign small,
 .sign small .cl {
   display: block;
 }
