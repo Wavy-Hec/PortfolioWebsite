@@ -6,13 +6,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 28px;
+  column-gap: 1.75rem;
 }
 .track .plate {
   position: relative;
   flex: 1 0 100%;
   aspect-ratio: 16 / 9;
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
 }
 .track canvas {
   position: absolute;
@@ -58,8 +58,8 @@
   visibility: hidden;
 }
 .clip {
-  max-width: 640px;
-  margin-top: 20px;
+  max-width: 40rem;
+  margin-top: 1.25rem;
 }
 
 /* the summit (js/sumi-ridge.js), out to the screen's edges, veiled until it is painted */

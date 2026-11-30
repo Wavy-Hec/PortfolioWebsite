@@ -19,19 +19,19 @@
   --ink-dim: #8a91a0;
 
   /* type and spacing run from their 390 px values to their 1440 px values */
-  --t-item: clamp(30px, 1.333vw + 24.8px, 44px);
-  --t-title: clamp(22px, 0.571vw + 19.77px, 28px);
-  --t-body: clamp(16px, 0.19vw + 15.26px, 18px);
-  --t-info: clamp(13px, 0.19vw + 12.26px, 15px);
-  --t-hint: clamp(13px, 0.095vw + 12.63px, 14px);
+  --t-item: clamp(1.875rem, 1.333vw + 1.55rem, 2.75rem);
+  --t-title: clamp(1.375rem, 0.571vw + 1.235625rem, 1.75rem);
+  --t-body: clamp(1rem, 0.19vw + 0.95375rem, 1.125rem);
+  --t-info: clamp(0.8125rem, 0.19vw + 0.76625rem, 0.9375rem);
+  --t-hint: clamp(0.8125rem, 0.095vw + 0.789375rem, 0.875rem);
   --font: 'Albert Sans', 'Albert Sans fallback', sans-serif;
-  --gutter: clamp(16px, 7.619vw - 13.71px, 96px);
-  --band: clamp(40px, 1.524vw + 34.06px, 56px);
-  --seal: clamp(26px, 0.571vw + 23.77px, 32px);
+  --gutter: clamp(1rem, 7.619vw - 0.856875rem, 6rem);
+  --band: clamp(2.5rem, 1.524vw + 2.12875rem, 3.5rem);
+  --seal: clamp(1.625rem, 0.571vw + 1.485625rem, 2rem);
   --area: calc(100dvh - 2 * var(--band));
-  --pad: clamp(16px, 4.4vh, 40px);
-  --column-gap: clamp(32px, 5.5vw, 88px);
-  --side: clamp(300px, 27vw, 440px);
+  --pad: clamp(1rem, 4.4vh, 2.5rem);
+  --column-gap: clamp(2rem, 5.5vw, 5.5rem);
+  --side: clamp(18.75rem, 27vw, 27.5rem);
 
   /* the selection's mark: 2 x 2 cells of the lattice, lit in bright accent squares a pixel apart */
   --cell: 4px;
@@ -56,8 +56,11 @@
 *::after {
   box-sizing: border-box;
 }
+/* the frame is measured in rem, so it grows on a large display: from 1680 px wide to a third larger
+   at 2560, never more than the window's height has room for (980 px tall holds it at its size) */
 html {
   color-scheme: dark;
+  font-size: clamp(100%, min(100% + (100vw - 1680px) / 165, 1.6327vh), 133.333%);
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -263,7 +266,7 @@ html.js .later {
 .band.bottom {
   bottom: 0;
   z-index: 2;
-  gap: 24px;
+  gap: 1.5rem;
 }
 /* the bands are the page's own black, with nothing of theirs over the art's canvas: where an
    opaque band covers part of it, Chromium's software compositor leaves a strip of it undrawn */
@@ -321,7 +324,7 @@ a.skip:focus-visible {
   height: 100%;
 }
 .band-name {
-  margin-left: 14px;
+  margin-left: 0.875rem;
   color: var(--ink-hi);
   font-size: var(--t-body);
   line-height: 1.2;
@@ -332,7 +335,7 @@ a.skip:focus-visible {
 }
 .band-links {
   display: flex;
-  gap: 32px;
+  gap: 2rem;
   margin-left: auto;
 }
 .band-where {
@@ -361,14 +364,14 @@ a.skip:focus-visible {
 .intro,
 .lede {
   max-width: 62ch;
-  margin-top: 12px;
+  margin-top: 0.75rem;
   text-wrap: pretty;
 }
 .save-meta {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 2px 20px;
-  margin-top: 14px;
+  gap: 0.125rem 1.25rem;
+  margin-top: 0.875rem;
   font-size: var(--t-info);
   line-height: 1.4;
   letter-spacing: 0.02em;
@@ -380,7 +383,7 @@ a.skip:focus-visible {
   color: var(--ink-dim);
 }
 .save-line {
-  margin-top: 16px;
+  margin-top: 1rem;
   text-wrap: pretty;
 }
 .save-body p {
@@ -390,8 +393,8 @@ a.skip:focus-visible {
 .save-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 32px;
-  margin-top: 20px;
+  gap: 0.25rem 2rem;
+  margin-top: 1.25rem;
 }
 .save-meta:empty,
 .save-body:empty,
@@ -403,10 +406,10 @@ a.skip:focus-visible {
 section.screen[data-route=''] {
   display: grid;
   align-content: center;
-  --step: clamp(44px, 20vh - 88px, 64px);
+  --step: clamp(2.75rem, 20vh - 5.5rem, 4rem);
 }
 .pool {
-  height: clamp(120px, 30vh, 300px);
+  height: clamp(7.5rem, 30vh, 18.75rem);
   order: -1;
 }
 /* a short window keeps its height for the words, and a tall one gives the pool more of it */
@@ -422,24 +425,24 @@ section.screen[data-route=''] {
 }
 .sub {
   max-width: 34em;
-  margin-top: clamp(8px, 1.6vh, 14px);
+  margin-top: clamp(0.5rem, 1.6vh, 0.875rem);
   text-wrap: pretty;
 }
 .who {
   color: var(--ink-hi);
 }
 .status {
-  margin-top: clamp(6px, 1.2vh, 12px);
+  margin-top: clamp(0.375rem, 1.2vh, 0.75rem);
   color: var(--ink-dim);
   font-size: var(--t-info);
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
 .menu {
-  margin-top: clamp(20px, 4.4vh, 40px);
+  margin-top: clamp(1.25rem, 4.4vh, 2.5rem);
 }
 .menu li + li {
-  margin-top: 14px;
+  margin-top: 0.875rem;
 }
 .item {
   display: block;
@@ -449,7 +452,7 @@ section.screen[data-route=''] {
 }
 .item-value {
   display: block;
-  margin-top: 4px;
+  margin-top: 0.25rem;
   color: var(--ink-dim);
   font-size: var(--t-body);
   line-height: 1.55;
@@ -516,25 +519,25 @@ section.screen[data-route=''] {
 
 /* Work: the saves, each with its art, its title and, where there is room, its line */
 .saves {
-  margin-top: clamp(14px, 3vh, 28px);
+  margin-top: clamp(0.875rem, 3vh, 1.75rem);
 }
 .slot {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 4rem minmax(0, 1fr);
   grid-template-rows: auto 1fr;
-  column-gap: 16px;
-  padding: 10px 0;
+  column-gap: 1rem;
+  padding: 0.625rem 0;
 }
 .slot-art {
   grid-row: 1 / 3;
-  height: 64px;
+  height: 4rem;
 }
 .slot-title {
   color: var(--ink);
   line-height: 1.3;
 }
 .slot-line {
-  margin-top: 2px;
+  margin-top: 0.125rem;
   color: var(--ink-dim);
   font-size: var(--t-info);
   line-height: 1.4;
@@ -563,8 +566,8 @@ section.screen[data-route=''] {
 @media (width >= 720px) {
   .saves {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-    gap: 28px 24px;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 1.75rem 1.5rem;
   }
   .slot {
     display: flex;
@@ -575,10 +578,10 @@ section.screen[data-route=''] {
     grid-column: span 2;
   }
   .slot-art {
-    height: clamp(80px, 13vh - 17px, 132px);
+    height: clamp(5rem, 13vh - 1.0625rem, 8.25rem);
   }
   .slot-title {
-    margin-top: 10px;
+    margin-top: 0.625rem;
     font-size: var(--t-info);
     letter-spacing: 0.02em;
   }
@@ -589,7 +592,7 @@ section.screen[data-route=''] {
 @media (width >= 1025px) {
   .saves {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(14px, 2.4vh, 24px) 16px;
+    gap: clamp(0.875rem, 2.4vh, 1.5rem) 1rem;
   }
 }
 /* with a fine pointer the selected save's data has a fixed place, beside the grid */
@@ -603,7 +606,7 @@ section.screen[data-route=''] {
   }
   section.screen[data-route='work'] > .intro {
     grid-column: 2 / -1;
-    margin: 0 0 0 24px;
+    margin: 0 0 0 1.5rem;
   }
   .saves {
     grid-column: 1 / 3;
@@ -614,10 +617,10 @@ section.screen[data-route=''] {
     text-align: center;
   }
   /* on a tall, wide display the art goes on growing past 132 px into the height four rows
-     leave, while a box stays no wider than 7:4 (four slots share 100vw - 768px there) */
+     leave, while a box stays no wider than 7:4 (four slots share 100vw - 48rem there) */
   html.js .slot-art {
     align-self: stretch;
-    height: max(clamp(80px, 13vh - 13px, 132px), min(23vh - 125px, (100vw - 768px) / 7));
+    height: max(clamp(5rem, 13vh - 0.8125rem, 8.25rem), min(23vh - 7.8125rem, (100vw - 48rem) / 7));
   }
   html.js .slot-line {
     display: none;
@@ -628,7 +631,7 @@ section.screen[data-route=''] {
     align-self: start;
     position: sticky;
     top: var(--pad);
-    margin-top: clamp(14px, 3vh, 28px);
+    margin-top: clamp(0.875rem, 3vh, 1.75rem);
     padding-left: var(--column-gap);
   }
   .save-data h3 {
@@ -646,7 +649,7 @@ section.screen[data-route=''] {
 @media (width >= 1250px) and (height >= 790px) and (hover: hover) and (pointer: fine),
   (width >= 1025px) and (height >= 908px) and (hover: hover) and (pointer: fine) {
   section.screen[data-route='work'] {
-    padding-bottom: 12px;
+    padding-bottom: 0.75rem;
   }
   .slot[data-slug='drone'] {
     grid-row: span 2;
@@ -666,7 +669,7 @@ section.screen[data-route^='work/'] {
   order: -1;
   width: min(100%, 38dvh * 16 / 9);
   aspect-ratio: 16 / 9;
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
 }
 @media (width >= 1025px) {
   section.screen[data-route^='work/'] {
@@ -690,17 +693,16 @@ section.screen[data-route^='work/'] {
     grid-row: 1;
   }
 }
-
 /* Experience: the selected role's description beside the list, or under its role on touch */
 .jobs {
-  margin-top: clamp(12px, 2.4vh, 24px);
+  margin-top: clamp(0.75rem, 2.4vh, 1.5rem);
 }
 .role {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 24px;
+  column-gap: 1.5rem;
   width: 100%;
-  padding: 12px 0;
+  padding: 0.75rem 0;
   color: var(--ink-dim);
   font-size: var(--t-info);
   line-height: 1.4;
@@ -733,11 +735,11 @@ section.screen[data-route^='work/'] {
   text-wrap: pretty;
 }
 .role-text {
-  padding-bottom: 16px;
+  padding-bottom: 1rem;
 }
 .role-data {
   display: grid;
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 .role-data > * {
   grid-area: 1 / 1;
@@ -747,7 +749,7 @@ section.screen[data-route^='work/'] {
 }
 .role-text p + p,
 .role-data p + p {
-  margin-top: 12px;
+  margin-top: 0.75rem;
 }
 /* without scripting each role reads as a block: dates, title, place, description */
 .jobs > li > .when,
@@ -759,7 +761,7 @@ section.screen[data-route^='work/'] {
   letter-spacing: 0.02em;
 }
 html:not(.js) .jobs > li {
-  padding: 12px 0;
+  padding: 0.75rem 0;
 }
 .jobs > li > div > h3 {
   color: var(--ink-hi);
@@ -768,10 +770,10 @@ html:not(.js) .jobs > li {
 }
 .jobs > li > div > p:not(.org) {
   max-width: 62ch;
-  margin-top: 8px;
+  margin-top: 0.5rem;
 }
 .after {
-  margin-top: 24px;
+  margin-top: 1.5rem;
 }
 @media (hover: hover) and (pointer: fine) {
   html.js .role:not(.is-selected) .role-title {
@@ -794,21 +796,21 @@ html:not(.js) .jobs > li {
     align-self: start;
     position: sticky;
     top: var(--pad);
-    margin-top: clamp(24px, 3.6vh, 36px);
+    margin-top: clamp(1.5rem, 3.6vh, 2.25rem);
   }
 }
 
 /* Research: the two threads, then the papers */
 .fig-h {
-  margin-top: clamp(24px, 4vh, 40px);
+  margin-top: clamp(1.5rem, 4vh, 2.5rem);
   color: var(--ink-hi);
 }
 .pubs li {
   display: grid;
   grid-template-columns: 9em minmax(0, 1fr);
   align-items: baseline;
-  gap: 2px 24px;
-  padding: 12px 0;
+  gap: 0.125rem 1.5rem;
+  padding: 0.75rem 0;
 }
 .pubs .venue {
   color: var(--ink-dim);
@@ -825,7 +827,7 @@ html:not(.js) .jobs > li {
 .pubs .note,
 .pubs .doi {
   display: block;
-  margin-top: 2px;
+  margin-top: 0.125rem;
   color: var(--ink-dim);
   font-size: var(--t-info);
   line-height: 1.4;
@@ -856,21 +858,21 @@ html:not(.js) .jobs > li {
 /* About: the photograph, his own words, the summit, and how to reach him */
 .about-top {
   display: grid;
-  gap: 24px;
-  margin-top: clamp(16px, 3vh, 28px);
+  gap: 1.5rem;
+  margin-top: clamp(1rem, 3vh, 1.75rem);
 }
 /* a picture that fails shows its words instead: they must not widen the column or stretch it */
 .print {
   min-width: 0;
 }
 .print img {
-  width: min(660px, (var(--area) - 2 * var(--pad) - 64px) * 660 / 933);
+  width: min(41.25rem, (var(--area) - 2 * var(--pad) - 4rem) * 660 / 933);
   min-height: 0;
   /* the print's average brightness held under about 40% */
   filter: brightness(0.66);
 }
 .print figcaption {
-  margin-top: 8px;
+  margin-top: 0.5rem;
   color: var(--ink-dim);
   font-size: var(--t-info);
   letter-spacing: 0.02em;
@@ -883,8 +885,8 @@ html:not(.js) .jobs > li {
 }
 .foot {
   display: grid;
-  gap: 24px;
-  margin-top: 24px;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
 }
 .sign h3 {
   color: var(--ink-hi);
@@ -902,7 +904,7 @@ html:not(.js) .jobs > li {
 }
 .cols {
   display: grid;
-  gap: 20px;
+  gap: 1.25rem;
 }
 .brand {
   max-width: 44ch;
@@ -914,8 +916,8 @@ html:not(.js) .jobs > li {
 .cols ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
-  margin-top: 4px;
+  gap: 0.25rem 1.75rem;
+  margin-top: 0.25rem;
   font-size: var(--t-body);
 }
 /* on touch the words above the address and the links stay out of a tap's 10 px pull */
@@ -931,7 +933,7 @@ html:not(.js) .jobs > li {
 .legal {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0.875rem;
 }
 .legal .seal {
   width: 28px;
@@ -972,7 +974,7 @@ html:not(.js) .jobs > li {
     bottom: 0;
     height: var(--band);
     align-items: center;
-    gap: 24px;
+    gap: 1.5rem;
   }
   .band-where {
     display: none;

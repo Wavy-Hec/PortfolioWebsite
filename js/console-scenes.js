@@ -10,10 +10,11 @@
   const CHOSEN_GROWTH = 0.08;
   // the lattice ends a pool's fog at one and a half radii
   const FOG_REACH = 1.5;
-  // an object's square in its pool, in radii, and in cells at most: drawn larger, the squares
-  // read as a dithered picture
+  // an object's square in its pool, in radii, and in cells at most where the frame stands at its
+  // own size, 1rem to 16 px: drawn larger, the squares read as a dithered picture
   const OBJECT_SPAN = 1.95;
   const MOST_CELLS = 120;
+  const REM_PX = 16;
   // the fog stops 16 px before the selection mark, which hangs 19 px left of the type, and a
   // square reaches a pixel past its cell's center
   const TYPE_CLEAR_PX = 36;
@@ -36,10 +37,12 @@
       : null;
   }
 
-  // a pool of the radius its room allows, up to the one whose object is MOST_CELLS across
+  // a pool of the radius its room allows, up to the one whose object is MOST_CELLS across, or as
+  // many more as the frame has grown on a large display
   function poolAt(x, y, room) {
     const { pitch } = window.LATTICE.table(devicePixelRatio, innerWidth);
-    const most = (MOST_CELLS * pitch) / devicePixelRatio / OBJECT_SPAN;
+    const grown = parseFloat(getComputedStyle(document.documentElement).fontSize) / REM_PX;
+    const most = (MOST_CELLS * grown * pitch) / devicePixelRatio / OBJECT_SPAN;
     const r = Math.min(room / FOG_REACH, most);
     return r > 0 ? { x, y, r } : null;
   }
