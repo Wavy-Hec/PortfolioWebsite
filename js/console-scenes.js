@@ -1,6 +1,7 @@
 // What the art shows on each screen: the Go2 in the menu's pool of fog, Work's saves in their
-// slots, an opened save's object in a pool in its art box. SCENES.of(route) gives the objects and
-// place(area), which reads the pool and their boxes from the page, in CSS px of the window.
+// slots, an opened save's object in a pool in its art box. SCENES.has(route) says whether a screen
+// has art; SCENES.of(route) gives its objects and place(area), which reads the pool and their boxes
+// from the page, in CSS px of the window.
 (() => {
   'use strict';
 
@@ -95,29 +96,37 @@
     };
   }
 
-  // an opened save: its object in a pool in its art box, rocking, or at rest where a demo is to
-  // take the box
-  function save(screen, slug) {
+  // an opened save: its object in a pool at the top of its art box, beside its title however tall
+  // the box, rocking, or at rest where a demo is to take the box
+  function save(screen, route) {
     const art = screen.querySelector('.save-art');
     return {
-      objects: [object(slug, { rocks: !art.querySelector(':scope > :not(.later)') })],
+      objects: [object(route.slice(5), { rocks: !art.querySelector(':scope > :not(.later)') })],
       sticky: art,
       place() {
         const box = boxOf(art);
-        const pool = box && poolIn(box);
+        const pool = box && poolIn({ ...box, h: Math.min(box.h, box.w) });
         return { pool, boxes: [pool && squareIn(pool)] };
       },
     };
   }
 
+  function sceneOf(route) {
+    if (route === '') return menu;
+    if (route === 'work') return work;
+    if (route.startsWith('work/')) return save;
+    return null;
+  }
+
   window.SCENES = {
+    has: route => Boolean(sceneOf(route)),
     of(route) {
       const screen = document.querySelector(`section.screen[data-route="${route}"]`);
-      let scene = { objects: [], place: () => ({ pool: null, boxes: [] }) };
-      if (route === '') scene = menu(screen);
-      if (route === 'work') scene = work(screen);
-      if (route.startsWith('work/')) scene = save(screen, route.slice(5));
-      return { ...scene, route, screen };
+      const scene = sceneOf(route);
+      const made = scene
+        ? scene(screen, route)
+        : { objects: [], place: () => ({ pool: null, boxes: [] }) };
+      return { ...made, route, screen };
     },
   };
 })();

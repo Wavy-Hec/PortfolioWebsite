@@ -4,7 +4,8 @@
 (() => {
   'use strict';
 
-  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // followed, not read once: a visitor may ask for less motion in the middle of a visit
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const FRAME_MS = 1000 / 30;
   const gameOpen = () => document.body.classList.contains('game-open');
 
@@ -44,7 +45,7 @@
   }
 
   function start() {
-    if (REDUCED || frame || document.hidden || gameOpen()) return;
+    if (reduced.matches || frame || document.hidden || gameOpen()) return;
     if (timer) {
       // a subscriber at the display's rate does not wait out the 30 fps pause
       if (!everyFrame.length) return;
@@ -72,7 +73,9 @@
   }
 
   window.SUMI = {
-    REDUCED,
+    get REDUCED() {
+      return reduced.matches;
+    },
     // fn(dt, now) about 30 times a second, or with { rate: 'display' } on every animation frame
     add(fn, { rate } = {}) {
       remove(fn);
@@ -83,6 +86,7 @@
   };
 
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  reduced.addEventListener('change', () => (reduced.matches ? stop() : start()));
   addEventListener('gameopen', stop);
   addEventListener('gameclose', start);
 

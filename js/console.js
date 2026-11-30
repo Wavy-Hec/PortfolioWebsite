@@ -336,7 +336,6 @@
       show(route, y, true);
       return;
     }
-    notify('leaving', current, { from: current, to: route });
     const out = screens
       .get(current)
       .animate(
@@ -344,6 +343,8 @@
         { duration: SCREEN_OUT_MS, easing: 'ease-in', fill: 'forwards' },
       );
     fading = { route, y, out, in: null, timer: setTimeout(fadeIn, SCREEN_OUT_MS) };
+    // heard once the change is under way, so that a listener going elsewhere settles it first
+    notify('leaving', current, { from: current, to: route });
   }
 
   function fadeIn() {
@@ -399,6 +400,8 @@
   }
 
   window.CONSOLE = {
+    SCREEN_OUT_MS,
+    SCREEN_IN_MS,
     route: () => current,
     selected() {
       const list = lists.get(current);

@@ -39,9 +39,12 @@
   const MOST_TAPS = 32;
   const BLUE_SIZE = 64;
   const DEG = Math.PI / 180;
+  // how often the programs are asked whether they have linked, while the page goes on
+  const LINK_POLL_MS = 8;
 
-  const vec3Of = hex =>
-    `vec3(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')}) / 255.0`;
+  const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const vec3Of = hex => `vec3(${rgbOf(hex).join(', ')}) / 255.0`;
+  const FIELD_RGB = rgbOf(PALETTE.field).map(level => level / 255);
 
   const MESH_VERTEX = `#version 300 es
 layout(location = 0) in vec3 position;
@@ -62,6 +65,7 @@ void main() {
   const MESH_FRAGMENT = `#version 300 es
 precision highp float;
 uniform float gain;
+uniform float ceiling;
 uniform float focus;
 in vec3 viewPosition;
 in vec3 viewNormal;
@@ -78,7 +82,7 @@ void main() {
   // the fog's depth grows from 0.85 of the way to what the lens looks at
   float depth = clamp((length(viewPosition) / focus - 0.85) * 0.4, 0.0, 1.0);
   // never 0, which marks a sample no item covers
-  tone = vec4(max(shade * gain * pow(1.0 - depth, 3.0), 1.0 / 255.0));
+  tone = vec4(max(min(shade * gain * pow(1.0 - depth, 3.0), ceiling), 1.0 / 255.0));
 }`;
 
   // one triangle over the whole target
@@ -414,16 +418,18 @@ void main() {
     thresholds = thresholds || blueNoise();
     const lostListeners = [];
     const restoredListeners = [];
-    let gpu = build();
-    if (!gpu) return null;
+    let gpu = null;
     let meshes = new WeakMap();
     let layout = null;
     let lastScene = null;
     let lost = false;
+    let linking = 0;
     // the two tier targets take turns being this frame's and the last frame's
     let current = 0;
+    let isReady = null;
+    const ready = new Promise(resolve => (isReady = resolve));
 
-    function program(vertexSource, fragmentSource) {
+    function compile(vertexSource, fragmentSource) {
       const linked = gl.createProgram();
       for (const [type, source] of [
         [gl.VERTEX_SHADER, vertexSource],
@@ -435,13 +441,19 @@ void main() {
         gl.attachShader(linked, shader);
       }
       gl.linkProgram(linked);
+      return linked;
+    }
+
+    // a linked program and where its uniforms are, or null where it failed to link
+    function program(linked) {
+      if (!gl.getProgramParameter(linked, gl.LINK_STATUS)) return null;
       const uniforms = {};
       const count = gl.getProgramParameter(linked, gl.ACTIVE_UNIFORMS);
       for (let i = 0; i < count; i++) {
         const name = gl.getActiveUniform(linked, i).name.replace('[0]', '');
         uniforms[name] = gl.getUniformLocation(linked, name);
       }
-      return { linked, uniforms, ok: gl.getProgramParameter(linked, gl.LINK_STATUS) };
+      return { linked, uniforms };
     }
 
     function texture(format, filter) {
@@ -469,16 +481,45 @@ void main() {
       gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, width, height, 0, format, type, pixels);
     }
 
-    // every GPU resource; a lost context takes them all, so they are made again on its return
-    function build() {
-      const programs = {
-        mesh: program(MESH_VERTEX, MESH_FRAGMENT),
-        tiers: program(FULL_VERTEX, TIER_FRAGMENT),
-        glow: program(FULL_VERTEX, GLOW_FRAGMENT),
-        blur: program(FULL_VERTEX, BLUR_FRAGMENT),
-        squares: program(FULL_VERTEX, SQUARE_FRAGMENT),
+    // every GPU resource; a lost context takes them all, so they are made again on its return.
+    // The programs link while the page goes on: where the browser can say when a link is done
+    // (KHR_parallel_shader_compile) it is asked; elsewhere a fence set after the links is waited
+    // for, which passes once the GPU has worked through them. Asking for a link's result any
+    // sooner would hold the page until it was there
+    function build(then) {
+      const compiled = {
+        mesh: compile(MESH_VERTEX, MESH_FRAGMENT),
+        tiers: compile(FULL_VERTEX, TIER_FRAGMENT),
+        glow: compile(FULL_VERTEX, GLOW_FRAGMENT),
+        blur: compile(FULL_VERTEX, BLUR_FRAGMENT),
+        squares: compile(FULL_VERTEX, SQUARE_FRAGMENT),
       };
-      if (Object.values(programs).some(compiled => !compiled.ok)) return null;
+      const parallel = gl.getExtension('KHR_parallel_shader_compile');
+      const fence = parallel ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const linked = () =>
+        parallel
+          ? Object.values(compiled).every(made =>
+              gl.getProgramParameter(made, parallel.COMPLETION_STATUS_KHR),
+            )
+          : gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED;
+      const wait = () => {
+        if (!linked()) {
+          linking = setTimeout(wait, LINK_POLL_MS);
+          return;
+        }
+        if (fence) gl.deleteSync(fence);
+        then(resourcesOf(compiled));
+      };
+      linking = setTimeout(wait, LINK_POLL_MS);
+    }
+
+    function resourcesOf(compiled) {
+      const programs = {};
+      for (const [name, linked] of Object.entries(compiled)) {
+        programs[name] = program(linked);
+        if (!programs[name]) return null;
+      }
       // tones want a float target; without one, 8 bits still resolve the 0.03 margin
       const floats =
         gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
@@ -554,7 +595,7 @@ void main() {
       if (!resized) return;
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
-      if (!lost) allocate();
+      if (gpu && !lost) allocate();
     }
 
     // a mesh goes to the GPU once, the first time it is drawn
@@ -624,6 +665,7 @@ void main() {
       gl.uniformMatrix4fv(uniforms.view, false, view);
       gl.uniformMatrix4fv(uniforms.projection, false, projection(lens.fovDeg, near, far, ...cells));
       gl.uniform1f(uniforms.gain, item.gain);
+      gl.uniform1f(uniforms.ceiling, item.ceiling ?? 1);
       gl.uniform1f(uniforms.focus, focus);
       gl.bindVertexArray(mesh.vao);
       gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
@@ -716,33 +758,63 @@ void main() {
       current = 1 - current;
     }
 
+    function blank() {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, layout.width, layout.height);
+      gl.clearColor(...FIELD_RGB, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+
+    // until the programs have linked a frame is the field alone, and its scene waits for them
     function frame(scene) {
       lastScene = scene;
-      if (!lost) draw(scene);
+      if (lost) return;
+      if (gpu) draw(scene);
+      else blank();
+    }
+
+    // a context whose programs fail to link is as good as lost
+    function start(then) {
+      build(made => {
+        gpu = made;
+        if (!gpu) {
+          lost = true;
+          for (const listener of lostListeners) listener();
+          isReady(false);
+          return;
+        }
+        meshes = new WeakMap();
+        allocate();
+        if (lastScene) draw(lastScene);
+        then();
+      });
     }
 
     function contextLost(event) {
       // without this the browser never gives the context back
       event.preventDefault();
+      clearTimeout(linking);
+      gpu = null;
       lost = true;
       for (const listener of lostListeners) listener();
     }
 
     function contextRestored() {
-      gpu = build();
-      if (!gpu) return;
       lost = false;
-      meshes = new WeakMap();
-      allocate();
-      if (lastScene) draw(lastScene);
-      for (const listener of restoredListeners) listener();
+      blank();
+      start(() => {
+        for (const listener of restoredListeners) listener();
+      });
     }
 
     canvas.addEventListener('webglcontextlost', contextLost);
     canvas.addEventListener('webglcontextrestored', contextRestored);
     resize();
+    start(() => isReady(true));
 
     return {
+      // true once the programs have linked, false where they cannot
+      ready,
       resize,
       frame,
       onLost(listener) {
@@ -754,6 +826,7 @@ void main() {
       destroy() {
         canvas.removeEventListener('webglcontextlost', contextLost);
         canvas.removeEventListener('webglcontextrestored', contextRestored);
+        clearTimeout(linking);
         lost = true;
         lastScene = null;
         gl.getExtension('WEBGL_lose_context')?.loseContext();

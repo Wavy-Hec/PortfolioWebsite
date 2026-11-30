@@ -11,13 +11,12 @@
 
   const REST_GAIN = 0.6;
   const LIT_GAIN = 1;
+  // a save at rest is never brighter than this, under the bright tier's lowest dithered threshold
+  const REST_CEILING = 0.56;
   const TURN_DEG_PER_S = 10;
   const ROCK_S = 12;
   // the turn and the rock ease in from rest
   const EASE_IN_S = 0.6;
-  // the screens' own fade (js/console.js), which the light follows down and up
-  const SCREEN_OUT_MS = 150;
-  const SCREEN_IN_MS = 250;
   // coming up, the fog is whole by this level and the objects start to light from this one
   const FOG_WHOLE_AT = 0.5;
   const OBJECTS_FROM = 0.3;
@@ -29,10 +28,18 @@
   const ARRIVED = 0.03;
   const FOG_AMOUNT = 1;
   const MOST_DEVICE_PX = 4096;
+  const RESIZE_MS = 150;
   const PAUSED_KEY = 'ambient-paused';
   // the address js/solids.js fetches, so that the browser answers it from this request
   const SOLIDS_FILE = 'media/solids.bin?v=2';
-  const SCRIPTS = ['js/lattice.js?v=1', 'js/solids.js?v=1', 'js/console-scenes.js?v=1'];
+  const SCRIPTS = ['js/lattice.js?v=2', 'js/solids.js?v=2'];
+  // js/lattice.js's own: the context asked for here is the one the lattice gets
+  const CONTEXT = {
+    alpha: false,
+    antialias: false,
+    failIfMajorPerformanceCaveat: true,
+    premultipliedAlpha: false,
+  };
 
   const scroller = document.getElementById('main');
   const pause = document.querySelector('.band.bottom .pause');
@@ -49,9 +56,12 @@
   let scene = null;
   let actors = [];
   let pool = null;
-  let level = LIT;
+  let level = DARK;
   // when each demo drew its first frame, by its save's route
   const handed = new Map();
+  // nothing shows before the lattice's programs have linked, so nothing rises before then
+  let linkedAt = Infinity;
+  const fromLink = at => Math.max(at, linkedAt);
   let clock = 0;
   let heading = 0;
   let followed = 0;
@@ -81,11 +91,13 @@
   }
 
   function levelAt(now) {
-    const done = clamp((now - level.since) / level.ms);
-    return level.to ? 1 - easeIn(1 - done) : level.from * (1 - easeIn(done));
+    const done = clamp((now - fromLink(level.since)) / level.ms);
+    if (!level.to) return level.from * (1 - easeIn(done));
+    return 1 - (1 - level.from) * easeIn(1 - done);
   }
 
-  const risenAt = now => (solids ? 1 - easeIn(1 - clamp((now - landed) / MESH_IN_MS)) : 0);
+  const risenAt = now =>
+    solids ? 1 - easeIn(1 - clamp((now - fromLink(landed)) / MESH_IN_MS)) : 0;
 
   // 1 while a save's object stands in its box, down to 0 once its demo has drawn
   function standingAt(now) {
@@ -109,6 +121,7 @@
         rect: { x: 0, y: 0, w: 0, h: 0 },
         view: { yawDeg: 0, pitchDeg: 0, distance: 0, fovDeg: 0 },
         gain: 0,
+        ceiling: 1,
         settled: false,
       },
     };
@@ -131,7 +144,7 @@
   // the canvas's box, set from whole device pixels so that its store is exactly its box: held
   // between the bands where the screen fits or holds its art still, else riding with the screen,
   // as tall as it; then the scene is measured from the canvas's corner and one frame drawn
-  function layout() {
+  function layout(now = performance.now()) {
     if (!lattice) return;
     const dpr = devicePixelRatio;
     // layout keeps sizes to 1/64 px, so at a whole ratio the box keeps to whole CSS pixels too
@@ -139,8 +152,10 @@
     const whole = px => Math.floor(px / step) * step;
     const area = scroller.getBoundingClientRect();
     const content = scene.screen.getBoundingClientRect();
+    const placed = scene.place(area);
+    const draws = placed.pool || placed.boxes.some(Boolean);
     const sticks = scene.sticky && getComputedStyle(scene.sticky).position === 'sticky';
-    const held = sticks || content.height <= area.height + 0.5;
+    const held = !draws || sticks || content.height <= area.height + 0.5;
     // the box stays inside the scroller, clear of the bands, which do not hide it
     const top = Math.ceil((area.top * dpr) / step) * step;
     // riding, its top is this far from the scroller's own
@@ -155,7 +170,6 @@
     canvas.style.height = height / dpr + 'px';
 
     const corner = canvas.getBoundingClientRect();
-    const placed = scene.place(area);
     const fromCorner = box => box && { ...box, x: box.x - corner.left, y: box.y - corner.top };
     pool = fromCorner(placed.pool);
     actors.forEach((actor, k) => {
@@ -165,7 +179,7 @@
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     lattice.resize();
-    draw(performance.now());
+    draw(now);
   }
 
   // whether an actor turns, rocks, or is on its way between rest and chosen
@@ -194,6 +208,7 @@
       item.view.yawDeg = actor.turns ? heading : rockOf(actor) * actor.light;
       item.gain =
         (REST_GAIN + (LIT_GAIN - REST_GAIN) * actor.light) * smoothstep(OBJECTS_FROM, 1, lit);
+      item.ceiling = REST_CEILING + (1 - REST_CEILING) * actor.light;
       // an object that nothing moves shows its rest picture, whatever it showed on the way
       item.settled = lit === 1 && (S.REDUCED || !moves(actor));
       items.push(item);
@@ -207,8 +222,9 @@
   // whether something still answers a press: a screen change until the new screen is lit, a mesh
   // or a demo arriving, the selection. A screen with no art has nothing to light
   function answering(now) {
-    if (!actors.length && !pool) return false;
-    if (!level.to || now - level.since < level.ms || now - landed < MESH_IN_MS) return true;
+    if (!pool && !actors.some(actor => actor.box)) return false;
+    if (!level.to || now - fromLink(level.since) < level.ms) return true;
+    if (now - fromLink(landed) < MESH_IN_MS) return true;
     if (now - handed.get(scene.route) < DEMO_OUT_MS) return true;
     return actors.some(actor => actor.light !== actor.target);
   }
@@ -225,6 +241,9 @@
     let wanted = '';
     if (ambient(now)) wanted = 'steady';
     if (answering(now)) wanted = 'display';
+    // nothing before the link: asked whether it has come, since a frame's time can be from before
+    // a link that ran ahead of the frame
+    if (linkedAt === Infinity) wanted = '';
     if (wanted === rate) return;
     rate = wanted;
     if (wanted === 'display') S.add(tick, { rate: 'display' });
@@ -263,21 +282,25 @@
     followed = now;
     if (S.REDUCED) {
       for (const actor of actors) actor.light = actor.target;
+      S.remove(tick);
+      rate = '';
     } else {
       pace(now);
     }
     if (!rate) draw(now);
   }
 
-  // a screen comes on at the dark frame of its change: its scene is laid out, then lit
+  // a screen comes on at the dark frame of its change, or, where a new change cut the last one
+  // short, at the light it had fallen to; its scene is laid out, then lit
   function stage(route) {
+    const now = performance.now();
+    if (scene) resized.unobserve(scene.screen);
     scene = window.SCENES.of(route);
+    resized.observe(scene.screen);
     actors = scene.objects.map(actorOf);
-    level = S.REDUCED ? LIT : DARK;
-    layout();
-    if (S.REDUCED) return;
-    level = { from: 0, to: 1, since: performance.now(), ms: SCREEN_IN_MS };
-    refresh();
+    level = S.REDUCED ? LIT : { from: levelAt(now), to: 1, since: now, ms: C.SCREEN_IN_MS };
+    layout(now);
+    if (!S.REDUCED) refresh();
   }
 
   function landing(found) {
@@ -290,14 +313,31 @@
     refresh();
   }
 
-  // without the objects nothing is drawn: the page is left as it was before the art
+  function linked(ok) {
+    if (!ok) return quit();
+    linkedAt = S.REDUCED ? -Infinity : performance.now();
+    refresh();
+  }
+
+  // without the objects, or a renderer, nothing is drawn: the page is left as it was before the
+  // art
   function quit() {
+    if (!lattice) return;
     S.remove(tick);
+    resized.disconnect();
     lattice.destroy();
     lattice = null;
     canvas.hidden = true;
     pause.hidden = true;
   }
+
+  // the scroller and the screen shown are watched, so that a screen whose words grow or shrink is
+  // laid out again; a resize lays out once it has paused
+  let resizing = 0;
+  const resized = new ResizeObserver(() => {
+    clearTimeout(resizing);
+    resizing = setTimeout(layout, RESIZE_MS);
+  });
 
   // a new pixel ratio (zoom, another display) lays the art out again
   function watchRatio() {
@@ -317,15 +357,18 @@
     if (!lattice) return;
     canvas.hidden = false;
     pause.hidden = S.REDUCED;
+    resized.observe(scroller);
     stage(C.route());
-    new ResizeObserver(() => layout()).observe(scroller);
     watchRatio();
     document.fonts.addEventListener('loadingdone', () => layout());
+    lattice.ready.then(linked);
     window.SOLIDS.load().then(landing, quit);
   }
 
-  // the renderer, the scenes, the objects' reader and the objects' file are asked for together
+  // the renderer, the objects' reader and the objects' file are asked for together, and only where
+  // the art can have a context
   function load() {
+    if (!canvas.getContext('webgl2', CONTEXT)) return;
     const file = document.createElement('link');
     file.rel = 'preload';
     file.as = 'fetch';
@@ -344,15 +387,29 @@
     }
   }
 
-  const hasArt = route => route === '' || route.startsWith('work');
+  // once the page's words are on the screen: its first contentful paint, or where the browser does
+  // not report one, the frame after the first
+  function afterPaint(then) {
+    if (!(PerformanceObserver.supportedEntryTypes || []).includes('paint')) {
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(then)));
+      return;
+    }
+    const painted = new PerformanceObserver(list => {
+      if (!list.getEntriesByName('first-contentful-paint').length) return;
+      painted.disconnect();
+      setTimeout(then);
+    });
+    painted.observe({ type: 'paint', buffered: true });
+  }
+
   let asked = false;
 
   function arrive(route) {
     if (lattice) {
       stage(route);
-    } else if (!asked && hasArt(route)) {
+    } else if (!asked && window.SCENES.has(route)) {
       asked = true;
-      load();
+      afterPaint(load);
     }
   }
 
@@ -375,6 +432,17 @@
   };
   pause.addEventListener('click', () => C.setPaused(!paused));
 
+  // a visitor who asks for less motion in the middle of a visit gets it at once: the art stands
+  // still where it is, a chosen save at rest
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+    pause.hidden = !lattice || S.REDUCED;
+    if (S.REDUCED) {
+      level = LIT;
+      for (const actor of actors) actor.awake = 0;
+    }
+    refresh();
+  });
+
   try {
     paused = localStorage.getItem(PAUSED_KEY) === '1';
   } catch {
@@ -383,8 +451,9 @@
   showPaused();
 
   C.on('leaving', /^/, () => {
+    if (S.REDUCED) return;
     const now = performance.now();
-    level = { from: levelAt(now), to: 0, since: now, ms: SCREEN_OUT_MS };
+    level = { from: levelAt(now), to: 0, since: now, ms: C.SCREEN_OUT_MS };
     refresh();
   });
   C.on('enter', /^/, arrive);

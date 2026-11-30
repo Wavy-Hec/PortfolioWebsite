@@ -271,6 +271,8 @@ main {
   position: fixed;
   inset: var(--band) 0;
   overflow-y: auto;
+  /* the art's riding canvas is laid out again once a resize pauses, so may be wider till then */
+  overflow-x: hidden;
   background: var(--field);
   overscroll-behavior: contain;
   scrollbar-color: var(--fog) transparent;
