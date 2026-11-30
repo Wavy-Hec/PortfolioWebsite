@@ -132,9 +132,12 @@
     if (hadFocus) chosen.focus({ preventScroll: true });
   }
 
+  // every save's data, written once beside the grid: its title over its year and status, Open and
+  // its outside links, and its one line from the grid. One shows at a time
   const saveData = document.querySelector('.save-data');
+  const panels = new Map();
 
-  function showSave(slot) {
+  function panelOf(slot) {
     const route = 'work/' + slot.dataset.slug;
     const save = screens.get(route);
     const title = document.createElement('h3');
@@ -152,15 +155,23 @@
     for (const link of save.querySelectorAll('.save-links a[href^="http"]')) {
       links.append(' ', link.cloneNode(true));
     }
+    const line = document.createElement('p');
+    line.className = 'save-line';
+    line.append(...slot.querySelector('.slot-line').cloneNode(true).childNodes);
+    const head = document.createElement('div');
+    head.className = 'save-head';
+    head.append(title, save.querySelector('.save-meta').cloneNode(true));
+    const panel = document.createElement('div');
+    panel.className = 'save-panel';
+    panel.append(head, links, line);
+    return panel;
+  }
+
+  function showSave(slot) {
     const hadFocus = saveData.contains(document.activeElement);
-    saveData.replaceChildren(
-      title,
-      save.querySelector('.save-meta').cloneNode(true),
-      save.querySelector('.save-line').cloneNode(true),
-      links,
-    );
+    for (const [other, panel] of panels) lightUp(panel, other === slot);
     saveData.hidden = false;
-    if (hadFocus) open.focus({ preventScroll: true });
+    if (hadFocus) panels.get(slot).querySelector('.open').focus({ preventScroll: true });
   }
 
   const lightUp = (item, on) => item.classList.toggle('is-selected', on);
@@ -198,16 +209,37 @@
     roleData.append(...copies.values());
     document.querySelector('.jobs').after(roleData);
   }
+  for (const slot of work.items) panels.set(slot, panelOf(slot));
+  saveData.append(...panels.values());
   const lists = new Map([
     ['', menu],
     ['work', work],
     ['experience', roles],
   ]);
 
+  // a save's place in Work, its number in two cells of one width, read out as one plain line
+  function counted(slot) {
+    const n = work.items.indexOf(slot) + 1;
+    const of = work.items.length;
+    const said = document.createElement('span');
+    said.className = 'sr-only';
+    said.textContent = `Work, ${n} of ${of}`;
+    const cells = document.createElement('span');
+    cells.className = 'cells';
+    for (const digit of String(n).padStart(2)) {
+      const cell = document.createElement('span');
+      cell.textContent = digit.trim();
+      cells.append(cell);
+    }
+    const shown = document.createElement('span');
+    shown.setAttribute('aria-hidden', 'true');
+    shown.append('Work, ', cells, ` of ${of}`);
+    return [said, shown];
+  }
+
   function whereOf(route) {
-    if (route !== 'work') return route ? textOf(headingOf(route)) : '';
-    if (!work.selected) return 'Work';
-    return `Work, ${work.items.indexOf(work.selected) + 1} of ${work.items.length}`;
+    if (route !== 'work') return [route ? textOf(headingOf(route)) : ''];
+    return work.selected ? counted(work.selected) : ['Work'];
   }
 
   const where = document.querySelector('.band-where');
@@ -224,7 +256,7 @@
     for (const other of list.items) other.tabIndex = other === item ? 0 : -1;
     if (list.show) list.show(item);
     if (list !== lists.get(current)) return;
-    where.textContent = whereOf(current);
+    where.replaceChildren(...whereOf(current));
     notify('select', current, list.value(item));
   }
 
@@ -318,7 +350,7 @@
     // Work comes back to the save that was open
     const opened = work.items.find(slot => 'work/' + slot.dataset.slug === route);
     if (opened && work.selected) select(work, opened);
-    where.textContent = whereOf(route);
+    where.replaceChildren(...whereOf(route));
     backControl.hidden = !route;
     if (route) backControl.setAttribute('href', addressOf(parentOf(route)));
     scroller.scrollTo({ top: y, behavior: 'instant' });

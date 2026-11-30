@@ -20,13 +20,15 @@
   const TYPE_CLEAR_PX = 36;
   const EDGE_CLEAR_PX = 8;
 
-  // an object the lattice draws: lit unless it stands at rest, and still unless it turns or rocks
+  // an object the lattice draws: lit unless it stands at rest, still unless it turns or rocks, and
+  // fitted to its box, or framed so that its picture stands in the box's middle
   const object = (name, how) => ({
     name,
     turns: false,
     rocks: false,
     grows: 0,
     chosen: true,
+    framed: false,
     ...how,
   });
 
@@ -104,7 +106,12 @@
   function save(screen, route) {
     const art = screen.querySelector('.save-art');
     return {
-      objects: [object(route.slice(5), { rocks: !art.querySelector(':scope > :not(.later)') })],
+      objects: [
+        object(route.slice(5), {
+          rocks: !art.querySelector(':scope > :not(.later)'),
+          framed: true,
+        }),
+      ],
       sticky: art,
       place() {
         const box = boxOf(art);

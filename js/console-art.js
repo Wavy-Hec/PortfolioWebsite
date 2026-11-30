@@ -112,6 +112,8 @@
       ...object,
       mesh: solids && solids.get(object.name),
       box: null,
+      // how far its picture is moved to stand in the middle of its box
+      shift: { x: 0, y: 0 },
       light: object.chosen ? 1 : 0,
       target: object.chosen ? 1 : 0,
       awake: 0,
@@ -128,7 +130,7 @@
   }
 
   // an actor's lens: its mesh from its own pitch, far enough to fill its box through its rock,
-  // or through its whole turn
+  // or through its whole turn, and where it is framed, its picture moved to the box's middle
   function aim(actor) {
     const { box, item } = actor;
     if (!actor.mesh || !box) return;
@@ -138,7 +140,13 @@
     item.mesh = actor.mesh;
     item.view.pitchDeg = actor.mesh.pitchDeg;
     item.view.fovDeg = window.SOLIDS.FOV_DEG;
-    item.view.distance = window.SOLIDS.distance(actor.mesh, box.w, box.h, actor.turns);
+    if (actor.framed) {
+      const framed = window.SOLIDS.frame(actor.mesh, box.w, box.h, actor.turns);
+      item.view.distance = framed.distance;
+      actor.shift = { x: -framed.dx, y: -framed.dy };
+    } else {
+      item.view.distance = window.SOLIDS.distance(actor.mesh, box.w, box.h, actor.turns);
+    }
   }
 
   // the canvas's box, set from whole device pixels so that its store is exactly its box: held
@@ -201,8 +209,8 @@
       const { box, item } = actor;
       if (!item.mesh || !box) continue;
       const grown = actor.grows * actor.light;
-      item.rect.x = box.x - (grown * box.w) / 2;
-      item.rect.y = box.y - (grown * box.h) / 2;
+      item.rect.x = box.x - (grown * box.w) / 2 + actor.shift.x;
+      item.rect.y = box.y - (grown * box.h) / 2 + actor.shift.y;
       item.rect.w = box.w * (1 + grown);
       item.rect.h = box.h * (1 + grown);
       item.view.yawDeg = actor.turns ? heading : rockOf(actor) * actor.light;
