@@ -20,6 +20,9 @@
   const POOLED = matchMedia('(width < 720px) and (height >= 480px)');
   // the list rests this long before the light follows it
   const READ_REST_MS = 120;
+  // a touch held this still this long is a press, as a phone's own tap delay has it
+  const TAP_DELAY_MS = 100;
+  const TAP_SLOP_PX = 10;
 
   const screens = new Map();
   for (const screen of document.querySelectorAll('section.screen[data-route]')) {
@@ -726,8 +729,51 @@
     }),
   );
 
-  // iOS shows a press (:active) only on a page that listens for touches
-  document.addEventListener('touchstart', () => {}, { passive: true });
+  // a finger lights what it presses once the touch is a tap: still for a tap's delay, or let go
+  // before it. A finger that moves on, or that the browser takes for a scroll, lights nothing
+  let press = null;
+
+  function unpress() {
+    if (!press) return;
+    clearTimeout(press.timer);
+    press.target.classList.remove('pressed');
+    press = null;
+  }
+
+  document.addEventListener(
+    'pointerdown',
+    event => {
+      unpress();
+      const target = event.target.closest('.item, .slot, .next-save, .role, .ctl');
+      if (event.pointerType !== 'touch' || !target) return;
+      const timer = setTimeout(() => target.classList.add('pressed'), TAP_DELAY_MS);
+      press = { target, timer, x: event.clientX, y: event.clientY };
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'pointermove',
+    event => {
+      if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP_PX) {
+        unpress();
+      }
+    },
+    { passive: true },
+  );
+  document.addEventListener('pointercancel', unpress, { passive: true });
+  // a tap lights for a frame, and the light goes as a button's does
+  document.addEventListener(
+    'pointerup',
+    () => {
+      if (!press) return;
+      const { target } = press;
+      clearTimeout(press.timer);
+      press = null;
+      target.classList.add('pressed');
+      requestAnimationFrame(() => requestAnimationFrame(() => target.classList.remove('pressed')));
+    },
+    { passive: true },
+  );
 
   // on a phone Pause leaves the thumb's band for the top one, beside Menu, and stands there in the
   // reading order too

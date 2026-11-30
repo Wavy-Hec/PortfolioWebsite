@@ -1286,24 +1286,34 @@ html:not(.js) .jobs > li {
   }
 }
 
-/* a press is the light of a selection, at once, while the finger or button is down: the browser
-   settles a tap from a scroll first, so a scroll lights nothing */
-.ctl:active {
+/* a press is the light of a selection, at once, while a button is down; a finger's press is lit by
+   a class once the touch is a tap and not the start of a scroll */
+.ctl:active,
+.ctl.pressed {
   color: var(--ink-hi);
   transition: none;
 }
 html.js .item:active,
+html.js .item.pressed,
 html.js .slot:active .slot-title,
+html.js .slot.pressed .slot-title,
 html.js .next-save:active .slot-title,
-html.js .role:active .role-title {
+html.js .next-save.pressed .slot-title,
+html.js .role:active .role-title,
+html.js .role.pressed .role-title {
   color: var(--accent);
   transition: none;
 }
 .ctl:active::before,
+.ctl.pressed::before,
 .item:active .item-name::before,
+.item.pressed .item-name::before,
 .slot:active .slot-title::before,
+.slot.pressed .slot-title::before,
 .next-save:active .slot-title::before,
-.role:active .role-title::before {
+.next-save.pressed .slot-title::before,
+.role:active .role-title::before,
+.role.pressed .role-title::before {
   opacity: 1;
   transition: none;
 }
