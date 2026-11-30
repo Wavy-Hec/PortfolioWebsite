@@ -249,6 +249,7 @@ html.js .later {
 }
 .item:focus-visible .item-name,
 .slot:focus-visible .slot-title,
+.next-save:focus-visible .slot-title,
 .role:focus-visible .role-title {
   text-decoration: underline var(--accent) 1px;
   text-underline-offset: 0.2em;
@@ -716,6 +717,25 @@ section.screen[data-route=''] {
   }
   .slot.is-selected .slot-line {
     color: var(--ink);
+  }
+}
+/* a phone's save ends on the next save, its row drawn as Work's list draws it, under the word Next */
+.next-save {
+  display: none;
+  outline: none;
+}
+@media (width < 720px) {
+  html.js .next-save {
+    display: block;
+    margin-top: 1.75rem;
+    padding-bottom: 0.625rem;
+  }
+  .next-word {
+    display: block;
+    color: var(--ink-dim);
+    font-size: var(--t-info);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
   }
 }
 /* a phone tall enough holds one pool over Work's list, under the top band: the lit save's object
@@ -1274,6 +1294,7 @@ html:not(.js) .jobs > li {
 }
 html.js .item:active,
 html.js .slot:active .slot-title,
+html.js .next-save:active .slot-title,
 html.js .role:active .role-title {
   color: var(--accent);
   transition: none;
@@ -1281,6 +1302,7 @@ html.js .role:active .role-title {
 .ctl:active::before,
 .item:active .item-name::before,
 .slot:active .slot-title::before,
+.next-save:active .slot-title::before,
 .role:active .role-title::before {
   opacity: 1;
   transition: none;

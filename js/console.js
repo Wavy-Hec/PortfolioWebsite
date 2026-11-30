@@ -433,6 +433,10 @@
     if (route) home.removeAttribute('aria-current');
     else home.setAttribute('aria-current', 'page');
     scroller.scrollTo({ top: y, behavior: 'instant' });
+    // a phone's Work comes back with its lit row in view, under the pool
+    if (route === 'work' && POOLED.matches) {
+      work.selected.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
     if (focus) headingOf(route).focus({ preventScroll: true });
     notify('enter', route);
   }
@@ -607,10 +611,33 @@
     back();
   });
 
-  nextControl.addEventListener('click', event => {
+  // a Next takes the save's place in history, so Back is always one step to Work
+  function goNext(event) {
     if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    go(nextControl.getAttribute('href').slice(1), true);
+    go(event.currentTarget.getAttribute('href').slice(1), true);
+  }
+  nextControl.addEventListener('click', goNext);
+
+  // on a phone a save ends on the next one, as its row in Work's list under the word Next, one
+  // target; the last save has none
+  work.items.slice(1).forEach((next, k) => {
+    const row = document.createElement('a');
+    row.className = 'next-save';
+    row.href = '#work/' + next.dataset.slug;
+    const word = document.createElement('span');
+    word.className = 'next-word';
+    word.textContent = 'Next';
+    row.append(
+      word,
+      next.querySelector('.slot-title').cloneNode(true),
+      next.querySelector('.slot-line').cloneNode(true),
+    );
+    row.addEventListener('click', goNext);
+    screens
+      .get('work/' + work.items[k].dataset.slug)
+      .querySelector('.save-text')
+      .append(row);
   });
 
   // the skip link goes to the screen's heading, not to an address of its own
