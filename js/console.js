@@ -1,6 +1,7 @@
 // The page's sections as screens, one at a time, each at its own address in the hash: the menu
 // (''), work, work/<slug>, experience, research and about. CONSOLE reads and changes the screen and
-// the selection; CONSOLE.on tells other scripts of 'leaving', 'leave', 'enter' and 'select'.
+// the selection; CONSOLE.on tells other scripts of 'leaving', 'leave', 'enter' and 'select', and
+// CONSOLE.PHONE and CONSOLE.POOLED are the windows of a phone and of one that holds Work's pool.
 (() => {
   'use strict';
 
@@ -287,6 +288,16 @@
     return opened && !screens.get(route).querySelector('.save-art > :not(.later)') ? opened : null;
   }
 
+  // a phone that holds Work's pool lights the open save's row, or else Work's first unless a row is
+  // lit, and counts it over the pool
+  function holdPool() {
+    const opened = slotOf(current);
+    if (POOLED.matches && (opened || (current === 'work' && !work.selected))) {
+      select(work, opened || work.items[0]);
+    }
+    showCount(countOf(current));
+  }
+
   function showCount(slot) {
     count.hidden = !slot;
     count.classList.toggle('held', current === 'work');
@@ -423,9 +434,8 @@
     }
     // Work comes back to the save that was open
     const opened = slotOf(route);
-    if (opened && (work.selected || POOLED.matches)) select(work, opened);
+    if (opened && work.selected) select(work, opened);
     where.replaceChildren(...whereOf(route));
-    showCount(countOf(route));
     backControl.hidden = !route;
     if (route) backControl.setAttribute('href', addressOf(parentOf(route)));
     const next = opened && work.items[work.items.indexOf(opened) + 1];
@@ -449,6 +459,7 @@
         select(work, y ? rowOnLine() : work.items[0]);
       }
     }
+    holdPool();
     if (focus) headingOf(route).focus({ preventScroll: true });
     notify('enter', route);
   }
@@ -545,6 +556,8 @@
   window.CONSOLE = {
     SCREEN_OUT_MS,
     SCREEN_IN_MS,
+    PHONE,
+    POOLED,
     route: () => current,
     selected() {
       const list = lists.get(current);
@@ -567,6 +580,16 @@
   document.documentElement.style.setProperty('--select-ms', (REDUCED ? 0 : SELECT_MS) + 'ms');
 
   addEventListener('hashchange', () => change(routeFromAddress(), savedY()));
+  // a phone turned so that its window lets go of Work's pool has no light in Work, as it lands
+  POOLED.addEventListener('change', () => {
+    if (!POOLED.matches && !FINE && work.selected) {
+      work.light(work.selected, false);
+      work.selected = null;
+      for (const item of work.items) item.tabIndex = item === work.items[0] ? 0 : -1;
+      where.replaceChildren(...whereOf(current));
+    }
+    holdPool();
+  });
   scroller.addEventListener(
     'scroll',
     () => {

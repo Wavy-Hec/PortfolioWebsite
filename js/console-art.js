@@ -351,7 +351,7 @@
     scene = window.SCENES.of(route);
     resized.observe(scene.screen);
     actors = scene.objects.map(actorOf);
-    const same = kept && actors.find(actor => actor.name === kept.name);
+    const same = kept && actors.find(actor => actor.name === kept.name && actor.target === 1);
     if (same) same.awake = kept.awake;
     const from = kept && !same ? 0 : levelAt(now);
     level = S.REDUCED || same ? LIT : { from, to: 1, since: now, ms: C.SCREEN_IN_MS };
@@ -364,8 +364,7 @@
   let keeping = false;
 
   function sharesPool(from, to) {
-    const stage = document.querySelector('[data-route="work"] .stage');
-    if (!lattice || getComputedStyle(stage).display === 'none') return false;
+    if (!lattice || !C.POOLED.matches) return false;
     const save = from === 'work' ? to : from;
     if ((from === 'work') === (to === 'work') || !save.startsWith('work/')) return false;
     if (from === 'work') {
@@ -416,7 +415,7 @@
   });
 
   // a window that starts or stops holding a phone's pool over Work's list shows Work another way
-  matchMedia('(width < 720px) and (height >= 480px)').addEventListener('change', () => {
+  C.POOLED.addEventListener('change', () => {
     if (lattice) stage(C.route());
   });
 

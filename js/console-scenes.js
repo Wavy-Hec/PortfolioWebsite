@@ -23,7 +23,6 @@
   // inside it, since a square reaches half a cell past its cell's center
   const FLOOR_PX = 12;
   const PHONE_CLEAR_PX = 10;
-  const PHONE = matchMedia('(width < 720px)');
 
   // an object the lattice draws: lit unless it stands at rest, still unless it turns or rocks, and
   // fitted to its box, or framed so that its picture stands in the box's middle
@@ -95,7 +94,7 @@
         const box = boxOf(room);
         const left = type.getBoundingClientRect().left;
         let pool = null;
-        if (box && PHONE.matches) {
+        if (box && C.PHONE.matches) {
           pool = poolAcross(box);
           return { pool, boxes: [pool && { ...box, h: box.h - FLOOR_PX }] };
         }
@@ -117,7 +116,7 @@
     const slots = [...screen.querySelectorAll('.slot')];
     const stage = screen.querySelector('.stage');
     const selected = C.selected();
-    if (getComputedStyle(stage).display !== 'none') {
+    if (C.POOLED.matches) {
       return {
         objects: slots.map(slot =>
           object(slot.dataset.slug, {
@@ -170,10 +169,9 @@
       sticky: art,
       place() {
         const box = boxOf(art);
-        const held = getComputedStyle(stage);
         // the art box's own height, but where a demo makes it taller than the pool Work holds
-        if (box && held.display !== 'none') {
-          const head = { ...box, h: Math.min(box.h, parseFloat(held.height)) };
+        if (box && C.POOLED.matches) {
+          const head = { ...box, h: Math.min(box.h, parseFloat(getComputedStyle(stage).height)) };
           return { pool: poolAcross(head), boxes: [objectIn(head)], foot: head.y + head.h };
         }
         const pool = box && poolIn(box);
