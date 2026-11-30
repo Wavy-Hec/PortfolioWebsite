@@ -1338,6 +1338,8 @@ html.js .role.pressed .role-title {
     inset: 2.75rem 0 3rem;
     -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
     mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
+    /* what focus brings into view comes to rest above the fade */
+    scroll-padding-bottom: 1.25rem;
   }
   a.skip {
     line-height: 2.75rem;

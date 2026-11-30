@@ -402,12 +402,11 @@
 
   function show(route, y, focus) {
     rest();
-    if (current !== null) notify('leave', current);
-    if (current === '' && !FINE) {
+    const from = current;
+    if (from !== null) notify('leave', from);
+    if (from === '' && !FINE) {
       lastOpened = menu.items.find(item => menu.value(item) === route) || lastOpened;
     }
-    // a phone's Work lights its first row until another is lit
-    if (route === 'work' && POOLED.matches && !work.selected) select(work, work.items[0]);
     reading = false;
     clearTimeout(readTimer);
     current = route;
@@ -438,9 +437,17 @@
     if (route) home.removeAttribute('aria-current');
     else home.setAttribute('aria-current', 'page');
     scroller.scrollTo({ top: y, behavior: 'instant' });
-    // a phone's Work comes back with its lit row in view, under the pool
+    // a phone's Work, back from a save, stands where its reading line meets that save's row; where
+    // the browser kept its place, it stays there and lights the row the line meets; entered afresh,
+    // it starts at its first row
     if (route === 'work' && POOLED.matches) {
-      work.selected.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      const left = slotOf(from);
+      if (left) {
+        select(work, left);
+        scroller.scrollTo({ top: scrollMeeting(left), behavior: 'instant' });
+      } else {
+        select(work, y ? rowOnLine() : work.items[0]);
+      }
     }
     if (focus) headingOf(route).focus({ preventScroll: true });
     notify('enter', route);
@@ -571,22 +578,41 @@
   let reading = false;
   let readTimer = 0;
 
-  function readList() {
-    const most = scroller.scrollHeight - scroller.clientHeight;
-    if (current !== 'work' || !POOLED.matches || most <= 0) return;
+  // the list's full scroll, and where its first row's middle, its last row's and any row's stand
+  // in the list
+  function readingLine() {
     const origin = scroller.getBoundingClientRect().top - scroller.scrollTop;
     const middle = slot => {
       const box = slot.getBoundingClientRect();
       return box.top + box.height / 2 - origin;
     };
-    const first = middle(work.items[0]);
-    const last = middle(work.items[work.items.length - 1]);
+    return {
+      most: scroller.scrollHeight - scroller.clientHeight,
+      first: middle(work.items[0]),
+      last: middle(work.items[work.items.length - 1]),
+      middle,
+    };
+  }
+
+  // the row the reading line meets where the list stands
+  function rowOnLine() {
+    const { most, first, last, middle } = readingLine();
     const line = first + (scroller.scrollTop / most) * (last - first);
     let nearest = work.items[0];
     for (const slot of work.items) {
       if (Math.abs(middle(slot) - line) < Math.abs(middle(nearest) - line)) nearest = slot;
     }
-    select(work, nearest);
+    return nearest;
+  }
+
+  // where the list stands when the reading line meets a row
+  function scrollMeeting(slot) {
+    const { most, first, last, middle } = readingLine();
+    return (most * (middle(slot) - first)) / (last - first);
+  }
+
+  function readList() {
+    if (current === 'work' && POOLED.matches) select(work, rowOnLine());
   }
 
   scroller.addEventListener(
