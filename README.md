@@ -8,32 +8,35 @@ dependencies.
 
 ## Files
 
-| Path                                                    | What it is                                                                                                                       |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                                            | The page: the fold, Work, Experience, Research, About and the footer                                                             |
-| `css/sumi.css`                                          | The one stylesheet                                                                                                               |
-| `js/sumi.js`                                            | The page's frame loop, the scripts that load as their section nears, the footer's secret                                         |
-| `js/sumi-fold.js`                                       | The fold's moon, and the height of the fold when the page stacks                                                                 |
-| `js/sumi-fighter.js`                                    | The fold's fighter: the lattice of squares he is drawn in, his light, and the stage (the kicks, the board, the bow, pause)       |
-| `js/fighter-hector.js`                                  | Hector himself: his body and materials, his stance and bow, and his three kicks as frame tables                                  |
-| `js/sumi-clips.js`                                      | The drone reel and the poker clip                                                                                                |
-| `js/sumi-track.js`                                      | FlowCount's tracker, running live on its plate                                                                                   |
-| `js/sumi-xray.js`                                       | The Go2 sketch you can drive                                                                                                     |
-| `js/sumi-results.js`                                    | The ICMLA paper's results                                                                                                        |
-| `js/sumi-search.js`                                     | The search toy: one room, three memories                                                                                         |
-| `js/sumi-ridge.js`                                      | The mountains before the footer, and the same range without its summit on the 404                                                |
-| `js/game.js`                                            | A hidden game, fetched only when someone finds it                                                                                |
-| `img/`                                                  | Raiden for the hidden game's codec portrait, the project plates, the About photograph, the résumé page and the link-preview card |
-| `media/`                                                | The drone reel's four clips and the poker clip, each with its poster                                                             |
-| `papers/`                                               | The ICMLA 2026 paper, the accepted version with IEEE's notice                                                                    |
-| `resume.html`                                           | The résumé as an image with its links laid over it                                                                               |
-| `Hector_Lugo_III_Resume.pdf`                            | The résumé, linked from `resume.html`                                                                                            |
-| `404.html`                                              | Served by GitHub Pages at any missing path                                                                                       |
-| `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The seal, as the tab and home-screen icon                                                                                        |
-| `sitemap.xml`                                           | The one page, for search engines                                                                                                 |
-| `_config.yml`                                           | Keeps `tools/` and this README out of the published site                                                                         |
-| `.editorconfig`, `.prettierrc.json`, `.prettierignore`  | How the files are formatted: Prettier for the CSS and JS, the HTML by hand                                                       |
-| `tools/`                                                | Scripts that make the images, the clips and the fold's still for visitors without script                                         |
+| Path                                                    | What it is                                                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `index.html`                                            | The page: the menu and a screen each for Work, every project, Experience, Research and About                             |
+| `css/console.css`                                       | The console's look: the field between its two bands, the type, and each screen's layout from a phone to a wide desktop   |
+| `css/demos.css`                                         | What the demos need beside the look: FlowCount's plate, the poker clip, the figures without scripting                    |
+| `js/console.js`                                         | The screens and their addresses in the hash, and the keys, pointer and touch that move through them                      |
+| `js/console-scenes.js`                                  | What the art shows on each screen: the Go2 in the menu, a save for each project, an opened save                          |
+| `js/console-art.js`                                     | The art's stage: one canvas behind the screens, its clock, and the band's Pause                                          |
+| `js/lattice.js`                                         | The art itself: meshes under one light, drawn as squares of light on whole device pixels (WebGL2)                        |
+| `js/solids.js`                                          | Loads the art's objects from `media/solids.bin`                                                                          |
+| `js/sumi.js`                                            | The page's frame loop, the scripts that load as their demo nears, and the dial that opens the hidden game                |
+| `js/sumi-clips.js`                                      | The drone reel and the poker clip                                                                                        |
+| `js/sumi-track.js`                                      | FlowCount's tracker, running live in its save                                                                            |
+| `js/sumi-xray.js`                                       | The Go2 sketch you can drive                                                                                             |
+| `js/sumi-results.js`                                    | The ICMLA paper's results                                                                                                |
+| `js/sumi-search.js`                                     | The search toy: one room, three memories                                                                                 |
+| `js/sumi-ridge.js`                                      | The mountains on the 404 page                                                                                            |
+| `js/game.js`                                            | A hidden game, fetched only when someone finds it                                                                        |
+| `img/`                                                  | The About photograph, the résumé page, the project plates, the hidden game's codec portrait and the link-preview card    |
+| `media/`                                                | The drone reel's four clips and the poker clip, each with its poster, and the art's objects with the Go2 model's license |
+| `papers/`                                               | The ICMLA 2026 paper, the accepted version with IEEE's notice                                                            |
+| `resume.html`                                           | The résumé as an image with its links laid over it                                                                       |
+| `Hector_Lugo_III_Resume.pdf`                            | The résumé, linked from `resume.html`                                                                                    |
+| `404.html`                                              | Served by GitHub Pages at any missing path                                                                               |
+| `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The seal, as the tab and home-screen icon                                                                                |
+| `sitemap.xml`                                           | The one page, for search engines                                                                                         |
+| `_config.yml`                                           | Keeps `tools/` and this README out of the published site                                                                 |
+| `.editorconfig`, `.prettierrc.json`, `.prettierignore`  | How the files are formatted: Prettier for the CSS and JS, the HTML by hand                                               |
+| `tools/`                                                | Scripts that make the images, the clips and the art's objects                                                            |
 
 ## Run it locally
 
@@ -41,25 +44,27 @@ dependencies.
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. The page also works opened straight from disk.
+Then open http://localhost:8000. The art needs the server: a page opened straight from disk is not allowed to fetch its
+objects.
 
 ## Tools
 
 Each one says at the top how to run it.
 
+- `make-solids.js` with `solids-shapes.js`: the art's objects, `media/solids.bin`. Each project's object and the seal are
+  drawn as distance fields; the Go2 comes from MuJoCo Menagerie's model in `go2-home.json.gz`.
 - `make-night.py`: Raiden for the hidden game's codec portrait, `img/raiden-night.png`, cut from Yoji Shinkawa's ink.
-- `make-type-still.html`: the fold's still for visitors without script, Hector's jumping back kick set in type by the
-  fighter's own scripts, 60 rows tall for wide screens and 32 for phones.
 - `make-plate.py`: the G1, RL in Isaac Lab and planet.txt project plates.
 - `make-media.sh`: the clips in `media/`, from the drone and poker repositories.
 - `make-about-photo.py`: the About photograph, in grayscale, from the original.
 - `build-resume-view.py`: `resume.html`'s two images and its links, from the PDF.
-- `og-card.html`: the link-preview card, a still of the fold: his jumping back kick at full extension.
+- `og-card.html`: the link-preview card.
 
 ## Deploy
 
 GitHub Pages builds `main` with Jekyll, which copies the pages unchanged and leaves out `tools/` and this README
-(`_config.yml`). After changing a file, add or bump the `?v=` where it is loaded: in `index.html` for the stylesheet,
-`js/sumi.js`, `js/sumi-fold.js`, `js/sumi-fighter.js`, `js/fighter-hector.js`, the images and the paper; in
-`resume.html` for its two images; in `js/sumi.js` for the scripts in `LAZY_SCRIPTS` and for `js/game.js`; in
-`js/game.js` for the codec portrait; in `404.html` for `js/sumi-ridge.js`, which it shares with the front page.
+(`_config.yml`). After changing a file, add or bump the `?v=` where it is loaded: in `index.html` for the two
+stylesheets, `js/console.js`, `js/sumi.js`, `js/console-scenes.js`, `js/console-art.js`, the images and the paper; in
+`js/console-art.js` for `js/lattice.js`, `js/solids.js` and `media/solids.bin`; in `resume.html` for its two images; in
+`js/sumi.js` for the scripts in `LAZY_SCRIPTS` and for `js/game.js`; in `js/game.js` for the codec portrait; in
+`404.html` for `js/sumi-ridge.js`.
