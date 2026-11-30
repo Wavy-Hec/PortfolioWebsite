@@ -579,6 +579,16 @@
   // the stylesheet times a change of selection by this
   document.documentElement.style.setProperty('--select-ms', (REDUCED ? 0 : SELECT_MS) + 'ms');
 
+  // and draws the selection's mark in whole device pixels at the window's ratio, followed as zoom or
+  // a move to another display changes it
+  function followRatio() {
+    document.documentElement.style.setProperty('--dpx', 1 / devicePixelRatio + 'px');
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', followRatio, {
+      once: true,
+    });
+  }
+  followRatio();
+
   addEventListener('hashchange', () => change(routeFromAddress(), savedY()));
   // a phone turned so that its window lets go of Work's pool has no light in Work, as it lands
   POOLED.addEventListener('change', () => {

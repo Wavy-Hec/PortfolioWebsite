@@ -34,9 +34,11 @@
   --column-gap: clamp(2rem, 5.5vw, 5.5rem);
   --side: clamp(18.75rem, 27vw, 27.5rem);
 
-  /* the selection's mark: 2 x 2 cells of the lattice, lit in bright accent squares a pixel apart */
-  --cell: 4px;
-  --square: 3px;
+  /* the selection's mark: 2 x 2 cells of the lattice, lit in bright accent squares a pixel apart,
+     each square and gap a whole number of device pixels, one of which js/console.js sets in --dpx */
+  --dpx: 1px;
+  --square: round(3px, var(--dpx));
+  --cell: calc(var(--square) + round(1px, var(--dpx)));
   --mark: calc(var(--cell) + var(--square));
   --mark-gap: 12px;
   --select-ms: 200ms;
@@ -1400,8 +1402,8 @@ html.js .role.pressed .role-title {
    top */
 @media (width < 720px) {
   :root {
-    --cell: 3px;
-    --square: 2px;
+    --square: round(2px, var(--dpx));
+    --cell: calc(var(--square) + round(1px, var(--dpx)));
     /* the mark hangs 6 px clear of the screen's edge */
     --mark-gap: 5px;
     --area: calc(100dvh - 5.75rem);
