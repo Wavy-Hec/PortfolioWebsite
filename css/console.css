@@ -425,9 +425,11 @@ a.skip:focus-visible {
   width: 0.62em;
   text-align: center;
 }
-/* Pause and Play in a box no narrower than a finger, so the control keeps its place */
+/* Pause and Play share one box as wide as the longer word, so the label keeps its place; a finger's
+   room on touch lies outside it */
 .band.bottom .pause {
-  min-width: 40px;
+  box-sizing: content-box;
+  width: 2.5rem;
   margin-left: auto;
 }
 
@@ -1360,11 +1362,14 @@ html.js .role.pressed .role-title {
   :root:has(section.screen[data-route='']:not([hidden])) .band-menu {
     display: none;
   }
-  /* Pause and Play share one box at the right gutter, so neither it nor Menu moves */
+  /* Pause and Play share one box at the right gutter, so neither it nor Menu moves, and in any face
+     the word stays on the band's one line */
   .band.top .pause {
     width: 3rem;
     margin-left: 1rem;
+    padding-left: 0;
     text-align: right;
+    white-space: nowrap;
   }
   :root:has(section.screen[data-route='']:not([hidden])) .band.top .pause {
     margin-left: auto;
@@ -1398,5 +1403,13 @@ html.js .role.pressed .role-title {
   .band-where,
   .band.bottom .next {
     display: none;
+  }
+}
+/* where the art may move, Pause's box is held from the first paint, before the art arrives and
+   after it fails, so Menu beside it never moves */
+@media (width < 720px) and (prefers-reduced-motion: no-preference) {
+  .band.top .pause[hidden] {
+    display: inline-block !important;
+    visibility: hidden;
   }
 }
