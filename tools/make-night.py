@@ -16,7 +16,7 @@ IMG = HERE.parent / "img"
 PAPER = (233, 231, 226)
 # grey 20, within 2 of the page's sumi (#141416)
 SUMI = (20, 20, 20)
-# the moon in css/sumi.css (--mx, --my, --md) as fractions of the plate: his shade keeps off it
+# the moon of the earlier page, as fractions of the plate: his shade keeps off it
 MOON_X, MOON_Y, MOON_D = 0.345, 0.19, 0.315
 # the painting draws his back in the ink of the block behind him: the top is set by hand
 BODY_TOP = [(56, 318), (100, 308), (150, 302), (200, 300), (250, 297), (300, 297), (330, 300),

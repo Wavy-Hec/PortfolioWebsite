@@ -12,7 +12,7 @@ dependencies.
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `index.html`                                            | The page: the menu and a screen each for Work, every project, Experience, Research and About                             |
 | `css/console.css`                                       | The console's look: the field between its two bands, the type, and each screen's layout from a phone to a wide desktop   |
-| `css/demos.css`                                         | What the demos need beside the look: FlowCount's plate, the poker clip, the figures without scripting                    |
+| `css/demos.css`                                         | Beside the look: FlowCount's plate, the poker clip, the summit, the hidden game's alert, the figures without scripting   |
 | `js/console.js`                                         | The screens and their addresses in the hash, and the keys, pointer and touch that move through them                      |
 | `js/console-scenes.js`                                  | What the art shows on each screen: the Go2 in the menu, a save for each project, an opened save                          |
 | `js/console-art.js`                                     | The art's stage: one canvas behind the screens, its clock, and the band's Pause                                          |
@@ -24,9 +24,9 @@ dependencies.
 | `js/sumi-xray.js`                                       | The Go2 sketch you can drive                                                                                             |
 | `js/sumi-results.js`                                    | The ICMLA paper's results                                                                                                |
 | `js/sumi-search.js`                                     | The search toy: one room, three memories                                                                                 |
-| `js/sumi-ridge.js`                                      | The mountains on the 404 page                                                                                            |
+| `js/sumi-ridge.js`                                      | The summit at the foot of About, and the same range without it on the 404                                                |
 | `js/game.js`                                            | A hidden game, fetched only when someone finds it                                                                        |
-| `img/`                                                  | The About photograph, the résumé page, the project plates, the hidden game's codec portrait and the link-preview card    |
+| `img/`                                                  | The About photograph, the résumé page, the hidden game's codec portrait, the link-preview card, the old project plates   |
 | `media/`                                                | The drone reel's four clips and the poker clip, each with its poster, and the art's objects with the Go2 model's license |
 | `papers/`                                               | The ICMLA 2026 paper, the accepted version with IEEE's notice                                                            |
 | `resume.html`                                           | The résumé as an image with its links laid over it                                                                       |
@@ -58,13 +58,14 @@ Each one says at the top how to run it.
 - `make-media.sh`: the clips in `media/`, from the drone and poker repositories.
 - `make-about-photo.py`: the About photograph, in grayscale, from the original.
 - `build-resume-view.py`: `resume.html`'s two images and its links, from the PDF.
-- `og-card.html`: the link-preview card.
+- `og-card.html`: made the link-preview card from the earlier page's fold. It does not run on the console page.
 
 ## Deploy
 
 GitHub Pages builds `main` with Jekyll, which copies the pages unchanged and leaves out `tools/` and this README
 (`_config.yml`). After changing a file, add or bump the `?v=` where it is loaded: in `index.html` for the two
 stylesheets, `js/console.js`, `js/sumi.js`, `js/console-scenes.js`, `js/console-art.js`, the images and the paper; in
-`js/console-art.js` for `js/lattice.js`, `js/solids.js` and `media/solids.bin`; in `resume.html` for its two images; in
-`js/sumi.js` for the scripts in `LAZY_SCRIPTS` and for `js/game.js`; in `js/game.js` for the codec portrait; in
-`404.html` for `js/sumi-ridge.js`.
+`js/console-art.js` for `js/lattice.js` and `js/solids.js`; in `js/console-art.js` and `js/solids.js`, the same number in
+both, for `media/solids.bin`; in `resume.html` for its two images; in `js/sumi.js` for the scripts in `LAZY_SCRIPTS` and
+for `js/game.js`; in `js/game.js` for the codec portrait; in `404.html` for `js/sumi-ridge.js`, which it shares with the
+front page.

@@ -1,6 +1,8 @@
 // Builds media/solids.bin from the drawings in solids-shapes.js: the saves' objects, the seal and
 // the startup's boxes by marching cubes, and the Go2 from go2-home.json.gz (MuJoCo Menagerie's
 // unitree_go2 meshes posed in its home keyframe, vertices clustered at 4 mm), each in one skin.
+//
+//   node tools/make-solids.js
 'use strict';
 
 const fs = require('fs');
