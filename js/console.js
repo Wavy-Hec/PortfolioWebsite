@@ -285,7 +285,7 @@
     if (!POOLED.matches) return null;
     if (route === 'work') return work.selected;
     const opened = slotOf(route);
-    return opened && !screens.get(route).querySelector('.save-art > :not(.later)') ? opened : null;
+    return opened && !screens.get(route).querySelector('.save-art.demo') ? opened : null;
   }
 
   // a phone that holds Work's pool lights the open save's row, or else Work's first unless a row is

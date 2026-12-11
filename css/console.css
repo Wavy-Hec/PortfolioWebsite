@@ -450,12 +450,13 @@ a.skip:focus-visible {
   width: 1.24em;
   text-align: center;
 }
-/* Pause and Play share one box as wide as the longer word, so the label keeps its place; a finger's
-   room on touch lies outside it */
+/* Pause and Play share one box as wide as the longer word at the label's own size, so the label
+   keeps its place and its line; a finger's room on touch lies outside it */
 .band.bottom .pause {
   box-sizing: content-box;
-  width: 2.5rem;
+  width: 2.8em;
   margin-left: auto;
+  white-space: nowrap;
 }
 
 /* titles, words and small print, shared by every screen */
@@ -827,9 +828,8 @@ section.screen[data-route=''] {
     height: var(--stage);
     aspect-ratio: auto;
   }
-  html.js .save-art:has(> :not(.later)) {
+  html.js .save-art.demo {
     height: auto;
-    padding-top: 0.75rem;
   }
 }
 @media (width >= 720px) {
@@ -1039,8 +1039,8 @@ section.screen[data-route^='work/'] {
 
 /* on a window taller than wide the art stands over the words, sized to what it shows: an object's
    pool a square across the screen, as tall as most of the height allows, and a demo its own height.
-   The two stand together in the middle of the screen, but for at most a fifth of the height under
-   them, so a short demo has the rest over it */
+   The two stand together in the middle of the screen: an object's save with at most a fifth of the
+   height under it, a demo's, which is shorter, with as much under it as over it */
 @media (width >= 1025px) and (aspect-ratio < 1) {
   section.screen[data-route^='work/'] {
     display: flex;
@@ -1057,6 +1057,9 @@ section.screen[data-route^='work/'] {
   section.screen[data-route^='work/']::after {
     max-height: calc(var(--area) / 5 - var(--pad) - 1rem);
   }
+  section.screen[data-route^='work/']:has(> .save-art.demo)::after {
+    max-height: none;
+  }
   .save-art {
     position: static;
     align-self: center;
@@ -1065,7 +1068,7 @@ section.screen[data-route^='work/'] {
     aspect-ratio: 1;
   }
   /* a demo's last line of controls keeps a line's room from the title */
-  .save-art:has(> :not(.later)) {
+  .save-art.demo {
     width: 100%;
     aspect-ratio: auto;
     padding-bottom: 1rem;

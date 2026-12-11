@@ -97,7 +97,7 @@
     ['.results', 'js/sumi-results.js?v=2'],
     ['.search', 'js/sumi-search.js?v=2'],
     ['.xray', 'js/sumi-xray.js?v=17'],
-    ['.track', 'js/sumi-track.js?v=5'],
+    ['.track', 'js/sumi-track.js?v=6'],
     ['.ridge', 'js/sumi-ridge.js?v=3'],
   ];
   const waiting = new Map();

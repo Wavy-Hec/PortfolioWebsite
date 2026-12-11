@@ -1,26 +1,42 @@
-// The FlowCount plate, live: FlowCount's tracker (flowcount/tracker.py) and line counter
-// (flowcount/analytics/line_counter.py), ported, following synthetic traffic under an overpass.
-// Under reduced motion the first frame holds.
+// The FlowCount plate, live in its save: FlowCount's tracker (flowcount/tracker.py) and line
+// counter (flowcount/analytics/line_counter.py), ported, following synthetic traffic under an
+// overpass, in the page's tones. It runs while its save shows, and stands still with the art
+// (CONSOLE.still) and under reduced motion.
 (() => {
   'use strict';
 
   const S = window.SUMI;
+  const C = window.CONSOLE;
   const root = document.querySelector('.track');
   const canvas = root && root.querySelector('canvas');
   if (!canvas) return;
 
-  const pause = root.querySelector('.pause');
-  const bandPause = document.querySelector('.band.top .pause, .band.bottom .pause');
+  const ROUTE = root.closest('section.screen').dataset.route;
   const toggle = root.querySelector('.raw');
   const summary = root.querySelector('.sr-only');
   const totals = summary.querySelector('.totals');
-  const ctx = canvas.getContext('2d');
+  // the plate's canvases keep their pixels in memory: its first frames do not wait while the GPU
+  // takes up 2D drawing, and the labels' sheet is read back at once
+  const IN_MEMORY = { willReadFrequently: true };
+  const ctx = canvas.getContext('2d', IN_MEMORY);
 
-  // the console's field, and the cool white of its lit squares
-  const GROUND = '#07060c';
-  const INK = '#e9eef5';
+  // the plate's tones are the page's (css/console.css), read as it starts
+  const TONES = {
+    field: '--field',
+    fogLow: '--fog-low',
+    fog: '--fog',
+    fogLit: '--fog-lit',
+    dim: '--sq-dim',
+    mid: '--sq-mid',
+    bright: '--sq-bright',
+    accent: '--accent',
+    ink: '--ink',
+    inkHi: '--ink-hi',
+  };
+  const tone = {};
   const DPR = Math.min(2, devicePixelRatio || 1);
   const MONO = '"Share Tech Mono", ui-monospace, Menlo, Consolas, monospace';
+  const FACE = `10px ${MONO}`;
 
   // the scene is laid out in the plate's pixels; speeds are per video frame
   const PLATE_W = 640;
@@ -36,8 +52,8 @@
   const SHADOW = [240, 262];
   const COUNT_X = 472;
   // brush widths, and how far the count line runs past the road's edges
-  const DECK_EDGE = 4.6;
-  const COUNT_LINE = 4.6;
+  const ROAD_EDGE = 3;
+  const DECK_EDGE = 3;
   const COUNT_REACH = 16;
   const LANES = [
     { y: 108, heading: -1, speed: 4.6, trucks: 0.35 },
@@ -46,6 +62,7 @@
     { y: 252, heading: 1, speed: 4.8, trucks: 0.35 },
   ];
   const SIZE = { car: [42, 21], truck: [74, 25] };
+  const CAB_LENGTH = 14;
   const FOLLOWING_GAP = 100;
   const SPAWN_MIN_FRAMES = 70;
   const SPAWN_SPREAD_FRAMES = 80;
@@ -428,7 +445,7 @@
     const [length, width] = SIZE[kind];
     const x = heading > 0 ? -length / 2 - 8 : PLATE_W + length / 2 + 8;
     const variant = spawned++ % VARIANTS;
-    vehicles.push({ kind, lane, heading, length, width, speed, x, prevX: x, variant, missed: 0 });
+    vehicles.push({ kind, lane, heading, length, width, speed, x, variant, missed: 0 });
   }
 
   function laneHeldForWrongWay(lane) {
@@ -468,7 +485,6 @@
         const room = Math.abs(leader.x - v.x) - (leader.length + v.length) / 2 - FOLLOWING_GAP;
         move = Math.max(0, Math.min(move, room));
       }
-      v.prevX = v.x;
       v.x += v.heading * move;
       leaders.set(key, v);
     }
@@ -510,7 +526,6 @@
         ],
         classLabel: v.kind,
         confidence: unsure ? 0.15 + noise() * 0.3 : 0.55 + noise() * 0.4,
-        vehicle: v,
       });
     }
     return detections;
@@ -520,7 +535,6 @@
   const flagged = new Set();
   let detections = [];
   let tracks = [];
-  let previousBoxes = new Map();
   let west = 0;
   let east = 0;
 
@@ -550,7 +564,6 @@
     frame++;
     moveTraffic();
     detections = detect();
-    previousBoxes = new Map(tracks.map(t => [t.id, t.bbox]));
     tracks = tracker.update(detections);
     for (const id of westbound.update(tracks, frame)) flagged.add(id);
     for (const id of eastbound.update(tracks, frame)) flagged.add(id);
@@ -565,21 +578,25 @@
     }
   }
 
-  // every edge on a whole device pixel, so the plate stays ink and ground
+  // every edge on a whole device pixel, so each pixel of the plate is one of the page's tones
   let scale = 1;
   let bareIds = false;
   let labelPx = 11;
   let tagType = null;
   let totalType = null;
   let background = null;
-  let strips = [];
-  let alertStrip = null;
-  let dabs = null;
+  let sprites = null;
   let laidOutWidth = 0;
   let showRaw = false;
 
   const at = value => Math.round(value * scale);
-  const lerp = (a, b, f) => a + (b - a) * f;
+
+  function readTones() {
+    const style = getComputedStyle(document.documentElement);
+    for (const [name, property] of Object.entries(TONES)) {
+      tone[name] = style.getPropertyValue(property).trim();
+    }
+  }
 
   // a dry-brush stroke, in plate units, stamped in whole-pixel squares
   function brush(g, random, x1, y1, x2, y2, width, dry) {
@@ -622,71 +639,24 @@
   }
 
   function offscreen(width, height) {
-    const g = document.createElement('canvas').getContext('2d');
+    const g = document.createElement('canvas').getContext('2d', IN_MEMORY);
     g.canvas.width = width;
     g.canvas.height = height;
-    g.fillStyle = INK;
     return g;
-  }
-
-  // a stroke in a strip of its own, drawn with the road and again over the tags so no tag cuts it
-  function paintStrip(x, width, seed, runs) {
-    const half = at(width / 2 + 3);
-    const g = offscreen(2 * half, canvas.height);
-    const random = mulberry32(seed);
-    g.translate(half - at(x), 0);
-    for (const [from, to, dry] of runs) brush(g, random, x, from, x, to, width, dry);
-    const left = at(x) - half;
-    const pixels = g.getImageData(0, 0, 2 * half, canvas.height).data;
-    const ink = [];
-    for (let y = 0; y < canvas.height; y++) {
-      const spans = [];
-      for (let i = 0; i < 2 * half; i++) {
-        if (!pixels[(y * 2 * half + i) * 4 + 3]) continue;
-        if (spans[spans.length - 1] === left + i) spans[spans.length - 1]++;
-        else spans.push(left + i, left + i + 1);
-      }
-      ink.push(spans);
-    }
-    return { image: g.canvas, left, ink };
-  }
-
-  function addInk(path, strip, x, top, width, height) {
-    for (let row = top; row < top + height; row++) {
-      const spans = strip.ink[row];
-      for (let i = 0; i < spans.length; i += 2) {
-        const from = Math.max(spans[i], x);
-        const to = Math.min(spans[i + 1], x + width);
-        if (from < to) path.rect(from, row, to - from, 1);
-      }
-    }
-  }
-
-  function paintStrips() {
-    // the count line is brushed out from the median, so both its ends are dry
-    const count = [
-      [MEDIAN_Y, ROAD_TOP - COUNT_REACH, 0.15],
-      [MEDIAN_Y, ROAD_BOTTOM + COUNT_REACH, 0.15],
-    ];
-    strips = [
-      paintStrip(DECK[0], DECK_EDGE, 5, [[-6, PLATE_H + 6, 0.35]]),
-      paintStrip(DECK[1], DECK_EDGE, 6, [[PLATE_H + 6, -6, 0.35]]),
-      paintStrip(COUNT_X, COUNT_LINE, 8, count),
-    ];
-    alertStrip = paintStrip(COUNT_X, 2 * COUNT_LINE, 9, count);
   }
 
   function paintRoad() {
     const g = offscreen(canvas.width, canvas.height);
     const random = mulberry32(3);
-    g.fillStyle = GROUND;
+    g.fillStyle = tone.field;
     g.fillRect(0, 0, canvas.width, canvas.height);
-    g.fillStyle = INK;
-    brush(g, random, -6, ROAD_TOP - 4, PLATE_W + 6, ROAD_TOP - 4, 7.5, 0.45);
-    brush(g, random, PLATE_W + 6, ROAD_BOTTOM + 4, -6, ROAD_BOTTOM + 4, 7.5, 0.45);
+    g.fillStyle = tone.fogLit;
+    brush(g, random, -6, ROAD_TOP - 4, PLATE_W + 6, ROAD_TOP - 4, ROAD_EDGE, 0.45);
+    brush(g, random, PLATE_W + 6, ROAD_BOTTOM + 4, -6, ROAD_BOTTOM + 4, ROAD_EDGE, 0.45);
     for (const y of LANE_LINES) {
       for (let x = 4; x < PLATE_W; x += 36) brush(g, random, x, y, x + 15, y, 2, 0.3);
     }
+    g.fillStyle = tone.fog;
     for (const y of [MEDIAN_Y - 5, MEDIAN_Y + 5]) brush(g, random, -6, y, PLATE_W + 6, y, 1.6, 0.3);
 
     g.save();
@@ -706,37 +676,64 @@
     }
     g.restore();
 
-    g.fillStyle = GROUND;
+    g.fillStyle = tone.field;
     g.fillRect(at(DECK[0]), 0, at(DECK[1]) - at(DECK[0]), canvas.height);
-    g.fillStyle = INK;
+    g.fillStyle = tone.fog;
     const centre = (DECK[0] + DECK[1]) / 2;
     for (let y = 6; y < PLATE_H; y += 36) brush(g, random, centre, y, centre, y + 15, 1.8, 0.3);
-    for (const strip of strips) g.drawImage(strip.image, strip.left, 0);
+    g.fillStyle = tone.fogLit;
+    brush(g, mulberry32(5), DECK[0], -6, DECK[0], PLATE_H + 6, DECK_EDGE, 0.35);
+    brush(g, mulberry32(6), DECK[1], PLATE_H + 6, DECK[1], -6, DECK_EDGE, 0.35);
     background = g.canvas;
   }
 
-  // one dab from the vehicle's front, so the dry end trails; a truck is two
-  function paintVehicle(kind, heading, seed) {
-    const [length, width] = SIZE[kind];
-    const margin = Math.ceil(2 * scale);
-    const g = offscreen(at(length) + 2 * margin, at(width) + 2 * margin);
-    const random = mulberry32(seed);
-    g.translate(margin, margin);
-    const front = heading > 0 ? length : 0;
-    const back = length - front;
-    if (kind === 'truck') {
-      const cab = front - heading * 14;
-      brush(g, random, front, width / 2, cab, width / 2, width - 4, 0.05);
-      brush(g, random, cab - heading * 3, width / 2, back, width / 2, width, 0.07);
-    } else {
-      brush(g, random, front, width / 2, back, width / 2, width, 0.07);
-    }
-    return { image: g.canvas, margin };
+  // the art's squares (js/lattice.js) at the plate's ratio, in device px: the pitch, 4 CSS px from
+  // 720 px wide and 3 below, then a dim, a mid and a bright square's side
+  function squareSizes() {
+    if (DPR < 1.375) return [5, 2, 3, 4];
+    if (DPR < 1.75) return [6, 2, 4, 5];
+    return innerWidth < 720 ? [6, 3, 4, 5] : [8, 3, 5, 7];
   }
 
-  // glyph coverage cut at 40 %: a cut at half loses the thin bars of a T or a 7
-  const GLYPHS = '·0123456789ACGKNORTUWY';
-  const COVERAGE_CUT = 0.4 * 255;
+  // how far behind its front a vehicle's squares are lit, in its length
+  const LIT_TO = 0.25;
+
+  // a vehicle in the art's squares on the field: two bright lamps at its front, the columns behind
+  // them lit to a ragged edge, the rest dim; a truck's cab stands a column clear of its load
+  function paintVehicle(kind, heading, seed) {
+    const [length, width] = SIZE[kind];
+    const [pitch, dim, mid, bright] = squareSizes();
+    const columns = Math.max(3, Math.round(at(length) / pitch));
+    const rows = Math.max(2, Math.round(at(width) / pitch));
+    const cab = kind === 'truck' ? Math.max(1, Math.round((CAB_LENGTH / length) * columns)) : -1;
+    const g = offscreen(columns * pitch, rows * pitch);
+    const random = mulberry32(seed);
+    g.fillStyle = tone.field;
+    g.fillRect(0, 0, columns * pitch, rows * pitch);
+    for (let i = 0; i < columns; i++) {
+      if (i === cab) continue;
+      const column = heading > 0 ? columns - 1 - i : i;
+      for (let j = 0; j < rows; j++) {
+        let side = dim;
+        g.fillStyle = tone.dim;
+        if ((i + random() - 0.5) / columns < LIT_TO) {
+          side = mid;
+          g.fillStyle = tone.mid;
+        }
+        if (i === 0 && (j === 0 || j === rows - 1)) {
+          side = bright;
+          g.fillStyle = tone.bright;
+        }
+        const inset = Math.floor((pitch - side) / 2);
+        g.fillRect(column * pitch + inset, j * pitch + inset, side, side);
+      }
+    }
+    return g.canvas;
+  }
+
+  // glyph coverage cut at 30 %: a higher cut loses the arm of an r and the top of an o at 11 px
+  const GLYPHS = '·0123456789CTacgknoruwy';
+  const COVERAGE_CUT = 0.3 * 255;
 
   function cutType(size) {
     ctx.font = `${size}px ${MONO}`;
@@ -762,7 +759,15 @@
     };
     // the row that digits and capitals centre on
     const middle = baseline - Math.round(digit.actualBoundingBoxAscent / 2);
-    return { size, step, baseline, height, middle, ink: sheet(INK), ground: sheet(GROUND) };
+    return {
+      size,
+      step,
+      baseline,
+      height,
+      middle,
+      lit: sheet(tone.inkHi),
+      field: sheet(tone.field),
+    };
   }
 
   function print(type, sheet, text, x, top) {
@@ -792,8 +797,9 @@
     canvas.height = Math.round(height * DPR);
     scale = canvas.width / PLATE_W;
     bareIds = width < 400;
-    // labels at the site's 11 css px, growing to 12 on the largest plates
-    labelPx = Math.round(Math.min(12, Math.max(11, width / 48)) * DPR);
+    // labels 11 px tall where a rem is 16, so they grow with the frame on a large display
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    labelPx = Math.round((11 / 16) * rem * DPR);
     return true;
   }
 
@@ -803,9 +809,9 @@
   }
 
   function paintVehicles() {
-    dabs = {};
+    sprites = {};
     for (const kind of Object.keys(SIZE)) {
-      dabs[kind] = [-1, 1].map(heading =>
+      sprites[kind] = [-1, 1].map(heading =>
         Array.from({ length: VARIANTS }, (_, i) =>
           paintVehicle(kind, heading, 40 * i + heading + 2),
         ),
@@ -831,26 +837,30 @@
     dashes(path, x2 - thickness, y1 + thickness, thickness, side, on, off);
   }
 
-  function draw(alpha) {
-    const hairline = Math.max(1, Math.round(DPR));
+  const NAMES = { car: 'Car', truck: 'Truck' };
+
+  function draw() {
+    const hairline = Math.max(1, Math.round(scale));
     ctx.drawImage(background, 0, 0);
 
     if (showRaw) {
       const dot = 2 * hairline;
       const raw = new Path2D();
       for (const det of detections) {
-        const v = det.vehicle;
-        const shift = lerp(v.prevX, v.x, alpha) - v.x;
-        const [x1, y1, x2, y2] = det.bbox;
-        const box = [x1 + shift, y1, x2 + shift, y2].map(at);
-        outline(raw, box, dot, dot, det.confidence < TRACK_HIGH_THRESH ? 3 * dot : dot);
+        outline(
+          raw,
+          det.bbox.map(at),
+          dot,
+          dot,
+          det.confidence < TRACK_HIGH_THRESH ? 3 * dot : dot,
+        );
       }
-      ctx.fillStyle = INK;
+      ctx.fillStyle = tone.fogLit;
       ctx.fill(raw);
     }
 
-    // a tag's ground goes down before the vehicles, so it never covers one, and its ink after the
-    // boxes
+    // a tag's ground goes down before the vehicles, so it never covers one, and its letters after
+    // the boxes
     const pad = 2 * hairline;
     const half = Math.round(labelPx * 0.4);
     const solid = new Path2D();
@@ -868,34 +878,38 @@
       // the detector has lost a vehicle half off the plate, so a coasting box there follows nothing
       const centre = (track.bbox[0] + track.bbox[2]) / 2;
       if (track.timeSinceUpdate > 0 && (centre < 0 || centre > PLATE_W)) continue;
-      const before = previousBoxes.get(track.id);
-      const box = track.bbox.map((value, i) => at(before ? lerp(before[i], value, alpha) : value));
+      const box = track.bbox.map(at);
       const weight = flagged.has(track.id) ? 2 * hairline : hairline;
       if (track.timeSinceUpdate === 0) outline(solid, box, weight, Infinity, 0);
       else outline(coasting, box, weight, 4 * hairline, 3 * hairline);
 
       const heading = headings.get(track.id);
       if (!heading) continue;
-      const name = bareIds ? String(track.id) : `${track.classLabel} ${track.id}`.toUpperCase();
-      const flag = flagged.has(track.id) && place(`${name} · WRONG WAY`, box, heading);
+      const name = bareIds ? String(track.id) : `${NAMES[track.classLabel]} ${track.id}`;
+      const flag = flagged.has(track.id) && place(`${name} · wrong way`, box, heading);
       const tag = flag || place(name, box, heading);
       if (tag) tags.push(tag);
     }
-    ctx.fillStyle = GROUND;
+    ctx.fillStyle = tone.field;
     for (const tag of tags) {
       ctx.fillRect(tag.x - pad, tag.y - half - pad, tag.width + 2 * pad, 2 * (half + pad));
     }
+    // the count line lies over the tags' grounds, so no tag cuts it; an alert doubles it
     const alerting = Math.max(westbound.alertUntilFrame, eastbound.alertUntilFrame) >= frame;
-    const structure = alerting ? [...strips, alertStrip] : strips;
-    for (const strip of structure) ctx.drawImage(strip.image, strip.left, 0);
+    const lineTop = at(ROAD_TOP - COUNT_REACH);
+    const lineBottom = at(ROAD_BOTTOM + COUNT_REACH);
+    const lineHalf = alerting ? 2 * hairline : hairline;
+    const line = [at(COUNT_X) - lineHalf, lineTop, 2 * lineHalf, lineBottom - lineTop];
+    ctx.fillStyle = tone.accent;
+    ctx.fillRect(...line);
 
     const deckLeft = at(DECK[0] - 2);
     const deckRight = at(DECK[1] + 2);
     for (const v of vehicles) {
-      const { image, margin } = dabs[v.kind][v.heading > 0 ? 1 : 0][v.variant];
-      const x = at(lerp(v.prevX, v.x, alpha) - v.length / 2) - margin;
-      const y = at(LANES[v.lane].y - v.width / 2) - margin;
+      const image = sprites[v.kind][v.heading > 0 ? 1 : 0][v.variant];
       const { width, height } = image;
+      const x = at(v.x) - Math.round(width / 2);
+      const y = at(LANES[v.lane].y) - Math.round(height / 2);
       const leftColumns = Math.min(width, deckLeft - x);
       const rightFrom = Math.max(0, deckRight - x);
       if (leftColumns > 0) {
@@ -907,37 +921,23 @@
       }
     }
 
-    ctx.fillStyle = INK;
+    ctx.fillStyle = tone.ink;
     ctx.fill(solid);
     ctx.fill(coasting);
-    for (const { text, x, y } of tags) print(tagType, tagType.ink, text, x, y - tagType.middle);
+    for (const { text, x, y } of tags) print(tagType, tagType.lit, text, x, y - tagType.middle);
 
-    // where a tag crosses a stroke, its letters print in the ground's colour through a clip of the
-    // stroke's ink
-    const crossing = [];
-    const onInk = new Path2D();
-    for (const tag of tags) {
-      const { x, width } = tag;
-      const top = tag.y - tagType.middle;
-      const under = structure.filter(s => s.left < x + width && s.left + s.image.width > x);
-      for (const strip of under) addInk(onInk, strip, x, top, width, tagType.height);
-      if (under.length) crossing.push(tag);
-    }
-    if (crossing.length) {
-      ctx.save();
-      ctx.clip(onInk);
-      for (const { text, x, y } of crossing) {
-        print(tagType, tagType.ground, text, x, y - tagType.middle);
-      }
-      ctx.restore();
-    }
+    // where a tag crosses the count line, its letters show in the field's tone through the line
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(...line);
+    ctx.clip();
+    for (const { text, x, y } of tags) print(tagType, tagType.field, text, x, y - tagType.middle);
+    ctx.restore();
 
     const { size } = totalType;
     const arrows = new Path2D();
     const shaft = Math.round(size * 0.7);
     const gap = Math.round(size * 0.4);
-    const lineTop = at(ROAD_TOP - COUNT_REACH);
-    const lineBottom = at(ROAD_BOTTOM + COUNT_REACH);
     const ends = [
       [west, -1, lineTop - Math.round(size * 0.55)],
       [east, 1, lineBottom + Math.round(size * 1.3)],
@@ -948,70 +948,95 @@
       const tip = direction < 0 ? left : left + shaft;
       const middle = baseline - Math.round(size * 0.34);
       arrow(arrows, tip, middle, direction, shaft, Math.round(size * 0.3), hairline);
-      print(totalType, totalType.ink, text, left + shaft + gap, baseline - totalType.baseline);
+      print(totalType, totalType.lit, text, left + shaft + gap, baseline - totalType.baseline);
     }
+    ctx.fillStyle = tone.inkHi;
     ctx.fill(arrows);
   }
 
   let acc = 0;
 
-  // the page's loop caps dt at 50 ms, under one frame, so a tick takes at most one step
+  // the plate draws at the tracker's own step. The page's loop caps dt at 50 ms, under one frame,
+  // so a tick takes at most one step
   function tick(dt) {
     acc += dt;
-    if (acc >= FRAME_S) {
-      step();
-      acc -= FRAME_S;
-    }
-    draw(acc / FRAME_S);
+    if (acc < FRAME_S) return;
+    acc -= FRAME_S;
+    step();
+    draw();
+  }
+
+  // opened by its own address, the plate can start before the stylesheet that brings its labels'
+  // face: they are cut in the fallback, and again once the face is in
+  function awaitFace() {
+    const cutAgain = faces => {
+      if (!faces.length) {
+        awaitFace();
+        return;
+      }
+      cutTypes();
+      if (root.classList.contains('live')) draw();
+    };
+    // a face that cannot be fetched leaves the fallback
+    const keep = () => {};
+    document.fonts.addEventListener(
+      'loadingdone',
+      () => document.fonts.load(FACE).then(cutAgain, keep),
+      { once: true },
+    );
   }
 
   const nextTask = () => new Promise(resolve => setTimeout(resolve));
 
-  const repaint = [cutTypes, paintStrips, paintRoad, paintVehicles];
+  const repaint = [cutTypes, paintRoad, paintVehicles];
 
-  // the size, each part and the first frame in a task of their own, so none is long
-  async function start() {
-    for (const part of [resize, ...repaint]) {
+  // the tones, the size, each part and the first frame in a task of their own, so none is long
+  async function start(faces) {
+    if (!faces.length) awaitFace();
+    for (const part of [readTones, resize, ...repaint]) {
       await nextTask();
       part();
     }
     await nextTask();
-    draw(0);
-    if (S.REDUCED) root.classList.add('still');
+    draw();
     root.classList.add('live');
     summary.hidden = false;
-    // the object that stood in the plate's place leaves (js/console-art.js)
-    root.dispatchEvent(new Event('demodrawn', { bubbles: true }));
 
     toggle.addEventListener('click', () => {
       showRaw = !showRaw;
       toggle.setAttribute('aria-pressed', String(showRaw));
-      draw(acc / FRAME_S);
+      draw();
     });
 
-    // the band's Pause holds the traffic with the art; where the band shows none, the plate's own
-    // button does (css/demos.css)
+    // the traffic moves while its save shows and its plate is on the screen, unless the visitor
+    // asked for less motion or the page's motion is held (js/console-art.js)
+    let shown = C.route() === ROUTE;
     let onScreen = false;
-    let held = false;
     let running = false;
     const run = () => {
-      const wanted = onScreen && !(bandPause.hidden ? held : window.CONSOLE.paused());
-      if (wanted && !running) S.add(tick);
-      if (!wanted && running) S.remove(tick);
+      const wanted = shown && onScreen && !S.REDUCED && !C.still();
+      if (wanted === running) return;
       running = wanted;
+      if (wanted) S.add(tick);
+      else S.remove(tick);
     };
-    pause.addEventListener('click', () => {
-      held = !held;
-      pause.firstElementChild.textContent = held ? 'Play' : 'Pause';
+    // each time the save comes up, the art is told that the plate has drawn (js/console-art.js)
+    const drawn = () => root.dispatchEvent(new Event('demodrawn', { bubbles: true }));
+    C.on('enter', ROUTE, () => {
+      shown = true;
+      drawn();
       run();
     });
-    document.addEventListener('pausechange', run);
-    if (!S.REDUCED) {
-      new IntersectionObserver(entries => {
-        onScreen = entries[entries.length - 1].isIntersecting;
-        run();
-      }).observe(canvas);
-    }
+    C.on('leave', ROUTE, () => {
+      shown = false;
+      run();
+    });
+    document.addEventListener('stillchange', run);
+    new IntersectionObserver(entries => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      run();
+    }).observe(canvas);
+    if (shown) drawn();
 
     // the plate's box changes with the window and when its screen shows again: coming back from
     // hidden it is laid out at once, a window being resized once it settles
@@ -1021,10 +1046,9 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(
         () => {
-          if (resize()) {
-            for (const part of repaint) part();
-          }
-          draw(acc / FRAME_S);
+          if (!resize()) return;
+          for (const part of repaint) part();
+          draw();
         },
         boxWidth ? 150 : 0,
       );
@@ -1037,7 +1061,7 @@
     const slice = Math.min(10, frames);
     for (let i = 0; i < slice; i++) step();
     if (frames > slice) setTimeout(preroll, 0, frames - slice);
-    else document.fonts.load(`10px ${MONO}`).then(start, start);
+    else document.fonts.load(FACE).then(start, () => start([]));
   }
   setTimeout(preroll, 0, PREROLL_FRAMES);
 })();

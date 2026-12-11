@@ -172,7 +172,7 @@
     return {
       objects: [
         object(route.slice(5), {
-          rocks: !art.querySelector(':scope > :not(.later)'),
+          rocks: !art.classList.contains('demo'),
           framed: true,
         }),
       ],

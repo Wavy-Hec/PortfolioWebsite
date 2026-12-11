@@ -1,6 +1,8 @@
 // The art's stage: one lattice canvas behind the screens, drawing what js/console-scenes.js lays
 // out for the screen shown, with one clock for what moves by itself and the squares' light for
-// what answers a press. CONSOLE.paused() and CONSOLE.setPaused(on) hold the clock.
+// what answers a press. CONSOLE.paused() and CONSOLE.setPaused(on) hold the clock, and
+// CONSOLE.still() says whether what moves by itself stands still, paused or at rest; a
+// 'stillchange' event on the document says when that may have changed.
 (() => {
   'use strict';
 
@@ -285,9 +287,11 @@
     return actors.some(arriving);
   }
 
+  const still = () => paused || resting;
+
   // whether something moves by itself: the fog's drift, the Go2's turn, a chosen save's rock
   function ambient(now) {
-    if (paused || resting || !standingAt(now)) return false;
+    if (still() || !standingAt(now)) return false;
     return Boolean(pool) || actors.some(actor => actor.box && moves(actor));
   }
 
@@ -420,8 +424,7 @@
     lattice.destroy();
     lattice = null;
     canvas.hidden = true;
-    pause.hidden = true;
-    document.dispatchEvent(new Event('pausechange'));
+    showPause();
   }
 
   // the scroller and the screen shown are watched, so that a screen whose words grow or shrink is
@@ -454,8 +457,7 @@
     lattice = window.LATTICE.create(canvas);
     if (!lattice) return;
     canvas.hidden = false;
-    pause.hidden = S.REDUCED;
-    document.dispatchEvent(new Event('pausechange'));
+    showPause();
     resized.observe(scroller);
     stage(C.route());
     watchRatio();
@@ -503,7 +505,15 @@
 
   let asked = false;
 
+  // Pause shows wherever something may move by itself: with the art, and without it on a save
+  // that holds a demo
+  function showPause() {
+    const demo = document.querySelector(`[data-route="${C.route()}"] .save-art.demo`);
+    pause.hidden = S.REDUCED || !(lattice || demo);
+  }
+
   function arrive(route) {
+    showPause();
     if (lattice) {
       stage(route);
     } else if (!asked && window.SCENES.has(route)) {
@@ -512,14 +522,17 @@
     }
   }
 
-  // FlowCount's traffic is held with the art (js/sumi-track.js)
+  // a save's demo stops and goes on with the art (js/sumi-track.js)
+  const tellDemos = () => document.dispatchEvent(new Event('stillchange'));
+
   function showPaused() {
     document.documentElement.classList.toggle('paused', paused);
     pause.firstElementChild.textContent = paused ? 'Play' : 'Pause';
-    document.dispatchEvent(new Event('pausechange'));
+    tellDemos();
   }
 
   C.paused = () => paused;
+  C.still = still;
   C.setPaused = on => {
     paused = on;
     showPaused();
@@ -533,16 +546,17 @@
   };
   pause.addEventListener('click', () => C.setPaused(!paused));
 
+  function rest(on) {
+    resting = on;
+    refresh();
+    tellDemos();
+  }
+
   // any input wakes what rests, where it stood, and starts the wait again
   function stir() {
     clearTimeout(restTimer);
-    restTimer = setTimeout(() => {
-      resting = true;
-      refresh();
-    }, REST_AFTER_MS);
-    if (!resting) return;
-    resting = false;
-    refresh();
+    restTimer = setTimeout(rest, REST_AFTER_MS, true);
+    if (resting) rest(false);
   }
   for (const type of ['keydown', 'pointermove', 'pointerdown', 'wheel', 'touchstart']) {
     addEventListener(type, stir, { passive: true });
@@ -553,12 +567,13 @@
   // a visitor who asks for less motion in the middle of a visit gets it at once: the art stands
   // still where it is, a chosen save at rest
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
-    pause.hidden = !lattice || S.REDUCED;
+    showPause();
     if (S.REDUCED) {
       level = LIT;
       for (const actor of actors) actor.awake = 0;
     }
     refresh();
+    tellDemos();
   });
 
   try {
@@ -587,9 +602,11 @@
     refresh();
   });
 
-  // a save's demo says when it has drawn its first frame, and the object in its box leaves
+  // a save's demo says that it has drawn each time its save comes up: at the first, the object in
+  // its box leaves
   document.addEventListener('demodrawn', event => {
     const { route } = event.target.closest('section.screen').dataset;
+    if (handed.has(route)) return;
     handed.set(route, S.REDUCED ? -DEMO_OUT_MS : performance.now());
     refresh();
   });

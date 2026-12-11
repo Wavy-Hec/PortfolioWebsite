@@ -39,7 +39,7 @@
   font-size: var(--t-info);
   letter-spacing: 0.02em;
 }
-/* on touch a caption under the buttons stays out of a tap's 10 px pull; the buttons stay put */
+/* on touch a caption under the button stays out of a tap's 10 px pull; the button stays put */
 @media (pointer: coarse) {
   .track {
     row-gap: 18px;
@@ -48,12 +48,16 @@
     margin-bottom: -2px;
   }
 }
-.track.still .pause {
-  display: none;
-}
-/* one Pause at a time: the band's holds the traffic too, and the plate's own shows without it */
-:root:has(:is(.band.top, .band.bottom) .pause:not([hidden])) .track .pause {
-  display: none;
+/* on a phone that holds Work's pool (css/console.css) the plate stands in the pool's rect at the
+   head of its save, as large as fits there, on the pool's middle; its side margins fill the row */
+@media (width < 720px) and (height >= 480px) {
+  .track .plate {
+    --plate: min(100%, var(--stage) * 16 / 9);
+    flex: none;
+    width: var(--plate);
+    margin-top: calc((var(--stage) - min(56.25%, var(--stage))) / 2);
+    margin-inline: calc((100% - var(--plate)) / 2);
+  }
 }
 
 /* the poker table's clip (js/sumi-clips.js): its button waits unseen in its place for the script */
@@ -140,9 +144,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .track:not(.live) .pause {
-    display: none;
-  }
   .ridge::after {
     transition: none;
   }
