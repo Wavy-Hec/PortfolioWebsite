@@ -18,11 +18,13 @@ html.js .save-art.demo > picture {
   height: 100%;
   object-fit: contain;
 }
-/* beside the type the menu's pool reaches from the window's edge to the type, between the bands */
+/* beside the type the menu's pool reaches from the window's edge to the type, between the bands,
+   behind the words as the art's canvas lies */
 @media (width >= 900px) and (height >= 420px) and (aspect-ratio > 3 / 4) {
   html.js .pool .still {
     left: calc(-1 * var(--gutter));
     top: 50%;
+    z-index: -1;
     width: calc(100% + var(--gutter));
     max-width: none;
     height: var(--area);
@@ -46,8 +48,8 @@ html.stills .save-art > picture .still {
   object-fit: contain;
 }
 
-/* on a phone a pool's still reaches the window's edges and fades out under its box, as the art's
-   canvas does: over Work's list the rows pass under it. A taller pool than it was drawn for has the
+/* on a phone a pool's still reaches the window's edges and fades out under its box behind the
+   words, as the art's canvas does: over Work's list the rows pass under it. A taller pool than it was drawn for has the
    menu's Go2 at its foot, and Work's and a save's object grown to fill it */
 html.stills .stage {
   background: var(--field);
@@ -58,6 +60,7 @@ html.stills .stage {
   }
   html.stills :is(.pool, .stage, .save-art > picture) .still {
     position: absolute;
+    z-index: -1;
     top: 0;
     left: calc(-1 * var(--gutter));
     width: calc(100% + 2 * var(--gutter));
