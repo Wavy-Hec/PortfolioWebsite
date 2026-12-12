@@ -17,8 +17,11 @@ const DPR = 2;
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 664 };
 // colors to a still: enough that the glow's steps do not show, few enough that every still
-// together stays under 600 KB
+// together stays under 600 KB; the menu's Go2 is lit the brightest and its glow reaches furthest
 const COLORS = 24;
+const MENU_COLORS = 48;
+// on a phone the art's canvas fades out this far under its pool
+const FADE_REM = 1.5;
 const TYPES = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -72,8 +75,9 @@ function readArt({ x, y, w, h }) {
   const corner = canvas.getBoundingClientRect();
   const left = Math.round((x - corner.left) * devicePixelRatio);
   const top = Math.round((y - corner.top) * devicePixelRatio);
-  const width = Math.round(w * devicePixelRatio);
-  const height = Math.round(h * devicePixelRatio);
+  // a box that reaches past the canvas by a fraction of a pixel stops at its edge
+  const width = Math.min(Math.round(w * devicePixelRatio), canvas.width - left);
+  const height = Math.min(Math.round(h * devicePixelRatio), canvas.height - top);
   const rgba = new Uint8Array(width * height * 4);
   gl.readPixels(left, canvas.height - top - height, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
   let binary = '';
@@ -90,11 +94,19 @@ function boxOf(selector) {
   return { x: box.left, y: box.top, w: box.width, h: box.height };
 }
 
+// on a phone the art reaches the window's edges and on past the foot of its box, into its fade
+function bandOf([selector, fadeRem]) {
+  const area = document.querySelector('main').getBoundingClientRect();
+  const box = document.querySelector(selector).getBoundingClientRect();
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return { x: area.left, y: box.top, w: area.width, h: box.height + fadeRem * rem };
+}
+
 // a palette by cutting the colors found into boxes, each time the box widest in one channel across
 // that channel's middle; each box gives its mean. The cuts are made on the cube roots of the
 // levels, so that the steps of the glow come closest together where it is darkest, and no ring
 // shows where it fades into the field
-function quantize(rgb) {
+function quantize(rgb, most) {
   const lift = level => Math.cbrt(level / 255) * 255;
   const counts = new Map();
   for (let i = 0; i < rgb.length; i += 3) {
@@ -115,7 +127,7 @@ function quantize(rgb) {
     return found;
   };
   const boxes = [colors];
-  while (boxes.length < COLORS) {
+  while (boxes.length < most) {
     let split = null;
     boxes.forEach((box, at) => {
       const { channel, span } = widest(box);
@@ -185,9 +197,9 @@ function encode(width, height, { palette, indices }) {
   ]);
 }
 
-async function save(page, name, box) {
+async function save(page, name, box, colors = COLORS) {
   const { width, height, rgb } = await page.evaluate(readArt, box);
-  const png = encode(width, height, quantize(Buffer.from(rgb, 'base64')));
+  const png = encode(width, height, quantize(Buffer.from(rgb, 'base64'), colors));
   fs.writeFileSync(path.join(OUT, name + '.png'), png);
   console.log(`${name}.png  ${width / DPR} x ${height / DPR}  ${png.length} bytes`);
   return png.length;
@@ -248,7 +260,7 @@ async function main() {
     const pool = document.querySelector('.pool').getBoundingClientRect();
     return { x: area.left, y: area.top, w: pool.right - area.left, h: area.height };
   });
-  bytes += await save(desk, 'menu', menu);
+  bytes += await save(desk, 'menu', menu, MENU_COLORS);
   // each save at rest in its slot: the first while the second is lit
   await go(desk, 'work');
   for (const slug of slugs.slice(1)) {
@@ -271,11 +283,12 @@ async function main() {
 
   // on a phone Work's pool shows each save as its lit row does, and that is its save's head
   const phone = await open(browser, PHONE, true);
-  bytes += await save(phone, 'menu-phone', await phone.evaluate(boxOf, '.pool'));
+  const band = selector => phone.evaluate(bandOf, [selector, FADE_REM]);
+  bytes += await save(phone, 'menu-phone', await band('.pool'));
   await go(phone, 'work');
   for (const [k, slug] of slugs.entries()) {
     if (k) await press(phone, 'ArrowDown');
-    bytes += await save(phone, slug + '-phone', await phone.evaluate(boxOf, '.stage'));
+    bytes += await save(phone, slug + '-phone', await band('.stage'));
   }
 
   await browser.close();

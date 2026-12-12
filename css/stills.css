@@ -24,6 +24,7 @@ html.js .save-art.demo > picture {
     left: calc(-1 * var(--gutter));
     top: 50%;
     width: calc(100% + var(--gutter));
+    max-width: none;
     height: var(--area);
     translate: 0 -50%;
   }
@@ -45,25 +46,31 @@ html.stills .save-art > picture .still {
   object-fit: contain;
 }
 
-/* on a phone Work's pool is a band of the field over the whole width, and the rows pass under it
-   into a fade, as under the art's own */
+/* on a phone a pool's still reaches the window's edges and fades out under its box, as the art's
+   canvas does: over Work's list the rows pass under it. A taller pool than it was drawn for has the
+   menu's Go2 at its foot, and Work's and a save's object grown to fill it */
 html.stills .stage {
-  margin-inline: calc(-1 * var(--gutter));
   background: var(--field);
 }
-html.stills .stage .still {
-  left: var(--gutter);
-  width: calc(100% - 2 * var(--gutter));
-}
-html.stills .stage::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: 1.5rem;
-  background: linear-gradient(var(--field), transparent);
-  pointer-events: none;
+@media (width < 720px) {
+  html.stills .save-art:not(.demo) {
+    position: relative;
+  }
+  html.stills :is(.pool, .stage, .save-art > picture) .still {
+    position: absolute;
+    top: 0;
+    left: calc(-1 * var(--gutter));
+    width: calc(100% + 2 * var(--gutter));
+    max-width: none;
+    height: calc(100% + 1.5rem);
+    object-fit: cover;
+    object-position: 50% 100%;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+  }
+  html.stills .pool picture .still {
+    object-fit: contain;
+  }
 }
 
 /* a still that cannot be had leaves no empty box, and no count over the place it would have been */
