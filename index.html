@@ -77,11 +77,12 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400&family=Share+Tech+Mono&display=swap"></noscript>
   <link rel="stylesheet" href="css/console.css?v=32">
   <link rel="stylesheet" href="css/demos.css?v=6">
+  <link rel="stylesheet" href="css/stills.css?v=1">
   <link rel="preload" as="script" href="js/startup.js?v=1">
-  <script src="js/console.js?v=26" defer></script>
-  <script src="js/sumi.js?v=30" defer></script>
+  <script src="js/console.js?v=27" defer></script>
+  <script src="js/sumi.js?v=31" defer></script>
   <script src="js/console-scenes.js?v=13" defer></script>
-  <script src="js/console-art.js?v=16" defer></script>
+  <script src="js/console-art.js?v=17" defer></script>
   <script src="js/startup.js?v=1" defer></script>
   <script type="application/ld+json">
   {
@@ -126,7 +127,12 @@
       <h2 class="screen-h" id="headline" tabindex="-1"><span class="l">Teaching machines</span> <span class="l">to see, and to decide.</span></h2>
       <p class="sub"><span class="who">Hector Lugo III.</span> M.S. Computer Science student, UTRGV. I&nbsp;build reinforcement-learning and vision&nbsp;systems<span class="more">: legged robots at UTRGV, multi-camera video with the Air Force Research Laboratory, smart-grid signals at Idaho National&nbsp;Laboratory</span>.</p>
       <p class="status">Graduating December&nbsp;2026, open to <span class="nw">full-time</span> roles and PhD opportunities</p>
-      <div class="pool" aria-hidden="true"></div>
+      <div class="pool" aria-hidden="true">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/menu-phone.png" width="358" height="128">
+          <img class="still" src="img/stills/menu.png" width="778" height="788" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
       <nav class="menu" aria-label="Sections">
         <ul>
           <li>
@@ -170,67 +176,67 @@
       <p class="intro">One system that closes the whole loop, then the rest. Three were built for fun.</p>
       <div class="saves">
         <a class="slot" href="#work/drone" data-slug="drone">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-drone.png" width="382" height="279" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Drone Search and Rescue</span>
           <span class="slot-line">A reinforcement-learning pilot flies a drone over a simulated disaster site.</span>
         </a>
         <a class="slot" href="#work/vlm" data-slug="vlm">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-vlm.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">VLM-Guided Quadruped Navigation</span>
           <span class="slot-line">A frozen vision-language model steers and a PPO policy walks: a Unitree Go2 in MuJoCo with one RGB camera.</span>
         </a>
         <a class="slot" href="#work/flowcount" data-slug="flowcount">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-flowcount.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">FlowCount</span>
           <span class="slot-line">YOLO11 detections feed a <span class="nw">ByteTrack-style</span> tracker.</span>
         </a>
         <a class="slot" href="#work/go2" data-slug="go2">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-go2.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Go2 Locomotion</span>
           <span class="slot-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</span>
         </a>
         <a class="slot" href="#work/g1" data-slug="g1">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-g1.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Unitree G1 Humanoid</span>
           <span class="slot-line">Walking policies for the Unitree G1 humanoid.</span>
         </a>
         <a class="slot" href="#work/isaaclab" data-slug="isaaclab">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-isaaclab.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">RL in Isaac Lab</span>
           <span class="slot-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</span>
         </a>
         <a class="slot" href="#work/poker" data-slug="poker">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-poker.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Poker RL</span>
           <span class="slot-line">A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard.</span>
         </a>
         <a class="slot" href="#work/chess" data-slug="chess">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-chess.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Chess-AlphaGO</span>
           <span class="slot-line">AlphaZero-style self-play for Gardner chess.</span>
         </a>
         <a class="slot" href="#work/planet" data-slug="planet">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-planet.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">planet.txt</span>
           <span class="slot-line">A small planet you can fly down to and walk around on, drawn entirely in text.</span>
         </a>
         <a class="slot" href="#work/denoise" data-slug="denoise">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-denoise.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Signal Denoising at INL</span>
           <span class="slot-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals so anomalies stand out.</span>
         </a>
         <a class="slot" href="#work/compression" data-slug="compression">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-compression.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Senior Project</span>
           <span class="slot-line">Compressing the observations a PPO agent sees with an autoencoder.</span>
         </a>
         <a class="slot" href="#work/railway" data-slug="railway">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-railway.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Railway Crossing Accidents</span>
           <span class="slot-line">The open-source code behind the ASME JRC 2024 paper.</span>
         </a>
         <a class="slot" href="#work/chemo" data-slug="chemo">
-          <span class="slot-art"></span>
+          <span class="slot-art"><img class="still" src="img/stills/work-chemo.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
           <span class="slot-title">Personalized Chemotherapy Dosing</span>
           <span class="slot-line">A Decision Transformer learns personalized dosing from offline patient data.</span>
         </a>
@@ -255,6 +261,10 @@
         </p>
       </div>
       <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/drone-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/drone.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
         <div class="later">
           <figure class="reel">
             <div class="screen">
@@ -306,6 +316,10 @@
         </p>
       </div>
       <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/vlm-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/vlm.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
         <div class="later">
           <div class="results" id="results">
             <h3 class="fig-h" id="h-results">What the paper found</h3>
@@ -421,6 +435,10 @@
         </p>
       </div>
       <div class="save-art demo">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/flowcount-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/flowcount.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
         <figure class="track">
           <div class="plate">
             <canvas aria-hidden="true"></canvas>
@@ -448,6 +466,10 @@
         </p>
       </div>
       <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/go2-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/go2.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
         <div class="later">
           <div class="band">
             <!-- the sketch -->
@@ -520,7 +542,12 @@
         </div>
         <p class="save-links"></p>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/g1-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/g1.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- isaaclab -->
@@ -534,7 +561,12 @@
           <a class="ctl" href="https://github.com/Wavy-Hec/RL_IsaacLab" rel="noopener">GitHub<span class="sr-only">: RL in Isaac Lab</span></a>
         </p>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/isaaclab-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/isaaclab.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- poker -->
@@ -557,7 +589,12 @@
           <video muted playsinline loop preload="none" width="880" height="618" data-poster="media/poker-table.jpg" data-src="media/poker-table.mp4" aria-label="The browser poker table: one human seat and five seats played by the trained agent, a hand in progress"></video>
         </div>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/poker-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/poker.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- chess -->
@@ -573,7 +610,12 @@
           <a class="ctl" href="https://github.com/Wavy-Hec/Chess-AlphaGO" rel="noopener">GitHub<span class="sr-only">: Chess-AlphaGO</span></a>
         </p>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/chess-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/chess.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- planet -->
@@ -592,7 +634,12 @@
           <a class="ctl" href="https://github.com/Wavy-Hec/planet.txt" rel="noopener">GitHub<span class="sr-only">: planet.txt</span></a>
         </p>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/planet-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/planet.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- denoise -->
@@ -606,7 +653,12 @@
         <div class="save-body"></div>
         <p class="save-links"></p>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/denoise-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/denoise.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- compression -->
@@ -620,7 +672,12 @@
           <a class="ctl" href="https://github.com/Wavy-Hec/Senior_AEproject" rel="noopener">GitHub<span class="sr-only">: senior project</span></a>
         </p>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/compression-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/compression.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- railway -->
@@ -637,7 +694,12 @@
           <a class="ctl" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">GitHub<span class="sr-only">: railway crossing accidents</span></a>
         </p>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/railway-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/railway.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- chemo -->
@@ -656,7 +718,12 @@
           <a class="ctl" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Paper<span class="sr-only">: chemotherapy dosing</span></a>
         </p>
       </div>
-      <div class="save-art"></div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/chemo-phone.png" width="358" height="173">
+          <img class="still" src="img/stills/chemo.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
     </section>
 
     <!-- experience -->

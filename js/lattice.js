@@ -504,8 +504,10 @@ void main() {
     });
     if (!gl) return null;
     thresholds = thresholds || blueNoise();
-    const lostListeners = [];
-    const restoredListeners = [];
+    // each listener is heard once, and on its own, so that one that throws stops no other
+    const lostListeners = new Set();
+    const restoredListeners = new Set();
+    const tell = listeners => listeners.forEach(listener => queueMicrotask(listener));
     let gpu = null;
     let meshes = new WeakMap();
     let layout = null;
@@ -901,7 +903,7 @@ void main() {
         gpu = made;
         if (!gpu) {
           lost = true;
-          for (const listener of lostListeners) listener();
+          tell(lostListeners);
           isReady(false);
           return;
         }
@@ -918,15 +920,13 @@ void main() {
       clearTimeout(linking);
       gpu = null;
       lost = true;
-      for (const listener of lostListeners) listener();
+      tell(lostListeners);
     }
 
     function contextRestored() {
       lost = false;
       blank(lastScene?.above);
-      start(() => {
-        for (const listener of restoredListeners) listener();
-      });
+      start(() => tell(restoredListeners));
     }
 
     canvas.addEventListener('webglcontextlost', contextLost);
@@ -940,10 +940,10 @@ void main() {
       resize,
       frame,
       onLost(listener) {
-        lostListeners.push(listener);
+        lostListeners.add(listener);
       },
       onRestored(listener) {
-        restoredListeners.push(listener);
+        restoredListeners.add(listener);
       },
       destroy() {
         canvas.removeEventListener('webglcontextlost', contextLost);

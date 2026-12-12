@@ -428,9 +428,12 @@
     }
     document.title = titleOf(route);
     // a screen's pictures load once it shows, wherever it is scrolled to: through the scroller's
-    // fade the browser does not look ahead for them
+    // fade the browser does not look ahead for them. The art's stills load only where the art
+    // cannot run (js/console-art.js)
     for (const picture of screens.get(route).querySelectorAll('img[loading="lazy"]')) {
-      if (!picture.closest('.later')) picture.loading = 'eager';
+      if (!picture.closest('.later') && !picture.classList.contains('still')) {
+        picture.loading = 'eager';
+      }
     }
     // Work comes back to the save that was open
     const opened = slotOf(route);

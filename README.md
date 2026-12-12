@@ -13,9 +13,10 @@ dependencies.
 | `index.html`                                            | The page: the menu and a screen each for Work, every project, Experience, Research and About                             |
 | `css/console.css`                                       | The console's look: the field between its two bands, the type, and each screen's layout from a phone to a wide desktop   |
 | `css/demos.css`                                         | Beside the look: FlowCount's plate, the poker clip, the summit, the hidden game's alert, the figures without scripting   |
+| `css/stills.css`                                        | The art's stills in their boxes, where the art cannot run and without scripting                                          |
 | `js/console.js`                                         | The screens and their addresses in the hash, and the keys, pointer and touch that move through them                      |
 | `js/console-scenes.js`                                  | What the art shows on each screen: the Go2 in the menu, a save for each project, an opened save                          |
-| `js/console-art.js`                                     | The art's stage: one canvas behind the screens, its clock, and the band's Pause                                          |
+| `js/console-art.js`                                     | The art's stage: one canvas behind the screens, its clock, the band's Pause, and the stills where the art cannot run     |
 | `js/lattice.js`                                         | The art itself: meshes under one light, drawn as squares of light on whole device pixels (WebGL2)                        |
 | `js/solids.js`                                          | Loads the art's objects from `media/solids.bin`                                                                          |
 | `js/startup.js`                                         | The startup: five seconds of the art on a first visit to the home address, which the script in the page's head lets play |
@@ -28,6 +29,7 @@ dependencies.
 | `js/sumi-ridge.js`                                      | The summit at the foot of About, and the same range without it on the 404                                                |
 | `js/game.js`                                            | A hidden game, fetched only when someone finds it                                                                        |
 | `img/`                                                  | The About photograph, the résumé page, the hidden game's codec portrait, the link-preview card, the old project plates   |
+| `img/stills/`                                           | The art's stills, which `tools/make-stills.js` draws                                                                     |
 | `media/`                                                | The drone reel's four clips and the poker clip, each with its poster, and the art's objects with the Go2 model's license |
 | `papers/`                                               | The ICMLA 2026 paper, the accepted version with IEEE's notice                                                            |
 | `resume.html`                                           | The résumé as an image with its links laid over it                                                                       |
@@ -56,6 +58,9 @@ Each one says at the top how to run it.
   drawn as distance fields; the Go2 comes from MuJoCo Menagerie's model in `go2-home.json.gz`.
 - `make-night.py`: Raiden for the hidden game's codec portrait, `img/raiden-night.png`, cut from Yoji Shinkawa's ink.
 - `make-plate.py`: the G1, RL in Isaac Lab and planet.txt project plates.
+- `make-stills.js`: the stills in `img/stills/`, drawn by the art itself at rest, at a desktop's width and a phone's,
+  for browsers that cannot run it and for the page without scripting. Run it again after a change to the art or to the
+  boxes it draws in, and give the stills' sizes to their `width` and `height` in `index.html`.
 - `make-media.sh`: the clips in `media/`, from the drone and poker repositories.
 - `make-about-photo.py`: the About photograph, in grayscale, from the original.
 - `build-resume-view.py`: `resume.html`'s two images and its links, from the PDF.
@@ -64,7 +69,7 @@ Each one says at the top how to run it.
 ## Deploy
 
 GitHub Pages builds `main` with Jekyll, which copies the pages unchanged and leaves out `tools/` and this README
-(`_config.yml`). After changing a file, add or bump the `?v=` where it is loaded: in `index.html` for the two
+(`_config.yml`). After changing a file, add or bump the `?v=` where it is loaded: in `index.html` for the three
 stylesheets, `js/console.js`, `js/sumi.js`, `js/console-scenes.js`, `js/console-art.js`, `js/startup.js` (the same
 number in its preload and its script), the images and the paper; in `js/console-art.js` for `js/lattice.js` and
 `js/solids.js`; in `js/console-art.js` and `js/solids.js`, the same number in both, for `media/solids.bin`; in

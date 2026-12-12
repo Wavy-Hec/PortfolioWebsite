@@ -1,12 +1,16 @@
 // The page's one frame loop (about 30 fps, or the display's rate for what answers input; asleep
-// while nothing is subscribed), the scripts that load on approach, the dial that opens the hidden
-// game, and SUMI.announce(sentence), the page's one voice for screen readers.
+// while nothing is subscribed), which says in a 'framesslow' event on the window when its first
+// second of frames came too far apart; the scripts that load on approach, the dial that opens the
+// hidden game, and SUMI.announce(sentence), the page's one voice for screen readers.
 (() => {
   'use strict';
 
   // followed, not read once: a visitor may ask for less motion in the middle of a visit
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const FRAME_MS = 1000 / 30;
+  // frames over budget: the middle gap of the loop's first second of running past this
+  const TRIAL_MS = 1000;
+  const SLOW_FRAME_MS = 60;
   const gameOpen = () => document.body.classList.contains('game-open');
 
   const subscribers = [];
@@ -15,12 +19,25 @@
   let timer = 0;
   let last = 0;
   let lastSteady = 0;
+  // the gaps between the frames of the loop's first second, counted while it runs
+  let trial = [];
+  let trialFrom = 0;
 
   const secondsSince = (then, now) => Math.min(0.05, (now - then) / 1000 || 0.016);
+
+  function timeTrial(now) {
+    if (trialFrom) trial.push(now - trialFrom);
+    trialFrom = now;
+    if (trial.reduce((sum, gap) => sum + gap, 0) < TRIAL_MS) return;
+    const gaps = trial.sort((a, b) => a - b);
+    trial = null;
+    if (gaps[gaps.length >> 1] > SLOW_FRAME_MS) dispatchEvent(new Event('framesslow'));
+  }
 
   // frame stays set until a tick has run its subscribers, so one added inside it starts no
   // second loop
   function tick(now) {
+    if (trial) timeTrial(now);
     // beside a subscriber at the display's rate the others still run about 30 times a second
     const due = !everyFrame.length || now - lastSteady > FRAME_MS - 4;
     if (subscribers.length && due) {
@@ -54,6 +71,7 @@
     } else {
       last = performance.now();
       lastSteady = last;
+      trialFrom = 0;
     }
     frame = requestAnimationFrame(tick);
   }

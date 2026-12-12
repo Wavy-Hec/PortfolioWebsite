@@ -3,7 +3,8 @@
 // what answers a press. CONSOLE.paused() and CONSOLE.setPaused(on) hold the clock, and
 // CONSOLE.still() says whether what moves by itself stands still, paused or at rest; a
 // 'stillchange' event on the document says when that may have changed. CONSOLE.direct(film) lends
-// the canvas to the startup's film (js/startup.js) before the menu's own picture.
+// the canvas to the startup's film (js/startup.js) before the menu's own picture. Where the art
+// cannot run, or stops, the page goes to its stills (html.stills).
 (() => {
   'use strict';
 
@@ -40,10 +41,14 @@
   const FOG_AMOUNT = 1;
   const MOST_DEVICE_PX = 4096;
   const RESIZE_MS = 150;
+  // a context lost this long without coming back leaves the art for the stills
+  const LOST_MS = 1000;
+  // the stills of the art's pools and boxes (tools/make-stills.js), and not the reel's poster
+  const STILLS = '.pool .still, .slot-art .still, .save-art > picture .still, .stage .still';
   const PAUSED_KEY = 'ambient-paused';
   // the address js/solids.js fetches, so that the browser answers it from this request
   const SOLIDS_FILE = 'media/solids.bin?v=2';
-  const SCRIPTS = ['js/lattice.js?v=6', 'js/solids.js?v=2'];
+  const SCRIPTS = ['js/lattice.js?v=7', 'js/solids.js?v=2'];
   // js/lattice.js's own: the context asked for here is the one the lattice gets
   const CONTEXT = {
     alpha: false,
@@ -52,8 +57,10 @@
     premultipliedAlpha: false,
   };
 
+  const root = document.documentElement;
   const scroller = document.getElementById('main');
   const pause = document.querySelector('.band.top .pause, .band.bottom .pause');
+  const workStage = document.querySelector('[data-route="work"] .stage');
 
   // the light of the whole canvas through a screen change: down from where it stood to 0 as the
   // old screen fades out, and up to 1 as the new one fades in
@@ -87,6 +94,9 @@
   let film = null;
   let filmed = false;
   let coming = false;
+  let lostTimer = 0;
+  // Work's pool on a phone, on the stills: the lit save's own still
+  let stageStill = null;
   const picture = {
     items: [],
     fog: { amount: 0, pool: null, t: 0, well: 0, place: new Float32Array(4), swap: 0 },
@@ -203,7 +213,7 @@
     let height = held ? space : tall;
     if (foot) {
       // the pool's foot from the scroller's top: a lid holds it, a head scrolls with it
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const rem = parseFloat(getComputedStyle(root).fontSize);
       const below = foot - area.top + (lid ? 0 : scroller.scrollTop) + LID_FADE_REM * rem;
       height = whole((below - inset) * dpr);
     }
@@ -437,22 +447,66 @@
   }
 
   function linked(ok) {
-    if (!ok) return quit();
+    if (!ok) return toStills();
     linkedAt = S.REDUCED ? -Infinity : performance.now();
     refresh();
   }
 
-  // without the objects, or a renderer, nothing is drawn: the page is left as it was before the
-  // art
-  function quit() {
-    if (!lattice) return;
-    S.remove(tick);
-    resized.disconnect();
-    lattice.destroy();
-    lattice = null;
+  const onStills = () => root.classList.contains('stills');
+
+  // without a renderer, or the objects, or frames in time, the page shows its stills: the art and
+  // its canvas go, and a startup under way goes with html.boot
+  function toStills() {
+    if (onStills()) return;
+    clearTimeout(lostTimer);
+    if (lattice) {
+      S.remove(tick);
+      resized.disconnect();
+      lattice.destroy();
+      lattice = null;
+    }
     canvas.hidden = true;
+    root.classList.add('stills');
+    root.classList.remove('boot');
+    stageStill = new Image();
+    stageStill.className = 'still';
+    stageStill.alt = '';
+    stageStill.decoding = 'async';
+    workStage.append(stageStill);
     showPause();
+    showStills(C.route());
   }
+
+  // a screen's stills load as it shows, where they show: behind a phone's fade the browser does not
+  // look ahead for them
+  function showStills(route) {
+    const screen = document.querySelector(`section.screen[data-route="${route}"]`);
+    for (const still of screen.querySelectorAll(STILLS)) {
+      if (still.getClientRects().length) still.loading = 'eager';
+    }
+    showStage();
+  }
+
+  // the still in Work's pool is the lit save's, the very picture of its save's head
+  function showStage() {
+    const slug = C.selected();
+    if (!stageStill || C.route() !== 'work' || !C.POOLED.matches || !slug) return;
+    const { srcset } = document.querySelector(`[data-route="work/${slug}"] .save-art source`);
+    if (stageStill.getAttribute('srcset') === srcset) return;
+    workStage.classList.remove('bare');
+    stageStill.srcset = srcset;
+  }
+
+  // a still that cannot be had leaves no empty box: its box goes (css/stills.css)
+  document.addEventListener(
+    'error',
+    ({ target }) => {
+      if (target instanceof HTMLImageElement && target.matches(STILLS)) {
+        target.closest('.pool, .stage, .save-art, .slot-art').classList.add('bare');
+      }
+    },
+    true,
+  );
 
   // the scroller and the screen shown are watched, so that a screen whose words grow or shrink is
   // laid out again; a resize lays out once it has paused
@@ -465,6 +519,7 @@
   // a window that starts or stops holding a phone's pool over Work's list shows Work another way
   C.POOLED.addEventListener('change', () => {
     if (lattice) stage(C.route());
+    showStage();
   });
 
   // a new pixel ratio (zoom, another display) lays the art out again
@@ -482,7 +537,11 @@
 
   function begin() {
     lattice = window.LATTICE.create(canvas);
-    if (!lattice) return;
+    if (!lattice) return toStills();
+    lattice.onLost(() => {
+      lostTimer = setTimeout(toStills, LOST_MS);
+    });
+    lattice.onRestored(() => clearTimeout(lostTimer));
     canvas.hidden = false;
     showPause();
     resized.observe(scroller);
@@ -490,13 +549,13 @@
     watchRatio();
     document.fonts.addEventListener('loadingdone', () => layout());
     lattice.ready.then(linked);
-    window.SOLIDS.load().then(landing, quit);
+    window.SOLIDS.load().then(landing, toStills);
   }
 
   // the renderer, the objects' reader and the objects' file are asked for together, and only where
   // the art can have a context
   function load() {
-    if (!canvas.getContext('webgl2', CONTEXT)) return;
+    if (!canvas.getContext('webgl2', CONTEXT)) return toStills();
     coming = true;
     const file = document.createElement('link');
     file.rel = 'preload';
@@ -544,10 +603,12 @@
     showPause();
     if (lattice) {
       stage(route);
+    } else if (onStills()) {
+      showStills(route);
     } else if (!asked && window.SCENES.has(route)) {
       asked = true;
       // the startup's film needs the art at once; any other visit has its words on the screen first
-      if (document.documentElement.classList.contains('boot')) load();
+      if (root.classList.contains('boot')) load();
       else afterPaint(load);
     }
   }
@@ -586,7 +647,7 @@
   const tellDemos = () => document.dispatchEvent(new Event('stillchange'));
 
   function showPaused() {
-    document.documentElement.classList.toggle('paused', paused);
+    root.classList.toggle('paused', paused);
     pause.firstElementChild.textContent = paused ? 'Play' : 'Pause';
     tellDemos();
   }
@@ -660,6 +721,12 @@
       actor.target = chosen ? 1 : 0;
     }
     refresh();
+    showStage();
+  });
+
+  // frames over budget leave the art for the stills (js/sumi.js)
+  addEventListener('framesslow', () => {
+    if (lattice) toStills();
   });
 
   // a save's demo says that it has drawn each time its save comes up: at the first, the object in

@@ -1,0 +1,73 @@
+/* The stills: the art's pools and objects as pictures (tools/make-stills.js), each in the box the
+   art would draw it in. They show without scripting, and where the art cannot run (html.stills,
+   js/console-art.js); while the art runs they are neither shown nor fetched. */
+html.js:not(.stills) :is(.pool, .slot-art, .stage, .save-art > picture) .still,
+html.js .save-art.demo > picture {
+  display: none;
+}
+
+/* a pool or a slot holds its whole picture, as large as the box allows */
+.pool,
+.slot-art {
+  position: relative;
+}
+:is(.pool, .slot-art, .stage) .still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* beside the type the menu's pool reaches from the window's edge to the type, between the bands */
+@media (width >= 900px) and (height >= 420px) and (aspect-ratio > 3 / 4) {
+  html.js .pool .still {
+    left: calc(-1 * var(--gutter));
+    top: 50%;
+    width: calc(100% + var(--gutter));
+    height: var(--area);
+    translate: 0 -50%;
+  }
+}
+.save-art > picture .still {
+  width: 100%;
+  height: auto;
+}
+html.stills .save-art:not(.demo) {
+  display: flex;
+  flex-direction: column;
+}
+html.stills .save-art > picture {
+  display: contents;
+}
+html.stills .save-art > picture .still {
+  flex: 1 1 0;
+  min-height: 0;
+  object-fit: contain;
+}
+
+/* on a phone Work's pool is a band of the field over the whole width, and the rows pass under it
+   into a fade, as under the art's own */
+html.stills .stage {
+  margin-inline: calc(-1 * var(--gutter));
+  background: var(--field);
+}
+html.stills .stage .still {
+  left: var(--gutter);
+  width: calc(100% - 2 * var(--gutter));
+}
+html.stills .stage::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 1.5rem;
+  background: linear-gradient(var(--field), transparent);
+  pointer-events: none;
+}
+
+/* a still that cannot be had leaves no empty box, and no count over the place it would have been */
+html.stills :is(.pool, .stage, .save-art).bare,
+html.stills:has(section.screen:not([hidden]) :is(.stage, .save-art).bare) .count {
+  display: none;
+}
