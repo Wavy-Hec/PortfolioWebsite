@@ -46,9 +46,10 @@
   // the stills of the art's pools and boxes (tools/make-stills.js), and not the reel's poster
   const STILLS = '.pool .still, .slot-art .still, .save-art > picture .still, .stage .still';
   const PAUSED_KEY = 'ambient-paused';
-  // the address js/solids.js fetches, so that the browser answers it from this request
+  // the address js/solids.js fetches, so that the browser answers it from this request; these and
+  // the scripts' addresses are also the ones the gate in index.html preloads for the startup
   const SOLIDS_FILE = 'media/solids.bin?v=2';
-  const SCRIPTS = ['js/lattice.js?v=7', 'js/solids.js?v=2'];
+  const SCRIPTS = ['js/lattice.js?v=8', 'js/solids.js?v=2'];
   // js/lattice.js's own: the context asked for here is the one the lattice gets
   const CONTEXT = {
     alpha: false,
@@ -298,9 +299,9 @@
     fog.amount = pool ? FOG_AMOUNT * smoothstep(0, FOG_WHOLE_AT, up) : 0;
     fog.t = clock;
     if (pool) placeFog(fog);
-    // a film has each picture from the frame the lattice has linked and the objects have landed,
-    // and nothing shows before it; when it says it is over, the menu is drawn in its place
-    if (film && !(solids && linkedAt < Infinity)) {
+    // a film has each picture from the frame the lattice has linked, before the objects land, and
+    // nothing shows before it; when it says it is over, the menu is drawn in its place
+    if (film && linkedAt === Infinity) {
       items.length = 0;
       fog.amount = 0;
     } else if (film) {

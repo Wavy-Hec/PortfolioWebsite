@@ -42,6 +42,8 @@
   const DEG = Math.PI / 180;
   // how often the programs are asked whether they have linked, while the page goes on
   const LINK_POLL_MS = 8;
+  // the startup's light has a glow round each of its six footprints
+  const FEET = 6;
 
   // a pool's place in the cloud and the place it goes over to, where a scene names none
   const ORIGIN = new Float32Array(4);
@@ -102,9 +104,10 @@ void main() {
 }`;
 
   // a code for each cell: 0 nothing; 1 to 4 an item with no square, a dim, a mid or a bright one;
-  // 5 to 7 fog in fog-low, fog and fog-lit. An item's tone is the mean of the cell's samples; its
-  // tier is dithered with a 4 x 4 Bayer matrix and, where an item showed last frame, moves only
-  // past a margin. Fog is drifting cloud, banks and gaps of value noise thinned by blue noise; in
+  // 5 to 7 fog in fog-low, fog and fog-lit; 8 and 9 the startup's light in a dim or a mid square.
+  // An item's tone is the mean of the cell's samples; its tier is dithered with a 4 x 4 Bayer
+  // matrix and, where an item showed last frame, moves only past a margin. Fog is drifting cloud,
+  // banks and gaps of value noise thinned by blue noise; in
   // a pool the cloud is sized to the pool, read at the pool's own place in it, and the pool's edge
   // comes and goes with the angle. A canvas that starts above the screens' own, over the top band,
   // counts its dither and its blue noise from the first row under the band, and holds no fog over
@@ -127,11 +130,16 @@ uniform float poolWell;
 // read half the texture away, is under poolSwap stand there already
 uniform vec4 poolPlace;
 uniform float poolSwap;
-// the fog of the whole field beside a pool's: how much of it stands, how far the gaps in its
-// cloud are filled, and where it has cleared from the cells no item covers, round a point in CSS
-// px, out to a radius, over an edge this wide
+// the startup's fog over the whole field beside a pool's, in CSS px: how much of it stands; the
+// horizon's row, how far from it the haze thins, and how far it has spread into one even haze; a
+// lamp behind the field, its center and radii, and its light everywhere, at its core and through
+// what stands before it; a glow round each footprint, its center, width and light; and where it
+// has cleared from the cells no item covers, round a point, out to a radius, over an edge
 uniform float fieldAmount;
-uniform float fieldFill;
+uniform vec3 horizon;
+uniform vec4 lamp;
+uniform vec3 lampLight;
+uniform vec4 feet[${FEET}];
 uniform vec4 cleared;
 // the rows of cells above the screens' own first row
 uniform int above;
@@ -151,6 +159,13 @@ const float MOST_FOG = 0.45;
 // more, to 0.82, and a bank pushes it out, never past the far one
 const float RIM_NEAR = 0.97;
 const float RIM_FAR = 1.5;
+// the field's haze at its thickest and once spread even; a step of light is a tier of its squares,
+// and the cloud's banks and gaps move the light this much either way; a footprint's glow is flat
+const float MOST_HAZE = 0.4;
+const float EVEN_HAZE = 0.6;
+const float LIGHT_STEP = 0.28;
+const float LIGHT_GRAIN = 0.15;
+const float FOOT_FLAT = 0.38;
 
 int tierOf(float tone) {
   return int(tone >= 0.12) + int(tone >= 0.3) + int(tone >= 0.62);
@@ -235,16 +250,37 @@ void main() {
     }
     float density = min(fogAmount * through * reach * (0.03 + 0.55 * bank), MOST_FOG);
     float light = bank * reach;
+    int lit = 0;
     // of the field's fog and a pool's the thicker stands; the field's clears thin cloud first
     if (fieldAmount > 0.0) {
-      float cloud = mix(bankAt(p / CLOUD_PX, drift), 1.0, fieldFill);
+      float cloud = bankAt(p / CLOUD_PX, drift);
       float away = length(p - cleared.xy) + cleared.w * (cloud - 0.5);
       float left = covered ? 1.0 : smoothstep(cleared.z - cleared.w, cleared.z, away);
-      float field = min(fieldAmount * through * left * (0.03 + 0.55 * cloud), MOST_FOG);
+      // a ray near the horizon crosses the most haze
+      float thinned = horizon.y / max(abs(p.y - horizon.x), cellPx);
+      float haze = mix(1.0 - exp(-fieldAmount * thinned), fieldAmount * EVEN_HAZE, horizon.z);
+      vec2 core = (p - lamp.xy) / lamp.zw;
+      float shine = lampLight.x + lampLight.y * exp(-dot(core, core));
+      // over the floor the lamp shows only through the haze before it
+      if (p.y > horizon.x) shine *= mix(1.0 - exp(-thinned), 1.0, horizon.z);
+      for (int k = 0; k < ${FEET}; k++) {
+        vec2 foot = (p - feet[k].xy) / (feet[k].z * vec2(1.0, FOOT_FLAT));
+        shine += feet[k].w * exp(-dot(foot, foot));
+      }
+      if (covered) shine *= lampLight.z;
+      shine *= left * mix(1.0 - LIGHT_GRAIN, 1.0 + LIGHT_GRAIN, cloud);
+      float steps = shine / LIGHT_STEP;
+      // each threshold stands in the middle of its step, so that no light lights no square
+      ivec2 at = (counted + ivec2(23, 41)) & ${BLUE_SIZE - 1};
+      float order = texelFetch(blue, at, 0).r + 0.5 / 255.0;
+      lit = min(int(steps) + int(fract(steps) > order), 2);
+      float field = min(haze * through * left * MOST_HAZE * (0.35 + 0.65 * cloud), MOST_FOG);
       density = max(density, field);
-      light = max(light, cloud * left);
+      light = max(light, left * (haze * (0.3 + 0.5 * cloud) + shine));
     }
-    if (density > texelFetch(blue, counted & ${BLUE_SIZE - 1}, 0).r) {
+    if (lit > 0) {
+      result = 7 + lit;
+    } else if (density > texelFetch(blue, counted & ${BLUE_SIZE - 1}, 0).r) {
       result = 5 + int(light > 0.3) + int(light > 0.7);
     }
   }
@@ -252,21 +288,22 @@ void main() {
 }`;
 
   // how much of each 4 x 4 block of device px the bright squares cover, the mid ones at 0.22, all
-  // at the white squares' glow of 0.55 (the approved mockup's), which leaves a bright face its gaps.
-  // Fog glows only where a scene lights it (fog.glow, the startup's), its lit banks the most, and
-  // as much from a cell at every ratio: as if its square covered what one covers at ratio 2
+  // at the white squares' glow of 0.55 (the approved mockup's), which leaves a bright face its
+  // gaps. The startup's light glows by fog.glow, its mid squares the most, and as much from a cell
+  // at every ratio: as if its square covered what one covers at ratio 2. The fog never glows
   const GLOW_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;
 uniform sampler2D tiers;
 uniform int pitch;
-uniform int sideOf[8];
+uniform int sideOf[10];
 uniform float fogGlow;
 out vec4 glow;
 
 const float WHITE_GLOW = 0.55;
-const float WEIGHT[8] = float[8](0.0, 0.0, 0.0, 0.22 * WHITE_GLOW, WHITE_GLOW, 0.25, 0.5, 1.0);
+const float WEIGHT[10] = float[10](0.0, 0.0, 0.0, 0.22 * WHITE_GLOW, WHITE_GLOW, 0.0, 0.0, 0.0, 1.0,
+  2.0);
 const float FOG_COVER = 9.0 / 64.0;
 const int BLOCK = ${GLOW_TEXEL_PX};
 
@@ -320,7 +357,7 @@ uniform sampler2D tiers;
 uniform sampler2D near;
 uniform sampler2D wide;
 uniform int pitch;
-uniform int sideOf[8];
+uniform int sideOf[10];
 uniform int above;
 uniform float height;
 uniform vec2 glowSpan;
@@ -329,8 +366,10 @@ out vec4 color;
 const vec3 FIELD = ${vec3Of(PALETTE.field)};
 const vec3 BRIGHT = ${vec3Of(PALETTE.bright)};
 const vec3 HALO = ${vec3Of(PALETTE.halo)};
-const vec3 COLORS[8] = vec3[8](FIELD, FIELD, ${vec3Of(PALETTE.dim)}, ${vec3Of(PALETTE.mid)},
-  BRIGHT, ${vec3Of(PALETTE.fogLow)}, ${vec3Of(PALETTE.fog)}, ${vec3Of(PALETTE.fogLit)});
+const vec3 DIM = ${vec3Of(PALETTE.dim)};
+const vec3 MID = ${vec3Of(PALETTE.mid)};
+const vec3 COLORS[10] = vec3[10](FIELD, FIELD, DIM, MID, BRIGHT, ${vec3Of(PALETTE.fogLow)},
+  ${vec3Of(PALETTE.fog)}, ${vec3Of(PALETTE.fogLit)}, DIM, MID);
 
 void main() {
   vec2 fromTop = vec2(gl_FragCoord.x, height - gl_FragCoord.y);
@@ -664,6 +703,7 @@ void main() {
       const width = Math.max(1, Math.round(box.width * dpr));
       const height = Math.max(1, Math.round(box.height * dpr));
       const sizes = table(dpr, box.width);
+      const { dim, mid, bright } = sizes;
       const narrow = box.width < NARROW_PX ? 1 : 0;
       const reach = (GLOW_REACH_CELLS * sizes.pitch) / GLOW_TEXEL_PX;
       const next = {
@@ -675,7 +715,8 @@ void main() {
         rows: Math.ceil(height / sizes.pitch),
         glowWidth: Math.ceil(width / GLOW_TEXEL_PX),
         glowHeight: Math.ceil(height / GLOW_TEXEL_PX),
-        sideOf: [0, 0, sizes.dim, sizes.mid, sizes.bright, sizes.dim, sizes.dim, sizes.dim],
+        // the side of each code's square
+        sideOf: [0, 0, dim, mid, bright, dim, dim, dim, dim, mid],
         near: gaussian((NEAR_GLOW_PX[narrow] * dpr) / GLOW_TEXEL_PX, reach),
         wide: gaussian((WIDE_GLOW_PX[narrow] * dpr) / GLOW_TEXEL_PX, reach),
       };
@@ -840,8 +881,13 @@ void main() {
       gl.uniform4fv(tiers.uniforms.poolPlace, fog.place || ORIGIN);
       gl.uniform1f(tiers.uniforms.poolSwap, fog.swap || 0);
       gl.uniform1f(tiers.uniforms.fieldAmount, fog.field || 0);
-      gl.uniform1f(tiers.uniforms.fieldFill, fog.filled || 0);
-      gl.uniform4fv(tiers.uniforms.cleared, fog.cleared || UNCLEARED);
+      if (fog.field) {
+        gl.uniform3fv(tiers.uniforms.horizon, fog.horizon);
+        gl.uniform4fv(tiers.uniforms.lamp, fog.lamp);
+        gl.uniform3fv(tiers.uniforms.lampLight, fog.lampLight);
+        gl.uniform4fv(tiers.uniforms.feet, fog.feet);
+        gl.uniform4fv(tiers.uniforms.cleared, fog.cleared || UNCLEARED);
+      }
       gl.uniform1i(tiers.uniforms.above, scene.above || 0);
       gl.uniform1f(tiers.uniforms.time, fog.t);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

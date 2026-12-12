@@ -8,34 +8,60 @@
       const root = document.documentElement;
       root.classList.add('js');
 
-      // the first paint lays out the one screen the address asks for; js/console.js takes this
-      // rule away once it shows that screen, and if it never comes the page reads whole
+      // the first paint lays out the one screen the address asks for, as js/console.js finds it:
+      // the screen holding that id, or once the screens are all in, the nearest route above it or
+      // the menu. js/console.js takes this rule away once it shows that screen, and if it never
+      // comes the page reads whole
       let asked = '';
       try {
         asked = decodeURIComponent(location.hash.slice(1).split('?')[0]).toLowerCase();
       } catch {
         // an address that does not decode asks for the menu
       }
-      const shown = asked ? `:has(#${CSS.escape(asked)})` : '[data-route=""]';
+      const id = `#${CSS.escape(asked)}`;
+      const shown = [asked ? `:has(${id})` : '[data-route=""]'];
+      const before = [id];
+      for (let route = asked; route; ) {
+        route = route.slice(0, Math.max(0, route.lastIndexOf('/')));
+        const screen = `[data-route="${CSS.escape(route)}"]`;
+        shown.push(`:root:has(.band.bottom):not(:has(${before.join(', ')})) ${screen}`);
+        before.push(screen);
+      }
       const only = document.createElement('style');
       only.id = 'first-paint';
-      only.textContent = `section.screen:not(${shown}) { display: none !important; }`;
+      only.textContent = `section.screen:not(${shown.join(', ')}) { display: none !important; }`;
       document.head.append(only);
       setTimeout(() => only.remove(), 4000);
 
       // the startup (js/startup.js) plays on a landing at the home address from elsewhere, once in
       // seven days, where motion is welcome and the visit can be remembered
+      const fromHere = document.referrer && new URL(document.referrer).origin === location.origin;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (asked || fromHere || reduced) return;
       const WEEK_MS = 604800000;
-      let seen = 0;
       try {
-        seen = Number(localStorage.getItem('startup-seen'));
+        const stored = localStorage.getItem('startup-seen');
+        // a store that reads but keeps no write would play the film on every visit
+        localStorage.setItem('startup-seen', stored ?? '0');
+        if (stored === null) localStorage.removeItem('startup-seen');
+        if (Date.now() - Number(stored) < WEEK_MS) return;
       } catch {
         return;
       }
-      const fromHere = document.referrer && new URL(document.referrer).origin === location.origin;
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (asked || fromHere || reduced || Date.now() - seen < WEEK_MS) return;
       root.classList.add('boot');
+      // the art it plays in loads at once, at the addresses js/console-art.js asks for
+      for (const [href, as] of [
+        ['js/lattice.js?v=8', 'script'],
+        ['js/solids.js?v=2', 'script'],
+        ['media/solids.bin?v=2', 'fetch'],
+      ]) {
+        const art = document.createElement('link');
+        art.rel = 'preload';
+        art.as = as;
+        art.href = href;
+        if (as === 'fetch') art.crossOrigin = 'anonymous';
+        document.head.append(art);
+      }
       // its first frame is due 300 ms after the page's first paint, or the visit goes to the menu
       let drawn = false;
       addEventListener('startupdrawn', () => (drawn = true), { once: true });
@@ -75,15 +101,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400&family=Share+Tech+Mono&display=swap"></noscript>
-  <link rel="stylesheet" href="css/console.css?v=32">
+  <link rel="stylesheet" href="css/console.css?v=33">
   <link rel="stylesheet" href="css/demos.css?v=6">
   <link rel="stylesheet" href="css/stills.css?v=3">
-  <link rel="preload" as="script" href="js/startup.js?v=1">
+  <link rel="preload" as="script" href="js/startup.js?v=2">
   <script src="js/console.js?v=27" defer></script>
   <script src="js/sumi.js?v=31" defer></script>
   <script src="js/console-scenes.js?v=13" defer></script>
-  <script src="js/console-art.js?v=17" defer></script>
-  <script src="js/startup.js?v=1" defer></script>
+  <script src="js/console-art.js?v=18" defer></script>
+  <script src="js/startup.js?v=2" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -864,7 +890,7 @@
 
   <!-- the startup -->
   <div class="boot-cover">
-    <button type="button" class="skip ctl" hidden>Skip<span class="sr-only"> the startup</span></button>
+    <button type="button" class="boot-skip ctl" hidden>Skip<span class="sr-only"> the startup</span></button>
   </div>
 
   <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>

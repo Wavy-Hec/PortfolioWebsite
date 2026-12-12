@@ -1487,13 +1487,8 @@ html.js .role.pressed .role-title {
   }
 }
 
-/* the startup (js/startup.js): while html.boot is set its film has the screen. The band's words
-   wait in ink-dim beside the seal's empty place, the menu's words are unseen until the film brings
-   them up, Pause waits for the menu, and a cover over the screens holds Skip where Back stands on
-   the other screens */
-html.boot .home,
-html.boot .band-links,
-html.boot .band-links .ctl {
+/* the startup (js/startup.js), while html.boot is set */
+html.boot .band.top .ctl {
   --ctl-rest: var(--ink-dim);
 }
 html.boot #seal-slot .seal,
@@ -1518,7 +1513,7 @@ html.boot .boot-cover {
   inset: var(--band) 0 0;
   z-index: 2;
 }
-.boot-cover .skip {
+.boot-skip {
   position: absolute;
   left: var(--gutter);
   bottom: 0;
@@ -1531,7 +1526,7 @@ html.boot .boot-cover {
   html.boot .boot-cover {
     top: 2.75rem;
   }
-  .boot-cover .skip {
+  .boot-skip {
     min-width: 6rem;
     padding: 0;
     margin: 0;

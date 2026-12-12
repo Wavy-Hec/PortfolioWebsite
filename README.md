@@ -72,6 +72,7 @@ GitHub Pages builds `main` with Jekyll, which copies the pages unchanged and lea
 (`_config.yml`). After changing a file, add or bump the `?v=` where it is loaded: in `index.html` for the three
 stylesheets, `js/console.js`, `js/sumi.js`, `js/console-scenes.js`, `js/console-art.js`, `js/startup.js` (the same
 number in its preload and its script), the images and the paper; in `js/console-art.js` for `js/lattice.js` and
-`js/solids.js`; in `js/console-art.js` and `js/solids.js`, the same number in both, for `media/solids.bin`; in
-`resume.html` for its two images; in `js/sumi.js` for the scripts in `LAZY_SCRIPTS` and for `js/game.js`; in
-`js/game.js` for the codec portrait; in `404.html` for `js/sumi-ridge.js`, which it shares with the front page.
+`js/solids.js`; in `js/console-art.js` and `js/solids.js`, the same number in both, for `media/solids.bin`; in the
+head script of `index.html`, which preloads those three for the startup, the same numbers again; in `resume.html`
+for its two images; in `js/sumi.js` for the scripts in `LAZY_SCRIPTS` and for `js/game.js`; in `js/game.js` for the
+codec portrait; in `404.html` for `js/sumi-ridge.js`, which it shares with the front page.

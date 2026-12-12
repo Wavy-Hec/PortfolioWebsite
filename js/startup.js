@@ -1,9 +1,6 @@
-// The startup: about five seconds in the art's lit squares, on a first landing at the home
-// address. Fog gathers; six towers rise through it, one for each role or degree, a storey for each
-// calendar month, among fourteen plinths for the works; the fog clears to the seal, and the seal
-// lands in the top band as the menu comes up. The gate in index.html sets html.boot, and the film
-// plays on the art's own canvas (CONSOLE.direct, js/console-art.js) until it is over, a key or a
-// press ends it, or its first frames run slow.
+// The startup: five seconds of the art on a first landing at the home address, which the gate in
+// index.html's head lets play on the art's own canvas (CONSOLE.direct, js/console-art.js). His
+// record rises out of a lit fog, the fog clears to his seal, and the seal lands in the top band.
 (() => {
   'use strict';
 
@@ -14,21 +11,26 @@
   // the film, in seconds
   const TOTAL_S = 5.2;
   const FOG_IN_S = [0.2, 1.2];
+  // each footprint lights in the order its record began, flares, and keeps a softer glow
+  const FOOT_S = 0.3;
+  const FOOT_STEP_S = 0.05;
+  const FLARE_S = 0.12;
+  const FLARE_FADE_S = 0.3;
   const RISE_S = 0.6;
   const STOREY_S = 0.03;
   const PLINTH_STEP_S = 0.065;
   const SKIP_S = 1;
   const DRIFT_S = [0.2, 2.6];
   const CRANE_S = [0.6, 2.6];
-  // the camera pushes into the fog, which thickens over the towers; then the fog holds
+  // the camera pushes into the fog, and the light spreads into one cloud round the seal's place
   const DOLLY_S = [2.6, 3.05];
+  const SPREAD_S = [2.75, 3.05];
   // the H and the L clear first, then the fog clears outward as the seal's disc takes the light
   const LETTERS_S = [3.45, 3.7];
   const CLEAR_S = [3.62, 4.3];
   const DISC_S = [3.68, 4.15];
   const FOG_OUT_S = [4.05, 4.3];
   const GLIDE_S = [4.6, 5.2];
-  // the Go2 rises from here, or from when the seal has left its box
   const ROBOT_S = 4.9;
   // frames further apart than this through the first half second end the film
   const TRIAL_S = 0.5;
@@ -43,6 +45,8 @@
   const DOLLY = 26;
   const DOLLY_UP = 0.7;
   const DOLLY_TILT_DEG = 1;
+  // the push starts slowly: its share of the way is raised to this power
+  const DOLLY_EASE = 2.2;
   const FOV_DEG = 50;
   // a phone's lens is wider, turned a little right and tilted up
   const PHONE_FOV_DEG = 66;
@@ -51,6 +55,26 @@
   // the lattice's fog of depth starts at 0.85 of this distance
   const FOCUS = 100;
   const DEG = Math.PI / 180;
+
+  // the one light: a low band of glowing haze behind the field, fixed in the world at this heading
+  // and height, its spread each way, and its light at its core; a form before it lets this through
+  const LAMP_DEG = [42.5, 7];
+  const LAMP_SPREAD_DEG = [40, 8];
+  const LAMP_LIGHT = 0.46;
+  const THROUGH_FORM = 0.2;
+  // the haze thins with the angle from the horizon, as this many radians over it
+  const HAZE_RAD = 0.035;
+  // a footprint lights the floor's fog this high, as wide as this share of its tower, at this
+  // light, fainter by half this far away, and keeps this share of it once it has flared
+  const FOOT_HIGH = 0.8;
+  const FOOT_WIDTH = 0.75;
+  const FOOT_LIGHT = 0.85;
+  const FOOT_FAR = 110;
+  const FOOT_KEPT = 0.4;
+  // held, the light is a cloud round the seal, its radii these shares of the window's shorter
+  // side, at this light everywhere and this more at its core
+  const HOLD_RADII = [0.45, 0.27];
+  const HOLD_LIGHT = [0.04, 0.4];
 
   // one tower for each role or degree with both its dates, in the order they began, each from its
   // first month to its last, and where it stands from the camera at the end of its drift: across,
@@ -94,15 +118,11 @@
   // every other year of a tower is a shade down, and the storey a tower is still growing
   const ODD_YEAR_GAIN = 0.86;
   const GROWING_GAIN = 0.6;
-
-  // thick, the fog's cloud has its gaps filled this far; the fog glows, at its most when thick,
-  // and by this share of that before
-  const THICK_FILL = 0.5;
-  const FOG_GLOW = 1.8;
-  const THIN_GLOW_SHARE = 0.5;
-  // the fog's clearing has an edge this share of its radius wide, up to this many px
+  // the fog's clearing has an edge this share of its radius wide, up to this many px, and runs
+  // out slowly at first: its share of the way is raised to this power
   const EDGE_SHARE = 0.15;
   const MOST_EDGE_PX = 80;
+  const CLEAR_EASE = 1.6;
 
   // the seal is held this wide, in the middle of the window and this far down it
   const SEAL_REM = 8;
@@ -123,16 +143,18 @@
   const canvas = document.querySelector('canvas.lattice');
   const menu = document.querySelector('section.screen[data-route=""]');
   const slot = document.getElementById('seal-slot');
-  const skip = document.querySelector('.boot-cover .skip');
+  const skip = document.querySelector('.boot-skip');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const clamp = value => Math.min(1, Math.max(0, value));
   const lerp = (from, to, share) => from + (to - from) * share;
   const along = ([from, to], t) => clamp((t - from) / (to - from));
   const smooth = value => value * value * (3 - 2 * value);
+  const smoother = value => value ** 3 * (10 + value * (6 * value - 15));
   // slow away, slow to land, and on the last frame within a hair of the end
   const eased = share => (share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2);
   const forward = deg => [Math.sin(deg * DEG), -Math.cos(deg * DEG)];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
   // a form's place on the ground, on the grid, from where it stands across and deep
   function standing(across, deep) {
@@ -143,10 +165,11 @@
   }
 
   // every storey and every plinth, a place each for the lattice's unit box: when it starts to
-  // rise and for how long, how high it stands, and its box, which grows as it rises
+  // rise and for how long, how high it stands, and its box, which grows as it rises; and each
+  // tower's footprint, when it lights
   const today = new Date();
   const forms = [];
-  for (const { from, to, at } of TOWERS) {
+  const footprints = TOWERS.map(({ from, to, at }, i) => {
     const [across, deep, wide, long] = at;
     const [x, z] = standing(across, deep);
     const last = to || [today.getFullYear(), today.getMonth() + 1];
@@ -165,7 +188,8 @@
         },
       });
     }
-  }
+    return { at: [x, FOOT_HIGH, z], wide, from: FOOT_S + i * FOOT_STEP_S };
+  });
   PLINTHS.forEach(([across, deep, wide, long, storeys], k) => {
     const [x, z] = standing(across, deep);
     forms.push({
@@ -187,6 +211,8 @@
     ceiling: FORM_CEILING,
     settled: false,
   };
+  // the way the camera looks, its across and up, and its heading along the ground
+  const lens = { ahead: [0, 0, 0], across: [0, 0, 0], up: [0, 0, 0], heading: [0, 0, 0] };
   const seal = {
     mesh: null,
     rect: { x: 0, y: 0, w: 0, h: 0 },
@@ -194,7 +220,13 @@
     gain: 0,
     settled: false,
   };
-  const cleared = new Float32Array(4);
+  const light = {
+    horizon: new Float32Array(3),
+    lamp: new Float32Array(4),
+    lampLight: new Float32Array(3),
+    feet: new Float32Array(4 * TOWERS.length),
+    cleared: new Float32Array(4),
+  };
 
   // the picture the film plays in and when it began; then the window as the last frame found it:
   // the canvas's corner, where the seal is held, and how far the fog has to clear
@@ -207,14 +239,11 @@
   // the gaps between the frames of the first half second
   let trial = [];
   let lastFrame = 0;
-  let robotFrom = 0;
 
-  function begin(picture, now, solids) {
+  function begin(picture, now) {
     stage = picture;
     began = now;
     lastFrame = now;
-    field.mesh = solids.get('tower');
-    seal.mesh = solids.get('seal');
     seal.view.fovDeg = window.SOLIDS.FOV_DEG;
     // face on, the seal's disc is 1 across: here its disc is the symbol's in the box
     seal.view.distance = 1 / (2 * Math.tan((seal.view.fovDeg / 2) * DEG) * DISC_SHARE);
@@ -259,14 +288,13 @@
     return Math.round(gaps[gaps.length >> 1]) > SLOW_FRAME_MS;
   }
 
-  // the towers and plinths as far as they have risen, through the camera of that moment, going
-  // dark as the camera pushes into the fog
-  function fieldAt(t) {
+  // the camera of a moment: drifting round, craning up, then pushing into the fog
+  function cameraAt(t) {
     const drift = along(DRIFT_S, t);
     const turn = lerp(DRIFT_DEG[0], DRIFT_DEG[1], drift * (2 - drift));
     const [fx, fz] = forward(turn + (phone ? PHONE_TURN_DEG : 0));
     const crane = smooth(along(CRANE_S, t));
-    const dolly = Math.pow(along(DOLLY_S, t), 2.2);
+    const dolly = along(DOLLY_S, t) ** DOLLY_EASE;
     const up = lerp(lerp(EYE_UP[0], EYE_UP[1], crane), DOLLY_UP, dolly);
     const tilt =
       lerp(
@@ -278,9 +306,30 @@
     eye[0] = (DOLLY * dolly - ORBIT) * fx;
     eye[1] = up;
     eye[2] = (DOLLY * dolly - ORBIT) * fz;
-    target[0] = eye[0] + FOCUS * Math.cos(tilt) * fx;
-    target[1] = eye[1] + FOCUS * Math.sin(tilt);
-    target[2] = eye[2] + FOCUS * Math.cos(tilt) * fz;
+    lens.ahead = [Math.cos(tilt) * fx, Math.sin(tilt), Math.cos(tilt) * fz];
+    lens.across = [-fz, 0, fx];
+    lens.up = [-Math.sin(tilt) * fx, Math.cos(tilt), -Math.sin(tilt) * fz];
+    lens.heading = [fx, 0, fz];
+    for (let k = 0; k < 3; k++) target[k] = eye[k] + FOCUS * lens.ahead[k];
+  }
+
+  // the lens's focal length in CSS px
+  const focal = () => field.rect.h / 2 / Math.tan((field.view.fovDeg / 2) * DEG);
+
+  // where a way from the eye meets the picture, in CSS px from the canvas's corner, and how far
+  // ahead of the lens it runs
+  function sight(way) {
+    const { rect } = field;
+    const ahead = dot(way, lens.ahead);
+    return [
+      rect.x + rect.w / 2 + (focal() * dot(way, lens.across)) / ahead,
+      rect.y + rect.h / 2 - (focal() * dot(way, lens.up)) / ahead,
+      ahead,
+    ];
+  }
+
+  // the towers and plinths as far as they have risen, going dark as the camera pushes into the fog
+  function fieldAt(t) {
     field.gain = FORM_GAIN * (1 - smooth(along(DOLLY_S, t)));
     field.places.length = 0;
     for (const { from, span, base, high, place } of forms) {
@@ -293,20 +342,25 @@
     return field;
   }
 
-  // the seal where it is held, and from there into the band's slot as it stands on the page. It
-  // moves across a little ahead of up, so that it comes up into the slot clear of the name beside
-  // it; it keeps its letters through the first of the way and is the slot's size before it lands
+  // a footprint's light, from when it lights: up over its flare, then down to what it keeps
+  function flare(since) {
+    if (since <= 0) return 0;
+    if (since < FLARE_S) return smooth(since / FLARE_S);
+    return FOOT_KEPT + (1 - FOOT_KEPT) * Math.exp(-(since - FLARE_S) / FLARE_FADE_S);
+  }
+
+  // the seal where it is held, and from there into the band's slot as it stands on the page,
+  // across a little ahead of up so that it comes in clear of the name, its letters kept a while
   function sealAt(t) {
     const glide = along(GLIDE_S, t);
     const across = eased(Math.min(1, ACROSS_LEAD * glide));
     const up = eased(glide);
     const box = slot.getBoundingClientRect();
     const legible = LEGIBLE_SHARE * hold.w;
-    const late = along(SHRINK_AT, glide);
     const side =
       glide < SHRINK_AT[0]
         ? lerp(hold.w, legible, glide / SHRINK_AT[0])
-        : lerp(legible, box.width, late ** 3 * (10 + late * (6 * late - 15)));
+        : lerp(legible, box.width, smoother(along(SHRINK_AT, glide)));
     const { rect } = seal;
     rect.x = lerp(hold.x + hold.w / 2, box.left + box.width / 2 - corner.left, across) - side / 2;
     rect.y = lerp(hold.y + hold.h / 2, box.top + box.height / 2 - corner.top, up) - side / 2;
@@ -317,43 +371,75 @@
     return seal;
   }
 
-  // the fog of the whole field: gathering, thick over the towers, then cleared from the seal
-  // outward, first from its letters
+  // the fog of the whole field: a haze thickest along the horizon, lit by the band behind the
+  // field and by the footprints; in the push the light spreads into one cloud round the seal, and
+  // then the fog clears from the seal outward, first from its letters
   function fogAt(t, fog) {
+    const shown = smooth(along(FOG_IN_S, t)) * (1 - smooth(along(FOG_OUT_S, t)));
+    const spread = smooth(along(SPREAD_S, t));
+    const middle = [hold.x + hold.w / 2, hold.y + hold.h / 2];
+    const [yaw, height] = LAMP_DEG.map(deg => deg * DEG);
+    const [x, y] = sight([
+      Math.sin(yaw) * Math.cos(height),
+      Math.sin(height),
+      -Math.cos(yaw) * Math.cos(height),
+    ]);
+    const spreadPx = LAMP_SPREAD_DEG.map(deg => focal() * Math.tan(deg * DEG));
+    const { horizon, lamp, lampLight, feet, cleared } = light;
+    horizon[0] = sight(lens.heading)[1];
+    horizon[1] = HAZE_RAD * focal();
+    horizon[2] = spread;
+    lamp[0] = lerp(x, middle[0], spread);
+    lamp[1] = lerp(y, middle[1], spread);
+    const side = Math.min(innerWidth, innerHeight);
+    lamp[2] = lerp(spreadPx[0], HOLD_RADII[0] * side, spread);
+    lamp[3] = lerp(spreadPx[1], HOLD_RADII[1] * side, spread);
+    lampLight[0] = shown * HOLD_LIGHT[0] * spread;
+    lampLight[1] = shown * lerp(LAMP_LIGHT, HOLD_LIGHT[1], spread);
+    lampLight[2] = lerp(THROUGH_FORM, 1, spread);
+    const { eye } = field.view;
+    footprints.forEach(({ at, wide, from }, k) => {
+      const [fx, fy, ahead] = sight(at.map((value, axis) => value - eye[axis]));
+      const lit = flare(t - from) * (1 - spread);
+      const width = (FOOT_WIDTH * wide * focal()) / ahead;
+      feet.set([fx, fy, width, (lit * FOOT_LIGHT) / (1 + ahead / FOOT_FAR)], 4 * k);
+    });
     const letters = smooth(along(LETTERS_S, t));
     const disc = (DISC_SHARE * hold.w) / 2;
-    const radius = lerp(1.1 * disc * letters, reach + MOST_EDGE_PX, along(CLEAR_S, t) ** 1.6);
-    cleared[0] = hold.x + hold.w / 2;
-    cleared[1] = hold.y + hold.h / 2;
+    const radius = lerp(
+      1.1 * disc * letters,
+      reach + MOST_EDGE_PX,
+      along(CLEAR_S, t) ** CLEAR_EASE,
+    );
+    cleared[0] = middle[0];
+    cleared[1] = middle[1];
     cleared[2] = radius;
     cleared[3] = Math.max(1, Math.min(EDGE_SHARE * radius, MOST_EDGE_PX));
-    fog.cleared = cleared;
-    fog.field = smooth(along(FOG_IN_S, t)) * (1 - smooth(along(FOG_OUT_S, t)));
-    fog.filled = THICK_FILL * smooth(along(DOLLY_S, t));
-    fog.glow = FOG_GLOW * fog.field * lerp(THIN_GLOW_SHARE, 1, smooth(along(DOLLY_S, t)));
-  }
-
-  // whether two boxes stand clear of one another, the second drawn in by a margin on each side
-  function apart(a, b, margin) {
-    return (
-      a.x + a.w <= b.x + margin * b.w ||
-      a.x >= b.x + (1 - margin) * b.w ||
-      a.y + a.h <= b.y + margin * b.h ||
-      a.y >= b.y + (1 - margin) * b.h
-    );
+    Object.assign(fog, light);
+    fog.field = shown;
+    fog.glow = 1;
   }
 
   // one frame of the film in the picture the art has drawn for the menu: its pool's fog, which
-  // comes in under the thick fog and is what the clearing leaves, and its Go2, which rises at the
-  // end, once the seal has left its box, standing at rest
+  // comes in under the field's and is what the clearing leaves, and its Go2, which rises at the end
   function film(picture, now, solids) {
-    if (!stage) begin(picture, now, solids);
-    const t = (now - began) / 1000;
+    if (!stage) begin(picture, now);
+    let t = (now - began) / 1000;
     if (t >= TOTAL_S || slow(now, t)) {
       finish();
       return false;
     }
+    if (!field.mesh && solids) {
+      field.mesh = solids.get('tower');
+      seal.mesh = solids.get('seal');
+    }
+    // the fog plays from the first frame, and the film holds where the towers rise until they come
+    if (!field.mesh && t > RISE_S) {
+      began = now - RISE_S * 1000;
+      t = RISE_S;
+    }
     measure(picture);
+    cameraAt(t);
     const { items, fog } = picture;
     const robot = items[0];
     items.length = 0;
@@ -361,10 +447,8 @@
     fogAt(t, fog);
     fog.amount *= smooth(along(DOLLY_S, t));
     if (t >= LETTERS_S[0]) sealAt(t);
-    // a solid fills at most FILL of its box
-    const margin = (1 - window.SOLIDS.FILL) / 2;
-    if (robot && !robotFrom && t >= ROBOT_S && apart(seal.rect, robot.rect, margin)) robotFrom = t;
-    const risen = robotFrom ? lerp(ROBOT_GAIN_FROM, 1, (t - robotFrom) / (TOTAL_S - robotFrom)) : 0;
+    const risen =
+      robot && t >= ROBOT_S ? lerp(ROBOT_GAIN_FROM, 1, along([ROBOT_S, TOTAL_S], t)) : 0;
     fog.well *= risen;
     if (risen) {
       robot.gain *= risen;
@@ -382,6 +466,7 @@
     [window, 'click'],
     [window, 'hashchange'],
     [calm, 'change'],
+    [canvas, 'webglcontextlost'],
   ];
 
   // the page as the film leaves it, whatever ended it: the menu
@@ -391,9 +476,7 @@
     watcher.disconnect();
     if (stage) {
       stage.fog.field = 0;
-      stage.fog.filled = 0;
       stage.fog.glow = 0;
-      stage.fog.cleared = null;
     }
     menu.style.opacity = '';
     skip.hidden = true;
