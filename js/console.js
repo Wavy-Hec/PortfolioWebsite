@@ -903,4 +903,6 @@
   const landing = routeFromAddress();
   // a deep link lands on its screen's heading; the home address starts at the top, like any page
   show(landing, savedY(), landing !== '');
+  // until here the head's script kept every other screen out of the first paint
+  document.getElementById('first-paint')?.remove();
 })();

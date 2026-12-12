@@ -1,6 +1,7 @@
 // The art: meshes under one light, drawn as squares of light on one lattice of whole device
 // pixels, with sparse fog and a soft glow (WebGL2). LATTICE.create(canvas) gives the renderer, or
-// null where there is no usable GPU.
+// null where there is no usable GPU. An item's mesh stands once before its lens, or at each of
+// its places, { at, size, gain }, which hide one another by depth.
 (() => {
   'use strict';
 
@@ -44,6 +45,10 @@
 
   // a pool's place in the cloud and the place it goes over to, where a scene names none
   const ORIGIN = new Float32Array(4);
+  // where an item's mesh stands, where it names no places
+  const HERE = [{ at: [0, 0, 0], size: [1, 1, 1] }];
+  // a field's fog that has cleared nowhere: round a point, out to a radius, over an edge
+  const UNCLEARED = new Float32Array([0, 0, -1, 1]);
 
   const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const vec3Of = hex => `vec3(${rgbOf(hex).join(', ')}) / 255.0`;
@@ -54,13 +59,15 @@ layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
 uniform mat4 view;
 uniform mat4 projection;
+uniform vec3 at;
+uniform vec3 size;
 out vec3 viewPosition;
 out vec3 viewNormal;
 
 void main() {
-  vec4 placed = view * vec4(position, 1.0);
+  vec4 placed = view * vec4(position * size + at, 1.0);
   viewPosition = placed.xyz;
-  viewNormal = mat3(view) * normal;
+  viewNormal = mat3(view) * (normal / size);
   gl_Position = projection * placed;
 }`;
 
@@ -99,7 +106,9 @@ void main() {
   // tier is dithered with a 4 x 4 Bayer matrix and, where an item showed last frame, moves only
   // past a margin. Fog is drifting cloud, banks and gaps of value noise thinned by blue noise; in
   // a pool the cloud is sized to the pool, read at the pool's own place in it, and the pool's edge
-  // comes and goes with the angle
+  // comes and goes with the angle. A canvas that starts above the screens' own, over the top band,
+  // counts its dither and its blue noise from the first row under the band, and holds no fog over
+  // it, so that a cell draws the same square on either canvas
   const TIER_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -118,6 +127,14 @@ uniform float poolWell;
 // read half the texture away, is under poolSwap stand there already
 uniform vec4 poolPlace;
 uniform float poolSwap;
+// the fog of the whole field beside a pool's: how much of it stands, how far the gaps in its
+// cloud are filled, and where it has cleared from the cells no item covers, round a point in CSS
+// px, out to a radius, over an edge this wide
+uniform float fieldAmount;
+uniform float fieldFill;
+uniform vec4 cleared;
+// the rows of cells above the screens' own first row
+uniform int above;
 uniform float time;
 out vec4 code;
 
@@ -165,6 +182,7 @@ float bankAt(vec2 q, float drift) {
 
 void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
+  ivec2 counted = cell - ivec2(0, above);
   // a sample no item covers counts as 0 in the mean, and one that any item covers covers the cell
   float tone = 0.0;
   bool covered = false;
@@ -175,7 +193,7 @@ void main() {
   }
   int result = 0;
   if (covered) {
-    float dithered = tone - (BAYER[(cell.y & 3) * 4 + (cell.x & 3)] / 15.0 - 0.5) * 0.1;
+    float dithered = tone - (BAYER[(counted.y & 3) * 4 + (counted.x & 3)] / 15.0 - 0.5) * 0.1;
     int tier = tierOf(dithered);
     int last = int(texelFetch(previous, cell, 0).r * 255.0 + 0.5);
     if (last >= 1 && last <= 4) {
@@ -186,7 +204,7 @@ void main() {
   // fog stands where no square does, and in an item's dark cells only while the well round it is
   // closed, so that an unlit object cuts no hole in its cloud
   float through = covered ? 1.0 - poolWell : 1.0;
-  if (result <= 1 && fogAmount * through > 0.0) {
+  if (result <= 1 && counted.y >= 0 && (fogAmount + fieldAmount) * through > 0.0) {
     vec2 p = (vec2(cell) + 0.5) * cellPx;
     float drift = time / DRIFT_S;
     float bank = 0.0;
@@ -202,7 +220,7 @@ void main() {
       float r = length(inPool) / radius;
       // the noise is read only where the edge can reach
       if (r < RIM_FAR) {
-        float order = texelFetch(blue, (cell + ${BLUE_SIZE / 2}) & ${BLUE_SIZE - 1}, 0).r;
+        float order = texelFetch(blue, (counted + ${BLUE_SIZE / 2}) & ${BLUE_SIZE - 1}, 0).r;
         vec2 place = order < poolSwap ? poolPlace.zw : poolPlace.xy;
         bank = bankAt(from / (POOL_CLOUD * radius * sqrt(poolStretch)) + place, drift);
         // the edge's radius follows noise read round a circle, and reaches out under a bank
@@ -216,8 +234,17 @@ void main() {
       }
     }
     float density = min(fogAmount * through * reach * (0.03 + 0.55 * bank), MOST_FOG);
-    if (density > texelFetch(blue, cell & ${BLUE_SIZE - 1}, 0).r) {
-      float light = bank * reach;
+    float light = bank * reach;
+    // of the field's fog and a pool's the thicker stands; the field's clears thin cloud first
+    if (fieldAmount > 0.0) {
+      float cloud = mix(bankAt(p / CLOUD_PX, drift), 1.0, fieldFill);
+      float away = length(p - cleared.xy) + cleared.w * (cloud - 0.5);
+      float left = covered ? 1.0 : smoothstep(cleared.z - cleared.w, cleared.z, away);
+      float field = min(fieldAmount * through * left * (0.03 + 0.55 * cloud), MOST_FOG);
+      density = max(density, field);
+      light = max(light, cloud * left);
+    }
+    if (density > texelFetch(blue, counted & ${BLUE_SIZE - 1}, 0).r) {
       result = 5 + int(light > 0.3) + int(light > 0.7);
     }
   }
@@ -225,7 +252,9 @@ void main() {
 }`;
 
   // how much of each 4 x 4 block of device px the bright squares cover, the mid ones at 0.22, all
-  // at the white squares' glow of 0.55 (the approved mockup's), which leaves a bright face its gaps
+  // at the white squares' glow of 0.55 (the approved mockup's), which leaves a bright face its gaps.
+  // Fog glows only where a scene lights it (fog.glow, the startup's), its lit banks the most, and
+  // as much from a cell at every ratio: as if its square covered what one covers at ratio 2
   const GLOW_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -233,10 +262,12 @@ precision highp sampler2D;
 uniform sampler2D tiers;
 uniform int pitch;
 uniform int sideOf[8];
+uniform float fogGlow;
 out vec4 glow;
 
 const float WHITE_GLOW = 0.55;
-const float WEIGHT[8] = float[8](0.0, 0.0, 0.0, 0.22 * WHITE_GLOW, WHITE_GLOW, 0.0, 0.0, 0.0);
+const float WEIGHT[8] = float[8](0.0, 0.0, 0.0, 0.22 * WHITE_GLOW, WHITE_GLOW, 0.25, 0.5, 1.0);
+const float FOG_COVER = 9.0 / 64.0;
 const int BLOCK = ${GLOW_TEXEL_PX};
 
 void main() {
@@ -250,7 +281,9 @@ void main() {
     int side = sideOf[code];
     ivec2 from = cell * pitch + (pitch - side) / 2;
     ivec2 overlap = clamp(min(from + side, block + BLOCK) - max(from, block), 0, BLOCK);
-    lit += WEIGHT[code] * float(overlap.x * overlap.y);
+    float weight = WEIGHT[code];
+    if (code >= 5) weight *= fogGlow * FOG_COVER * float(pitch * pitch) / float(side * side);
+    lit += weight * float(overlap.x * overlap.y);
   }
   glow = vec4(lit / float(BLOCK * BLOCK));
 }`;
@@ -277,7 +310,8 @@ void main() {
   glow = vec4(sum);
 }`;
 
-  // each device px: its cell's square or the field, plus the near glow at 0.55 and the wide at 0.85
+  // each device px: its cell's square or the field, plus the near glow at 0.55 and the wide at
+  // 0.85. The rows above the screens' own lie over the top band: squares alone, on its black
   const SQUARE_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -287,6 +321,7 @@ uniform sampler2D near;
 uniform sampler2D wide;
 uniform int pitch;
 uniform int sideOf[8];
+uniform int above;
 uniform float height;
 uniform vec2 glowSpan;
 out vec4 color;
@@ -307,6 +342,10 @@ void main() {
   int inset = (pitch - side) / 2;
   bool inside = all(greaterThanEqual(within, ivec2(inset)))
     && all(lessThan(within, ivec2(inset + side)));
+  if (cell.y < above) {
+    color = vec4(inside ? COLORS[code] : vec3(0.0), 1.0);
+    return;
+  }
   vec2 uv = fromTop / glowSpan;
   vec3 glow = 0.55 * texture(near, uv).r * BRIGHT + 0.85 * texture(wide, uv).r * HALO;
   color = vec4((inside ? COLORS[code] : FIELD) + glow, 1.0);
@@ -704,20 +743,37 @@ void main() {
       const { view: lens } = item;
       const view = lens.eye ? lookAt(lens.eye, lens.target) : orbit(lens);
       const focus = lens.eye ? Math.hypot(...subtract(lens.target, lens.eye)) : lens.distance;
+      const places = item.places || HERE;
+      // the lens reaches from the nearest of the mesh's places to the farthest
       const [cx, cy, cz] = mesh.center;
-      const ahead = -(view[2] * cx + view[6] * cy + view[10] * cz + view[14]);
-      const far = ahead + mesh.radius;
-      const near = Math.max(ahead - mesh.radius, far / 1000);
+      let near = Infinity;
+      let far = 0;
+      for (const { at, size } of places) {
+        const ahead = -(
+          view[2] * (at[0] + size[0] * cx) +
+          view[6] * (at[1] + size[1] * cy) +
+          view[10] * (at[2] + size[2] * cz) +
+          view[14]
+        );
+        const reach = mesh.radius * Math.max(size[0], size[1], size[2]);
+        near = Math.min(near, ahead - reach);
+        far = Math.max(far, ahead + reach);
+      }
+      near = Math.max(near, far / 1000);
       const cells = cellsOf(item.rect);
       scissorTo(cells, SAMPLES);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(uniforms.view, false, view);
       gl.uniformMatrix4fv(uniforms.projection, false, projection(lens.fovDeg, near, far, ...cells));
-      gl.uniform1f(uniforms.gain, item.gain);
       gl.uniform1f(uniforms.ceiling, item.ceiling ?? 1);
       gl.uniform1f(uniforms.focus, focus);
       gl.bindVertexArray(mesh.vao);
-      gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
+      for (const place of places) {
+        gl.uniform3fv(uniforms.at, place.at);
+        gl.uniform3fv(uniforms.size, place.size);
+        gl.uniform1f(uniforms.gain, item.gain * (place.gain ?? 1));
+        gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
+      }
     }
 
     function bindTextures(...sources) {
@@ -781,6 +837,10 @@ void main() {
       gl.uniform1f(tiers.uniforms.poolWell, fog.well ?? 1);
       gl.uniform4fv(tiers.uniforms.poolPlace, fog.place || ORIGIN);
       gl.uniform1f(tiers.uniforms.poolSwap, fog.swap || 0);
+      gl.uniform1f(tiers.uniforms.fieldAmount, fog.field || 0);
+      gl.uniform1f(tiers.uniforms.fieldFill, fog.filled || 0);
+      gl.uniform4fv(tiers.uniforms.cleared, fog.cleared || UNCLEARED);
+      gl.uniform1i(tiers.uniforms.above, scene.above || 0);
       gl.uniform1f(tiers.uniforms.time, fog.t);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -790,6 +850,7 @@ void main() {
       bindTextures(codes);
       gl.uniform1i(glow.uniforms.pitch, layout.pitch);
       gl.uniform1iv(glow.uniforms.sideOf, layout.sideOf);
+      gl.uniform1f(glow.uniforms.fogGlow, fog.glow || 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       blur(layout.near, gpu.near);
       blur(layout.wide, gpu.wide);
@@ -800,6 +861,7 @@ void main() {
       bindTextures(codes, gpu.near, gpu.wide);
       gl.uniform1i(squares.uniforms.pitch, layout.pitch);
       gl.uniform1iv(squares.uniforms.sideOf, layout.sideOf);
+      gl.uniform1i(squares.uniforms.above, scene.above || 0);
       gl.uniform1f(squares.uniforms.height, layout.height);
       gl.uniform2f(
         squares.uniforms.glowSpan,
@@ -811,11 +873,18 @@ void main() {
       current = 1 - current;
     }
 
-    function blank() {
+    // the field alone, black in the rows over the top band
+    function blank(above = 0) {
+      const band = above * layout.pitch;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, layout.width, layout.height);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, layout.width, layout.height - band);
       gl.clearColor(...FIELD_RGB, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.disable(gl.SCISSOR_TEST);
     }
 
     // until the programs have linked a frame is the field alone, and its scene waits for them
@@ -823,7 +892,7 @@ void main() {
       lastScene = scene;
       if (lost) return;
       if (gpu) draw(scene);
-      else blank();
+      else blank(scene.above);
     }
 
     // a context whose programs fail to link is as good as lost
@@ -854,7 +923,7 @@ void main() {
 
     function contextRestored() {
       lost = false;
-      blank();
+      blank(lastScene?.above);
       start(() => {
         for (const listener of restoredListeners) listener();
       });

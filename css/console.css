@@ -1486,3 +1486,56 @@ html.js .role.pressed .role-title {
     visibility: hidden;
   }
 }
+
+/* the startup (js/startup.js): while html.boot is set its film has the screen. The band's words
+   wait in ink-dim beside the seal's empty place, the menu's words are unseen until the film brings
+   them up, Pause waits for the menu, and a cover over the screens holds Skip where Back stands on
+   the other screens */
+html.boot .home,
+html.boot .band-links,
+html.boot .band-links .ctl {
+  --ctl-rest: var(--ink-dim);
+}
+html.boot #seal-slot .seal,
+html.boot .pause,
+html.boot .item-name::before {
+  visibility: hidden;
+}
+html.boot section.screen[data-route=''] {
+  opacity: 0;
+}
+/* the film's canvas reaches over the top band, which the scroller's fade would cut off */
+html.boot main {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.boot-cover {
+  display: none;
+}
+html.boot .boot-cover {
+  display: block;
+  position: fixed;
+  inset: var(--band) 0 0;
+  z-index: 2;
+}
+.boot-cover .skip {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 0;
+  padding-block: 0;
+  margin-block: 0;
+  font-size: var(--t-info);
+  line-height: var(--band);
+}
+@media (width < 720px) {
+  html.boot .boot-cover {
+    top: 2.75rem;
+  }
+  .boot-cover .skip {
+    min-width: 6rem;
+    padding: 0;
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 3rem;
+  }
+}

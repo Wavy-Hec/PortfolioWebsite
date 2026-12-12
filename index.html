@@ -3,7 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script>document.documentElement.classList.add('js');</script>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      root.classList.add('js');
+
+      // the first paint lays out the one screen the address asks for; js/console.js takes this
+      // rule away once it shows that screen, and if it never comes the page reads whole
+      let asked = '';
+      try {
+        asked = decodeURIComponent(location.hash.slice(1).split('?')[0]).toLowerCase();
+      } catch {
+        // an address that does not decode asks for the menu
+      }
+      const shown = asked ? `:has(#${CSS.escape(asked)})` : '[data-route=""]';
+      const only = document.createElement('style');
+      only.id = 'first-paint';
+      only.textContent = `section.screen:not(${shown}) { display: none !important; }`;
+      document.head.append(only);
+      setTimeout(() => only.remove(), 4000);
+
+      // the startup (js/startup.js) plays on a landing at the home address from elsewhere, once in
+      // seven days, where motion is welcome and the visit can be remembered
+      const WEEK_MS = 604800000;
+      let seen = 0;
+      try {
+        seen = Number(localStorage.getItem('startup-seen'));
+      } catch {
+        return;
+      }
+      const fromHere = document.referrer && new URL(document.referrer).origin === location.origin;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (asked || fromHere || reduced || Date.now() - seen < WEEK_MS) return;
+      root.classList.add('boot');
+      // its first frame is due 300 ms after the page's first paint, or the visit goes to the menu
+      let drawn = false;
+      addEventListener('startupdrawn', () => (drawn = true), { once: true });
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          setTimeout(() => {
+            if (!drawn) root.classList.remove('boot');
+          }, 300),
+        ),
+      );
+    })();
+  </script>
   <meta name="theme-color" content="#000000">
   <title>Hector Lugo III — Machine Learning Researcher</title>
   <meta name="description" content="M.S. Computer Science student at UTRGV. Reinforcement learning and vision: legged robots, multi-camera video at AFRL, smart-grid signals at INL.">
@@ -31,12 +75,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400&family=Share+Tech+Mono&display=swap"></noscript>
-  <link rel="stylesheet" href="css/console.css?v=31">
+  <link rel="stylesheet" href="css/console.css?v=32">
   <link rel="stylesheet" href="css/demos.css?v=6">
-  <script src="js/console.js?v=25" defer></script>
+  <link rel="preload" as="script" href="js/startup.js?v=1">
+  <script src="js/console.js?v=26" defer></script>
   <script src="js/sumi.js?v=30" defer></script>
   <script src="js/console-scenes.js?v=13" defer></script>
-  <script src="js/console-art.js?v=15" defer></script>
+  <script src="js/console-art.js?v=16" defer></script>
+  <script src="js/startup.js?v=1" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -748,6 +794,11 @@
     <p class="band-where"></p>
     <button type="button" class="pause ctl" hidden><span>Pause</span><span class="sr-only"> the motion</span></button>
   </footer>
+
+  <!-- the startup -->
+  <div class="boot-cover">
+    <button type="button" class="skip ctl" hidden>Skip<span class="sr-only"> the startup</span></button>
+  </div>
 
   <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
 </body>

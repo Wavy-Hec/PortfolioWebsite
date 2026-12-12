@@ -18,6 +18,7 @@ dependencies.
 | `js/console-art.js`                                     | The art's stage: one canvas behind the screens, its clock, and the band's Pause                                          |
 | `js/lattice.js`                                         | The art itself: meshes under one light, drawn as squares of light on whole device pixels (WebGL2)                        |
 | `js/solids.js`                                          | Loads the art's objects from `media/solids.bin`                                                                          |
+| `js/startup.js`                                         | The startup: five seconds of the art on a first visit to the home address, which the script in the page's head lets play |
 | `js/sumi.js`                                            | The page's frame loop, the scripts that load as their demo nears, and the dial that opens the hidden game                |
 | `js/sumi-clips.js`                                      | The drone reel and the poker clip                                                                                        |
 | `js/sumi-track.js`                                      | FlowCount's tracker, running live in its save                                                                            |
@@ -64,8 +65,8 @@ Each one says at the top how to run it.
 
 GitHub Pages builds `main` with Jekyll, which copies the pages unchanged and leaves out `tools/` and this README
 (`_config.yml`). After changing a file, add or bump the `?v=` where it is loaded: in `index.html` for the two
-stylesheets, `js/console.js`, `js/sumi.js`, `js/console-scenes.js`, `js/console-art.js`, the images and the paper; in
-`js/console-art.js` for `js/lattice.js` and `js/solids.js`; in `js/console-art.js` and `js/solids.js`, the same number in
-both, for `media/solids.bin`; in `resume.html` for its two images; in `js/sumi.js` for the scripts in `LAZY_SCRIPTS` and
-for `js/game.js`; in `js/game.js` for the codec portrait; in `404.html` for `js/sumi-ridge.js`, which it shares with the
-front page.
+stylesheets, `js/console.js`, `js/sumi.js`, `js/console-scenes.js`, `js/console-art.js`, `js/startup.js` (the same
+number in its preload and its script), the images and the paper; in `js/console-art.js` for `js/lattice.js` and
+`js/solids.js`; in `js/console-art.js` and `js/solids.js`, the same number in both, for `media/solids.bin`; in
+`resume.html` for its two images; in `js/sumi.js` for the scripts in `LAZY_SCRIPTS` and for `js/game.js`; in
+`js/game.js` for the codec portrait; in `404.html` for `js/sumi-ridge.js`, which it shares with the front page.

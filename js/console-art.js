@@ -2,7 +2,8 @@
 // out for the screen shown, with one clock for what moves by itself and the squares' light for
 // what answers a press. CONSOLE.paused() and CONSOLE.setPaused(on) hold the clock, and
 // CONSOLE.still() says whether what moves by itself stands still, paused or at rest; a
-// 'stillchange' event on the document says when that may have changed.
+// 'stillchange' event on the document says when that may have changed. CONSOLE.direct(film) lends
+// the canvas to the startup's film (js/startup.js) before the menu's own picture.
 (() => {
   'use strict';
 
@@ -17,8 +18,9 @@
   const REST_CEILING = 0.56;
   const TURN_DEG_PER_S = 10;
   const ROCK_S = 12;
-  // the turn and the rock ease in from rest
+  // the turn and the rock ease in from rest, the turn more slowly as the startup's film ends
   const EASE_IN_S = 0.6;
+  const FILM_EASE_S = 1.2;
   // coming up, the fog is whole by this level and the objects start to light from this one
   const FOG_WHOLE_AT = 0.5;
   const OBJECTS_FROM = 0.3;
@@ -41,7 +43,7 @@
   const PAUSED_KEY = 'ambient-paused';
   // the address js/solids.js fetches, so that the browser answers it from this request
   const SOLIDS_FILE = 'media/solids.bin?v=2';
-  const SCRIPTS = ['js/lattice.js?v=5', 'js/solids.js?v=2'];
+  const SCRIPTS = ['js/lattice.js?v=6', 'js/solids.js?v=2'];
   // js/lattice.js's own: the context asked for here is the one the lattice gets
   const CONTEXT = {
     alpha: false,
@@ -73,12 +75,18 @@
   const fromLink = at => Math.max(at, linkedAt);
   let clock = 0;
   let heading = 0;
+  let turnEase = EASE_IN_S;
   let followed = 0;
   let rate = '';
   let paused = false;
   let resting = false;
   let restTimer = 0;
   let cloudFrom = null;
+  // the startup's film until it is over, whether it has drawn a frame, and whether the art has
+  // been sent for
+  let film = null;
+  let filmed = false;
+  let coming = false;
   const picture = {
     items: [],
     fog: { amount: 0, pool: null, t: 0, well: 0, place: new Float32Array(4), swap: 0 },
@@ -181,9 +189,9 @@
     const sticks = scene.sticky && getComputedStyle(scene.sticky).position === 'sticky';
     // on a phone the canvas holds the pool alone, down to a fade under its foot: held over Work's
     // list as a lid on the words, riding at the head of the menu or a save over them
-    const foot = draws && placed.foot;
+    const foot = !film && draws && placed.foot;
     const lid = Boolean(foot && scene.lid);
-    const held = !draws || sticks || lid || (!foot && content.height <= area.height + 0.5);
+    const held = film || !draws || sticks || lid || (!foot && content.height <= area.height + 0.5);
     // the box stays inside the scroller, clear of the bands, which do not hide it
     const top = Math.ceil((area.top * dpr) / step) * step;
     // riding, its top is this far from the scroller's own, in the layout's sixty-fourths of a device
@@ -199,10 +207,16 @@
       const below = foot - area.top + (lid ? 0 : scroller.scrollTop) + LID_FADE_REM * rem;
       height = whole((below - inset) * dpr);
     }
+    // a film has the window down to the bottom band: its canvas starts whole cells above the
+    // screens' own, over the top band, so that no square moves when the menu's takes its place
+    const { pitch } = window.LATTICE.table(dpr, width / dpr);
+    const lead = film ? Math.ceil(top / pitch) * pitch : 0;
+    height += lead;
+    picture.above = lead / pitch;
     canvas.style.position = held ? 'fixed' : 'absolute';
     canvas.classList.toggle('pool-only', Boolean(foot));
     canvas.classList.toggle('lid', lid);
-    canvas.style.top = (held ? top / dpr : inset) + 'px';
+    canvas.style.top = (held ? (top - lead) / dpr : inset) + 'px';
     canvas.style.width = width / dpr + 'px';
     canvas.style.height = height / dpr + 'px';
 
@@ -274,6 +288,18 @@
     fog.amount = pool ? FOG_AMOUNT * smoothstep(0, FOG_WHOLE_AT, up) : 0;
     fog.t = clock;
     if (pool) placeFog(fog);
+    // a film has each picture from the frame the lattice has linked and the objects have landed,
+    // and nothing shows before it; when it says it is over, the menu is drawn in its place
+    if (film && !(solids && linkedAt < Infinity)) {
+      items.length = 0;
+      fog.amount = 0;
+    } else if (film) {
+      if (!film(picture, now, solids)) {
+        handBack();
+        return;
+      }
+      filmed = true;
+    }
     lattice.frame(picture);
   }
 
@@ -300,7 +326,7 @@
   function pace(now) {
     let wanted = '';
     if (ambient(now)) wanted = 'steady';
-    if (answering(now)) wanted = 'display';
+    if (film || answering(now)) wanted = 'display';
     // nothing before the link: asked whether it has come, since a frame's time can be from before
     // a link that ran ahead of the frame
     if (linkedAt === Infinity) wanted = '';
@@ -314,7 +340,7 @@
   function wake(dt) {
     for (const actor of actors) {
       if (actor.turns || (actor.rocks && actor.target === 1)) actor.awake += dt;
-      if (actor.turns) heading += TURN_DEG_PER_S * smoothstep(0, EASE_IN_S, actor.awake) * dt;
+      if (actor.turns) heading += TURN_DEG_PER_S * smoothstep(0, turnEase, actor.awake) * dt;
     }
   }
 
@@ -372,6 +398,7 @@
     resized.observe(scene.screen);
     actors = scene.objects.map(actorOf);
     cloudFrom = null;
+    turnEase = EASE_IN_S;
     const same = kept && actors.find(actor => actor.name === kept.name && actor.target === 1);
     if (same) same.awake = kept.awake;
     const from = kept && !same ? 0 : levelAt(now);
@@ -470,6 +497,7 @@
   // the art can have a context
   function load() {
     if (!canvas.getContext('webgl2', CONTEXT)) return;
+    coming = true;
     const file = document.createElement('link');
     file.rel = 'preload';
     file.as = 'fetch';
@@ -518,9 +546,41 @@
       stage(route);
     } else if (!asked && window.SCENES.has(route)) {
       asked = true;
-      afterPaint(load);
+      // the startup's film needs the art at once; any other visit has its words on the screen first
+      if (document.documentElement.classList.contains('boot')) load();
+      else afterPaint(load);
     }
   }
+
+  // the film over, the canvas is the menu's again, as the startup leaves it: lit, the Go2 at rest
+  // in its pool, its turn coming up slowly. A film that never drew leaves the art to arrive as on
+  // any visit
+  function handBack() {
+    film = null;
+    if (!lattice) return;
+    if (filmed) {
+      level = LIT;
+      linkedAt = -Infinity;
+      landed = -Infinity;
+      heading = 0;
+      turnEase = FILM_EASE_S;
+      for (const actor of actors) actor.awake = 0;
+    }
+    layout();
+    refresh();
+  }
+
+  // film(picture, now, solids) changes each picture before it is drawn, and returns false once it
+  // is over; direct(null) ends it from outside. direct() says whether there is art to play on
+  C.direct = director => {
+    if (!director) {
+      handBack();
+    } else if (coming) {
+      film = director;
+      layout();
+    }
+    return coming;
+  };
 
   // a save's demo stops and goes on with the art (js/sumi-track.js)
   const tellDemos = () => document.dispatchEvent(new Event('stillchange'));
