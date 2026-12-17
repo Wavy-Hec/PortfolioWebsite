@@ -31,6 +31,19 @@
 .track.live figcaption {
   visibility: visible;
 }
+/* the plate comes up as the art's object leaves its box, in the same 150 ms (js/console-art.js) */
+.track canvas {
+  opacity: 0;
+}
+.track.live canvas {
+  opacity: 1;
+  transition: opacity 150ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .track.live canvas {
+    transition: none;
+  }
+}
 .track .raw {
   margin-right: auto;
 }
