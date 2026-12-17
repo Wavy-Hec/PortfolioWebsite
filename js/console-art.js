@@ -53,11 +53,12 @@
   // the address js/solids.js fetches, so that the browser answers it from this request; these and
   // the scripts' addresses are also the ones the gate in index.html preloads for the startup
   const SOLIDS_FILE = 'media/solids.bin?v=2';
-  const SCRIPTS = ['js/lattice.js?v=8', 'js/solids.js?v=3'];
+  const SCRIPTS = ['js/lattice.js?v=9', 'js/solids.js?v=3'];
   // js/lattice.js's own: the context asked for here is the one the lattice gets
   const CONTEXT = {
     alpha: false,
     antialias: false,
+    depth: false,
     failIfMajorPerformanceCaveat: true,
     premultipliedAlpha: false,
   };
