@@ -34,6 +34,17 @@
     if (gaps[gaps.length >> 1] > SLOW_FRAME_MS) dispatchEvent(new Event('framesslow'));
   }
 
+  // a subscriber that throws is reported, and stops neither the loop nor the others
+  function call(fn, dt, now) {
+    try {
+      fn(dt, now);
+    } catch (error) {
+      queueMicrotask(() => {
+        throw error;
+      });
+    }
+  }
+
   // frame stays set until a tick has run its subscribers, so one added inside it starts no
   // second loop
   function tick(now) {
@@ -44,11 +55,11 @@
       const dt = secondsSince(lastSteady, now);
       lastSteady = now;
       // a copy, because a drawing may unsubscribe inside its own tick
-      for (const fn of subscribers.slice()) fn(dt, now);
+      for (const fn of subscribers.slice()) call(fn, dt, now);
     }
     const dt = secondsSince(last, now);
     last = now;
-    for (const fn of everyFrame.slice()) fn(dt, now);
+    for (const fn of everyFrame.slice()) call(fn, dt, now);
     frame = 0;
     if (everyFrame.length) {
       frame = requestAnimationFrame(tick);
