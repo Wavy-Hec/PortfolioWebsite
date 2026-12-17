@@ -30,6 +30,7 @@
     mid: '--sq-mid',
     bright: '--sq-bright',
     accent: '--accent',
+    inkDim: '--ink-dim',
     ink: '--ink',
     inkHi: '--ink-hi',
   };
@@ -855,7 +856,7 @@
           det.confidence < TRACK_HIGH_THRESH ? 3 * dot : dot,
         );
       }
-      ctx.fillStyle = tone.fogLit;
+      ctx.fillStyle = tone.inkDim;
       ctx.fill(raw);
     }
 
@@ -890,16 +891,20 @@
       const tag = flag || place(name, box, heading);
       if (tag) tags.push(tag);
     }
+    // the count line lies over the tags' grounds, so no tag cuts it; an alert doubles it, but
+    // under the grounds, where it would cover a narrow letter
+    const alerting = Math.max(westbound.alertUntilFrame, eastbound.alertUntilFrame) >= frame;
+    const lineTop = at(ROAD_TOP - COUNT_REACH);
+    const lineBottom = at(ROAD_BOTTOM + COUNT_REACH);
+    const lineX = at(COUNT_X);
+    const lineOf = side => [lineX - side, lineTop, 2 * side, lineBottom - lineTop];
+    ctx.fillStyle = tone.accent;
+    if (alerting) ctx.fillRect(...lineOf(2 * hairline));
     ctx.fillStyle = tone.field;
     for (const tag of tags) {
       ctx.fillRect(tag.x - pad, tag.y - half - pad, tag.width + 2 * pad, 2 * (half + pad));
     }
-    // the count line lies over the tags' grounds, so no tag cuts it; an alert doubles it
-    const alerting = Math.max(westbound.alertUntilFrame, eastbound.alertUntilFrame) >= frame;
-    const lineTop = at(ROAD_TOP - COUNT_REACH);
-    const lineBottom = at(ROAD_BOTTOM + COUNT_REACH);
-    const lineHalf = alerting ? 2 * hairline : hairline;
-    const line = [at(COUNT_X) - lineHalf, lineTop, 2 * lineHalf, lineBottom - lineTop];
+    const line = lineOf(hairline);
     ctx.fillStyle = tone.accent;
     ctx.fillRect(...line);
 
