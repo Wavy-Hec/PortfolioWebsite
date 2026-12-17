@@ -26,6 +26,8 @@
   const TAP_SLOP_PX = 10;
   // a wheel that turns in lines, as Firefox's does, scrolls about this far a line
   const WHEEL_LINE_PX = 40;
+  // the art's stills (css/stills.css), and not the reel's poster, which shares their class
+  const ART_STILLS = ':is(.pool, .slot-art, .stage, .save-art > picture) .still';
   const COPY_ANSWER_MS = 2000;
 
   const screens = new Map();
@@ -466,9 +468,7 @@
     // fade the browser does not look ahead for them. The art's stills load only where the art
     // cannot run (js/console-art.js)
     for (const picture of screens.get(route).querySelectorAll('img[loading="lazy"]')) {
-      if (!picture.closest('.later') && !picture.classList.contains('still')) {
-        picture.loading = 'eager';
-      }
+      if (!picture.closest('.later') && !picture.matches(ART_STILLS)) picture.loading = 'eager';
     }
     // Work comes back to the save that was open
     const opened = slotOf(route);

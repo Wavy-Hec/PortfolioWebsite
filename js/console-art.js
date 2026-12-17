@@ -551,7 +551,7 @@
   // a window that starts or stops holding a phone's pool over Work's list shows Work another way
   C.POOLED.addEventListener('change', () => {
     if (lattice) stage(C.route());
-    showStage();
+    else if (onStills()) showStills(C.route());
   });
 
   // a new pixel ratio (zoom, another display) lays the art out again
