@@ -24,6 +24,8 @@
   // a touch held this still this long is a press, as a phone's own tap delay has it
   const TAP_DELAY_MS = 100;
   const TAP_SLOP_PX = 10;
+  // a wheel that turns in lines, as Firefox's does, scrolls about this far a line
+  const WHEEL_LINE_PX = 40;
   const COPY_ANSWER_MS = 2000;
 
   const screens = new Map();
@@ -718,6 +720,21 @@
   );
   for (const type of ['touchstart', 'wheel']) {
     scroller.addEventListener(type, () => (reading = true), { passive: true });
+  }
+
+  // the bands stand outside the scroller, so a wheel over them is handed on to it; a pinch to
+  // zoom, which comes as a wheel with Ctrl, is the browser's
+  for (const band of document.querySelectorAll('.band.top, .band.bottom')) {
+    band.addEventListener(
+      'wheel',
+      event => {
+        if (event.ctrlKey) return;
+        const unit = [1, WHEEL_LINE_PX, scroller.clientHeight][event.deltaMode];
+        reading = true;
+        scroller.scrollBy({ top: event.deltaY * unit, left: 0 });
+      },
+      { passive: true },
+    );
   }
 
   // links to a screen change it here, so that every change runs the same way
