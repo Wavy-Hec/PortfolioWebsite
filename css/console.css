@@ -970,6 +970,46 @@ section.screen[data-route=''] {
   }
 }
 
+/* a shorter window keeps that block and fits it between the bands: the saves take the height the
+   heading leaves, and every box an equal share of what the titles leave, so no row lies under the
+   bottom band */
+@media (width >= 1250px) and (height < 790px) and (hover: hover) and (pointer: fine),
+  (width >= 1025px) and (width < 1250px) and (height < 908px) and (hover: hover) and (pointer: fine) {
+  html.js section.screen[data-route='work'] {
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+    padding-bottom: 0.25rem;
+  }
+  html.js .saves {
+    grid-template-rows: repeat(4, minmax(3rem, 1fr) auto);
+    align-self: stretch;
+    row-gap: 0;
+  }
+  /* a save's box and its title lie in the rows its neighbours' do */
+  html.js .slot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    align-items: start;
+    justify-items: center;
+  }
+  html.js .slot[data-slug='drone'] {
+    grid-row: span 4;
+  }
+  html.js .slot-art {
+    grid-row: auto;
+    width: 100%;
+    height: auto;
+  }
+  html.js .slot[data-slug='drone'] .slot-art {
+    grid-row: span 3;
+  }
+  html.js .slot-title {
+    padding-bottom: 0.75rem;
+  }
+}
+
 /* a window taller than wide gives Work its height: the saves take the whole width over the selected
    save's data, and the block stands centered between the bands. A box is 0.9 as tall as its slot is
    wide, which leaves the lead, two slots across and two rows down, about square; or a quarter of the
