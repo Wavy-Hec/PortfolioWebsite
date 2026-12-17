@@ -729,9 +729,11 @@
       'wheel',
       event => {
         if (event.ctrlKey) return;
-        const unit = [1, WHEEL_LINE_PX, scroller.clientHeight][event.deltaMode];
+        let unit = 1;
+        if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) unit = WHEEL_LINE_PX;
+        if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) unit = scroller.clientHeight;
         reading = true;
-        scroller.scrollBy({ top: event.deltaY * unit, left: 0 });
+        scroller.scrollBy({ top: event.deltaY * unit });
       },
       { passive: true },
     );

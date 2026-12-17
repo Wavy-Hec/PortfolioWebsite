@@ -370,11 +370,11 @@
   }
 
   // the loop held up while the tab is hidden or the game is open is no slow frame
-  for (const type of ['visibilitychange', 'gameopen']) {
-    addEventListener(type, () => {
-      if (trial) trial.last = 0;
-    });
+  function pauseTrial() {
+    if (trial) trial.last = 0;
   }
+  document.addEventListener('visibilitychange', pauseTrial);
+  addEventListener('gameopen', pauseTrial);
 
   function wake(dt) {
     for (const actor of actors) {
