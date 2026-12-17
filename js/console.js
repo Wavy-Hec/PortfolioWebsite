@@ -394,8 +394,9 @@
   function saveScroll() {
     clearTimeout(saveTimer);
     saveTimer = 0;
-    // while a screen fades out, the address already belongs to the next one
-    if (fadingOut()) return;
+    // while a screen fades out, the address already belongs to the next one, and while Back's
+    // step through history is on its way, still to the last
+    if (fadingOut() || backing) return;
     history.replaceState({ ...history.state, y: Math.round(scroller.scrollTop) }, '');
   }
 
@@ -527,33 +528,49 @@
     return route;
   }
 
-  // to a screen, a new step in history, or in place of the screen shown
+  // Back's step through history while it is on its way: the screen it goes to, and a change asked
+  // for meanwhile, which waits for the address
+  let backing = null;
+
+  // to a screen, a new step in history, or in place of the screen shown. Each step keeps where
+  // the screen before it was left, so that Back can show that screen before the address follows
   function go(route, replace = false) {
+    if (backing) {
+      backing.then = () => go(route, replace);
+      return;
+    }
     route = resolve(route);
     if (fading && fading.route === route) return;
     settle();
     if (route === current) return;
     if (replace) {
-      history.replaceState({ prev: history.state && history.state.prev }, '', addressOf(route));
+      const { prev, prevY } = history.state || {};
+      history.replaceState({ prev, prevY }, '', addressOf(route));
     } else {
       saveScroll();
-      history.pushState({ prev: current }, '', addressOf(route));
+      history.pushState({ prev: current, prevY: savedY() }, '', addressOf(route));
     }
     change(route, 0);
   }
 
   // to the parent screen; through history only when the entry before is that screen, so a link
-  // that arrived from elsewhere never goes back off the site
+  // that arrived from elsewhere never goes back off the site. A second press while the screen it
+  // leaves fades out is the same press
   function back() {
+    if (backing || (fadingOut() && fading.back)) return;
     settle();
     if (!current) return;
     const parent = parentOf(current);
     if (history.state && history.state.prev === parent) {
+      const y = history.state.prevY || 0;
       saveScroll();
+      backing = { route: parent, then: null };
       history.back();
+      change(parent, y);
     } else {
       go(parent);
     }
+    if (fading) fading.back = true;
   }
 
   window.CONSOLE = {
@@ -592,7 +609,14 @@
   }
   followRatio();
 
-  addEventListener('hashchange', () => change(routeFromAddress(), savedY()));
+  // the address Back sent through history arrives behind its screen, which is already on its way
+  addEventListener('hashchange', () => {
+    const route = routeFromAddress();
+    const landed = backing;
+    backing = null;
+    if (!landed || landed.route !== route) change(route, savedY());
+    if (landed && landed.then) landed.then();
+  });
   // a phone turned so that its window lets go of Work's pool has no light in Work, as it lands
   POOLED.addEventListener('change', () => {
     if (!POOLED.matches && !FINE && work.selected) {
