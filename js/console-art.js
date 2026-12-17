@@ -43,6 +43,10 @@
   const RESIZE_MS = 150;
   // a context lost this long without coming back leaves the art for the stills
   const LOST_MS = 1000;
+  // so do frames over budget: the middle gap between those it draws at the display's rate, over
+  // its first second of them once its objects have landed
+  const TRIAL_MS = 1000;
+  const SLOW_FRAME_MS = 60;
   // the stills of the art's pools and boxes (tools/make-stills.js), and not the reel's poster
   const STILLS = '.pool .still, .slot-art .still, .save-art > picture .still, .stage .still';
   const PAUSED_KEY = 'ambient-paused';
@@ -96,6 +100,9 @@
   let filmed = false;
   let coming = false;
   let lostTimer = 0;
+  // the gaps between the lattice's frames at the display's rate, and when it last drew one, until
+  // the trial has its second
+  let trial = null;
   // Work's pool on a phone, on the stills: the lit save's own still
   let stageStill = null;
   const picture = {
@@ -333,19 +340,39 @@
   }
 
   // asks the frame loop for the display's rate while something answers a press, for its own
-  // 30 fps while something only moves by itself, and for nothing when all is still
+  // 30 fps while something only moves by itself, and for nothing when all is still. Until the
+  // trial has its second, what moves by itself is drawn at the display's rate too
   function pace(now) {
     let wanted = '';
-    if (ambient(now)) wanted = 'steady';
+    if (ambient(now)) wanted = trial && solids ? 'display' : 'steady';
     if (film || answering(now)) wanted = 'display';
     // nothing before the link: asked whether it has come, since a frame's time can be from before
     // a link that ran ahead of the frame
     if (linkedAt === Infinity) wanted = '';
     if (wanted === rate) return;
     rate = wanted;
+    if (trial) trial.last = 0;
     if (wanted === 'display') S.add(tick, { rate: 'display' });
     else if (wanted) S.add(tick);
     else S.remove(tick);
+  }
+
+  // a frame drawn at the display's rate once the objects have landed, timed; the trial over, its
+  // middle gap says whether the frames came in time
+  function timeFrame(now) {
+    if (trial.last) trial.gaps.push(now - trial.last);
+    trial.last = now;
+    if (trial.gaps.reduce((sum, gap) => sum + gap, 0) < TRIAL_MS) return;
+    const gaps = trial.gaps.sort((a, b) => a - b);
+    trial = null;
+    if (gaps[gaps.length >> 1] > SLOW_FRAME_MS) dispatchEvent(new Event('framesslow'));
+  }
+
+  // the loop held up while the tab is hidden or the game is open is no slow frame
+  for (const type of ['visibilitychange', 'gameopen']) {
+    addEventListener(type, () => {
+      if (trial) trial.last = 0;
+    });
   }
 
   function wake(dt) {
@@ -356,6 +383,9 @@
   }
 
   function tick(dt, now) {
+    if (trial && solids && rate === 'display') timeFrame(now);
+    // frames over budget have left the art for the stills
+    if (!lattice) return;
     if (!paused) {
       clock += dt;
       // an object holds its rest pose until it is fully lit
@@ -539,6 +569,7 @@
   function begin() {
     lattice = window.LATTICE.create(canvas);
     if (!lattice) return toStills();
+    trial = { gaps: [], last: 0 };
     lattice.onLost(() => {
       lostTimer = setTimeout(toStills, LOST_MS);
     });
@@ -726,7 +757,7 @@
     showStage();
   });
 
-  // frames over budget leave the art for the stills (js/sumi.js)
+  // frames over budget, said on the window by timeFrame, leave the art for the stills
   addEventListener('framesslow', () => {
     if (lattice) toStills();
   });
