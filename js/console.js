@@ -89,15 +89,17 @@
     return span;
   }
 
-  // each role's title, place and dates become one button. On touch its description opens in
-  // place; with a fine pointer one panel holds every description and shows the selected one, so it
-  // keeps its height and no row moves when the selection does
+  // each role's title, place and dates become one button. On touch, and on a window under 720 px,
+  // its description opens in place; beside the list, with a fine pointer, one panel holds every
+  // description and shows the selected one, so it keeps its height and no row moves when the
+  // selection does
   const descriptions = new Map();
   const copies = new Map();
   const roleData = document.createElement('aside');
   roleData.className = 'role-data';
   roleData.id = 'role-data';
   roleData.hidden = true;
+  const inPlace = () => !FINE || PHONE.matches;
 
   function makeRoles() {
     return [...document.querySelectorAll('.jobs > li')].map((job, i) => {
@@ -113,16 +115,14 @@
       const role = document.createElement('button');
       role.type = 'button';
       role.className = 'role';
-      role.setAttribute('aria-controls', FINE ? roleData.id : text.id);
       role.append(spanOf(heading, 'role-title'), ' ', spanOf(place, 'org'), ' ');
       role.append(job.querySelector('.when'));
       heading.replaceChildren(role);
       job.replaceChildren(heading, text);
       descriptions.set(role, text);
-      setOpen(role, false);
       role.addEventListener('click', () => {
-        if (FINE) select(roles, role);
-        else setOpen(role, role.getAttribute('aria-expanded') !== 'true');
+        if (inPlace()) setOpen(role, role.getAttribute('aria-expanded') !== 'true');
+        else select(roles, role);
       });
       return role;
     });
@@ -130,16 +130,40 @@
 
   function setOpen(role, open) {
     role.setAttribute('aria-expanded', String(open));
-    if (!FINE) descriptions.get(role).hidden = !open;
+    descriptions.get(role).hidden = !open;
   }
 
+  // beside the list the chosen role is the panel's current one, not a disclosure that cannot close
   function showRole(chosen) {
-    for (const role of roles.items) setOpen(role, role === chosen);
-    if (!FINE) return;
+    if (inPlace()) {
+      for (const role of roles.items) setOpen(role, role === chosen);
+      return;
+    }
     const hadFocus = roleData.contains(document.activeElement);
+    for (const role of roles.items) {
+      if (role === chosen) role.setAttribute('aria-current', 'true');
+      else role.removeAttribute('aria-current');
+    }
     for (const [role, copy] of copies) lightUp(copy, role === chosen);
     roleData.hidden = false;
     if (hadFocus) chosen.focus({ preventScroll: true });
+  }
+
+  // the roles as the window shows them: in place, all closed and none lit until a key lights one,
+  // as on touch, or beside the list with one chosen
+  function placeRoles() {
+    for (const role of roles.items) {
+      const text = descriptions.get(role);
+      role.removeAttribute('aria-current');
+      role.removeAttribute('aria-expanded');
+      text.hidden = true;
+      role.setAttribute('aria-controls', inPlace() ? text.id : roleData.id);
+      if (inPlace()) setOpen(role, false);
+    }
+    roleData.hidden = true;
+    if (inPlace()) unselect(roles);
+    else if (roles.selected) showRole(roles.selected);
+    else select(roles, roles.items[0]);
   }
 
   // every save's data, written once beside the grid: its title over its year and status, Open and
@@ -304,6 +328,14 @@
     if (slot === counting) return;
     counting = slot;
     if (slot) count.replaceChildren(...counted(slot, ''));
+  }
+
+  function unselect(list) {
+    if (!list.selected) return;
+    list.light(list.selected, false);
+    list.selected = null;
+    for (const item of list.items) item.tabIndex = item === list.items[0] ? 0 : -1;
+    if (list === lists.get(current)) where.replaceChildren(...whereOf(current));
   }
 
   function select(list, item) {
@@ -596,6 +628,8 @@
     if (FINE) select(list, list.items[0]);
   }
   if (!FINE) select(menu, menu.items[0]);
+  placeRoles();
+  if (FINE) PHONE.addEventListener('change', placeRoles);
   // the stylesheet times a change of selection by this
   document.documentElement.style.setProperty('--select-ms', (REDUCED ? 0 : SELECT_MS) + 'ms');
 
@@ -619,12 +653,7 @@
   });
   // a phone turned so that its window lets go of Work's pool has no light in Work, as it lands
   POOLED.addEventListener('change', () => {
-    if (!POOLED.matches && !FINE && work.selected) {
-      work.light(work.selected, false);
-      work.selected = null;
-      for (const item of work.items) item.tabIndex = item === work.items[0] ? 0 : -1;
-      where.replaceChildren(...whereOf(current));
-    }
+    if (!POOLED.matches && !FINE) unselect(work);
     holdPool();
   });
   scroller.addEventListener(
@@ -906,6 +935,8 @@
       if (!FINE || event.pointerType === 'touch') return;
       const point = { x: event.clientX, y: event.clientY };
       const list = lists.get(current);
+      // a role in place opens at a press
+      if (list === roles && inPlace()) return;
       const item = list && list.items.find(el => el.contains(event.target));
       if (!item || item === list.selected) {
         rest();

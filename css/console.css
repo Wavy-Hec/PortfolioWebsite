@@ -1181,12 +1181,10 @@ html:not(.js) .jobs > li {
 .after {
   margin-top: 1.5rem;
 }
-@media (hover: hover) and (pointer: fine) {
+@media (width >= 720px) and (hover: hover) and (pointer: fine) {
   html.js .role:not(.is-selected) .role-title {
     color: var(--ink-dim);
   }
-}
-@media (width >= 720px) and (hover: hover) and (pointer: fine) {
   section.screen[data-route='experience'] {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
