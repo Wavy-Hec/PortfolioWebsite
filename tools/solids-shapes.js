@@ -509,7 +509,12 @@ function book(x, y, z) {
   const cover = Math.max(Math.abs(y + 0.075 - 0.16 * ax) - 0.018, ax - 0.55, Math.abs(z) - 0.39);
   // two columns of lines, cut into the pages
   const line = Math.abs(((((z + 0.3) % 0.115) + 0.115) % 0.115) - 0.0575) - 0.017;
-  const text = Math.max(line, Math.abs(ax - 0.27) - 0.15, Math.abs(z) - 0.27, swell * 0.75 + 0.02 - y);
+  const text = Math.max(
+    line,
+    Math.abs(ax - 0.27) - 0.15,
+    Math.abs(z) - 0.27,
+    swell * 0.75 + 0.02 - y,
+  );
   return Math.min(Math.max(pages * 0.8, -text), cover * 0.9);
 }
 
@@ -695,7 +700,11 @@ function range() {
   const face = (corners, chance) => {
     const [a, b, c] = corners;
     const [u, v] = [b, c].map(p => p.map((value, axis) => value - a[axis]));
-    const across = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const across = [
+      u[1] * v[2] - u[2] * v[1],
+      u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0],
+    ];
     // a mountain's faces all look up, and those behind it are never seen
     const size = Math.hypot(...across) * (across[1] < 0 ? -1 : 1);
     const n = across.map(value => value / size);

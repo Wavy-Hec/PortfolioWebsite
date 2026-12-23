@@ -234,7 +234,12 @@
         const summit = box.x + box.w * (C.PHONE.matches ? 0.5 : SUMMIT_AT);
         const r = box.h / 2 / FOG_REACH;
         return {
-          pool: { x: box.x + box.w / 2, y: box.y + 0.86 * box.h, r, stretch: (1.2 * box.w) / box.h },
+          pool: {
+            x: box.x + box.w / 2,
+            y: box.y + 0.86 * box.h,
+            r,
+            stretch: (1.2 * box.w) / box.h,
+          },
           boxes: [{ x: summit - w / 2, y: box.y - RANGE_RAISED * box.h, w, h }],
           head: box.y,
           foot: box.y + box.h,

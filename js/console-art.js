@@ -636,8 +636,7 @@
     try {
       if (on) localStorage.setItem(PAUSED_KEY, '1');
       else localStorage.removeItem(PAUSED_KEY);
-    } catch {
-    }
+    } catch {}
     refresh();
   };
   pause.addEventListener('click', () => C.setPaused(!paused));
@@ -671,8 +670,7 @@
 
   try {
     paused = localStorage.getItem(PAUSED_KEY) === '1';
-  } catch {
-  }
+  } catch {}
   showPaused();
 
   C.on('leaving', /^/, ({ from, to }) => {

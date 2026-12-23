@@ -611,7 +611,10 @@ void main() {
     // tints 1 and up, each { hue, chroma } or null for the plain colors; an item or a pool names its
     // own by number
     function tint(list) {
-      const rows = [PLAIN, ...list.slice(0, MOST_TINTS - 1).map(color => (color ? tinted(color) : PLAIN))];
+      const rows = [
+        PLAIN,
+        ...list.slice(0, MOST_TINTS - 1).map(color => (color ? tinted(color) : PLAIN)),
+      ];
       rows.forEach((row, y) =>
         row.forEach((rgb, x) => palette.set([...rgb, 255], 4 * (y * TINT.length + x))),
       );

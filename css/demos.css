@@ -886,8 +886,8 @@
   left: round(down, (var(--x) - 0.5) / var(--most) * 100%, 1px);
   width: calc(var(--wide) * var(--pitch));
   margin-left: calc(var(--wide) * var(--pitch) / -2);
-  background: conic-gradient(from 90deg at 2px 4px, var(--field) 75%, var(--fog-low) 0) left bottom /
-    var(--pitch) var(--pitch);
+  background: conic-gradient(from 90deg at 2px 4px, var(--field) 75%, var(--fog-low) 0) left
+    bottom / var(--pitch) var(--pitch);
 }
 /* the squares that are lit: whole rows, and the row the value ends in at part of the light */
 .columns li::before,

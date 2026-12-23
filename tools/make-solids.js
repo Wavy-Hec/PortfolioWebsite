@@ -923,11 +923,7 @@ function build(name) {
   }
   if (name === 'seal') {
     // the startup docks the seal by the middle of its box
-    return finished(
-      decimate(polygonize(SEAL.field), MOST_FIELD_TRIANGLES),
-      SEAL.pitchDeg,
-      null,
-    );
+    return finished(decimate(polygonize(SEAL.field), MOST_FIELD_TRIANGLES), SEAL.pitchDeg, null);
   }
   return { ...unitBox(), pitchDeg: BOX_PITCH_DEG };
 }
@@ -989,7 +985,10 @@ async function main() {
   const ordered = {};
   for (const name of names) if (meshes[name]) ordered[name] = meshes[name];
   const bytes = write(ordered);
-  const triangles = Object.values(ordered).reduce((sum, mesh) => sum + mesh.triangles.length / 3, 0);
+  const triangles = Object.values(ordered).reduce(
+    (sum, mesh) => sum + mesh.triangles.length / 3,
+    0,
+  );
   process.stdout.write(
     `${path.relative(process.cwd(), OUT)}: ${bytes} bytes, ${triangles} triangles\n`,
   );

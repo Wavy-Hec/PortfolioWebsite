@@ -240,8 +240,7 @@
     dispatchEvent(new Event('startupdrawn'));
     try {
       localStorage.setItem('startup-seen', String(Date.now()));
-    } catch {
-    }
+    } catch {}
   }
 
   function measure(picture) {

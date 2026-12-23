@@ -174,7 +174,8 @@
   function whereOf(route) {
     const opened = slotOf(route);
     if (opened) return counted(opened);
-    if (route !== 'work') return [route ? sections.find(link => link.hash === '#' + route).textContent : ''];
+    if (route !== 'work')
+      return [route ? sections.find(link => link.hash === '#' + route).textContent : ''];
     return work.selected ? counted(work.selected) : ['Projects'];
   }
 
