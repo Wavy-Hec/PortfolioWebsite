@@ -198,11 +198,13 @@
     }
   }
 
-  // opening a project lights the top band in its color, and the light fades (css/console.css)
+  // opening a screen lights the top band in its color, and the light fades (css/console.css)
   function lightBand(route) {
     topBand.classList.remove('lit');
-    if (REDUCED || !route.startsWith('work/')) return;
-    topBand.dataset.color = route.slice(5);
+    const plain = route === '' || route === 'work';
+    if (plain) delete topBand.dataset.color;
+    else topBand.dataset.color = route.split('/').pop();
+    if (REDUCED || plain) return;
     // read between the two, so that the animation starts over
     topBand.getBoundingClientRect();
     topBand.classList.add('lit');

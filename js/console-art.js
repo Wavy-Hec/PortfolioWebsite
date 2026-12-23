@@ -208,6 +208,7 @@
     canvas.style.position = held ? 'fixed' : 'absolute';
     canvas.classList.toggle('pool-only', Boolean(foot));
     canvas.classList.toggle('lid', lid);
+    canvas.classList.toggle('blank', !film && !draws);
     canvas.style.top = (held ? (top - lead) / dpr : inset) + 'px';
     canvas.style.width = width / dpr + 'px';
     canvas.style.height = height / dpr + 'px';

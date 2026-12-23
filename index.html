@@ -433,7 +433,7 @@
             </div>
             <p class="search-result"></p>
             <p class="sr-only">Three plans of the same room, each with one robot and one chair. The robots walk to the chair and stop, then the chair moves out of their sight. The robot with no memory turns in circles and wanders, and may never come across the chair. The one whose memory is never revised keeps walking back to where the chair used to be. The one that revises its memory checks that spot once, strikes it out, and searches the rest of the room. The line under the rooms gives the steps each one took.</p>
-            <figcaption><span class="cl">A toy: rays stand in for the camera, a <span class="nw">hand-written</span> rule for the model.</span> <span class="cl">The real system writes this memory, as text, into a frozen model’s prompt.</span> <span class="cl">The guards in the footer’s hidden game search where they last saw you, then give up.</span></figcaption>
+            <figcaption><span class="cl">A toy: rays stand in for the camera, a <span class="nw">hand-written</span> rule for the model.</span> <span class="cl">The real system writes this memory, as text, into a frozen model’s prompt.</span> <span class="cl">The guards in the game hidden under About search where they last saw you, then give up.</span></figcaption>
           </figure>
         </div>
       </div>
@@ -472,10 +472,10 @@
             <p class="sr-only">A Unitree Go2 quadruped robot drawn as a kinematic sketch: its twelve joints and legs inside a dotted silhouette, trotting in place over a ground line whose distance ticks pass at its speed. The gait is an illustration, not the trained policy’s own. The tags name its hardware: a 4D LiDAR L2 and a wide-angle camera at the head; an IMU at the trunk’s center; a thigh and a calf of 0.213 meters each; twelve joint motors: hip, thigh, and calf on each of the four legs. It weighs about 15 kilograms and stands about 70 by 31 by 40 centimeters (unitree.com). Two sliders give it the two commands the policy takes, a forward speed from 0 to 1.5 meters per second and a heading, which a dial shows from above; a change reaches the robot at the navigator’s next tick, every 20 or 50 control steps (0.2 or 0.5 seconds), and holds until the one after.</p>
             <button type="button" class="drive-pause act ctl"><span>Pause</span><span class="sr-only"> the sketch</span></button>
             <ul class="tags" aria-label="Hardware">
-              <li><button type="button" class="tag" aria-pressed="false">4D LiDAR L2 · wide-angle camera</button></li>
+              <li><button type="button" class="tag" aria-pressed="false">4D LiDAR L2, wide-angle camera</button></li>
               <li><button type="button" class="tag" aria-pressed="false">IMU</button></li>
-              <li><button type="button" class="tag" aria-pressed="false"><span class="tx">thigh 0.213 <span class="nc">m</span> · calf 0.213 <span class="nc">m</span></span></button></li>
-              <li><button type="button" class="tag" aria-pressed="false"><span class="tx">12 joint motors <span class="sep">· </span><span class="l2">hip / thigh / <span class="nw">calf × 4</span></span></span></button></li>
+              <li><button type="button" class="tag" aria-pressed="false"><span class="tx">thigh 0.213 <span class="nc">m</span>, calf 0.213 <span class="nc">m</span></span></button></li>
+              <li><button type="button" class="tag" aria-pressed="false"><span class="tx">12 joint motors <span class="sep">, </span><span class="l2">hip / thigh / <span class="nw">calf × 4</span></span></span></button></li>
             </ul>
           </div>
 
@@ -494,13 +494,13 @@
               </div>
               <div class="interval" role="group" aria-labelledby="go2-tick">
                 <p id="go2-tick">It takes effect at the navigator’s next tick</p>
-                <button type="button" value="20" aria-pressed="true">every 20 steps · 0.2 <span class="nc">s</span></button>
-                <button type="button" value="50" aria-pressed="false">every 50 steps · 0.5 <span class="nc">s</span></button>
+                <button type="button" value="20" aria-pressed="true">every 20 steps, 0.2 <span class="nc">s</span></button>
+                <button type="button" value="50" aria-pressed="false">every 50 steps, 0.5 <span class="nc">s</span></button>
               </div>
             </div>
 
             <!-- control stack -->
-            <div role="group" aria-labelledby="go2-stack">
+            <div class="drive-stack" role="group" aria-labelledby="go2-stack">
               <p class="drive-h" id="go2-stack">What answers it</p>
               <ol class="stages">
                 <li>RGB frame (336 × 336)</li>
@@ -651,7 +651,33 @@
           <img class="still" src="img/stills/compression.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
-      <figure class="save-show plot" id="compression-plot"></figure>
+      <figure class="save-show plot" id="compression-plot">
+        <h3 class="fig-h">What it loses, by how much it may keep</h3>
+        <p class="plot-measure" id="plot-y">Mean squared error</p>
+        <div class="columns" style="--rows: 56; --most: 26">
+          <span class="grid" style="--at: 16.00" aria-hidden="true">0.2</span>
+          <span class="grid" style="--at: 32.00" aria-hidden="true">0.4</span>
+          <span class="grid" style="--at: 48.00" aria-hidden="true">0.6</span>
+          <ol aria-label="Numbers kept, then the mean squared error">
+            <li class="named" style="--x: 1; --cells: 55; --rest: 0.84"><span>1</span> <b>0.70</b></li>
+            <li style="--x: 2; --cells: 43; --rest: 0.12"><span>2</span> <b>0.54</b></li>
+            <li style="--x: 4; --cells: 31; --rest: 0.68"><span class="odd">4</span> <b>0.40</b></li>
+            <li style="--x: 6; --cells: 22; --rest: 0.96"><span>6</span> <b>0.29</b></li>
+            <li style="--x: 8; --cells: 15; --rest: 0.76"><span class="odd">8</span> <b>0.20</b></li>
+            <li class="named" style="--x: 10; --cells: 10; --rest: 0.24"><span>10</span> <b>0.13</b></li>
+            <li style="--x: 12; --cells: 5; --rest: 0.76"><span class="odd">12</span> <b>0.072</b></li>
+            <li style="--x: 14; --cells: 3; --rest: 0.76"><span>14</span> <b>0.047</b></li>
+            <li style="--x: 16; --cells: 2; --rest: 0.4"><span class="odd">16</span> <b>0.030</b></li>
+            <li style="--x: 18; --cells: 1; --rest: 0.6"><span>18</span> <b>0.020</b></li>
+            <li style="--x: 20; --cells: 0; --rest: 0.96"><span class="odd">20</span> <b>0.012</b></li>
+            <li style="--x: 22; --cells: 0; --rest: 0.56"><span>22</span> <b>0.007</b></li>
+            <li style="--x: 24; --cells: 0; --rest: 0.32"><span class="odd">24</span> <b>0.004</b></li>
+            <li class="named" style="--x: 26; --cells: 0; --rest: 0.24"><span>26</span> <b>0.003</b></li>
+          </ol>
+        </div>
+        <p class="plot-across">Numbers kept to describe the state</p>
+        <figcaption>Read off the project’s own plot, to about 0.003.</figcaption>
+      </figure>
     </section>
 
     <!-- railway -->
@@ -680,7 +706,18 @@
           <img class="still" src="img/stills/railway.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
-      <figure class="save-show plot" id="railway-plot"></figure>
+      <figure class="save-show plot" id="railway-plot">
+        <h3 class="fig-h">Which companies have accidents alike</h3>
+        <svg viewBox="70 70 450 442" role="img" aria-label="31 railway companies as points, in a ring of separate groups. The closer two companies stand, the more alike their crossing accidents.">
+          <g><path d="M168 310L98 344M168 310L94 323M168 310L127 405M168 310L108 371M168 310L94 260M168 310L101 231M168 310L92 308"/><rect class="hub" x="165" y="307" width="6" height="6"/><rect class="gap" x="90" y="336" width="16" height="16"/><rect x="92" y="338" width="5" height="5"/><rect x="100" y="338" width="5" height="5"/><rect x="92" y="345" width="5" height="5"/><rect x="100" y="345" width="5" height="5"/><rect class="gap" x="86" y="315" width="16" height="16"/><rect x="88" y="317" width="5" height="5"/><rect x="95" y="317" width="5" height="5"/><rect x="88" y="324" width="5" height="5"/><rect x="95" y="324" width="5" height="5"/><rect class="gap" x="119" y="397" width="16" height="16"/><rect x="121" y="399" width="5" height="5"/><rect x="128" y="399" width="5" height="5"/><rect x="121" y="406" width="5" height="5"/><rect x="128" y="406" width="5" height="5"/><rect class="gap" x="100" y="363" width="16" height="16"/><rect x="102" y="365" width="5" height="5"/><rect x="109" y="365" width="5" height="5"/><rect x="102" y="372" width="5" height="5"/><rect x="109" y="372" width="5" height="5"/><rect class="gap" x="86" y="252" width="16" height="16"/><rect x="88" y="254" width="5" height="5"/><rect x="95" y="254" width="5" height="5"/><rect x="88" y="261" width="5" height="5"/><rect x="95" y="261" width="5" height="5"/><rect class="gap" x="93" y="223" width="16" height="16"/><rect x="95" y="225" width="5" height="5"/><rect x="102" y="225" width="5" height="5"/><rect x="95" y="232" width="5" height="5"/><rect x="102" y="232" width="5" height="5"/><rect class="gap" x="84" y="300" width="16" height="16"/><rect x="86" y="302" width="5" height="5"/><rect x="93" y="302" width="5" height="5"/><rect x="86" y="309" width="5" height="5"/><rect x="93" y="309" width="5" height="5"/></g>
+          <g><path d="M246 413L163 446M246 413L265 492M246 413L235 485M246 413L256 491M246 413L186 462M246 413L215 478"/><rect class="hub" x="243" y="410" width="6" height="6"/><rect class="gap" x="155" y="438" width="16" height="16"/><rect x="157" y="440" width="5" height="5"/><rect x="164" y="440" width="5" height="5"/><rect x="157" y="447" width="5" height="5"/><rect x="164" y="447" width="5" height="5"/><rect class="gap" x="257" y="484" width="16" height="16"/><rect x="259" y="486" width="5" height="5"/><rect x="266" y="486" width="5" height="5"/><rect x="259" y="494" width="5" height="5"/><rect x="266" y="494" width="5" height="5"/><rect class="gap" x="227" y="477" width="16" height="16"/><rect x="229" y="479" width="5" height="5"/><rect x="236" y="479" width="5" height="5"/><rect x="229" y="486" width="5" height="5"/><rect x="236" y="486" width="5" height="5"/><rect class="gap" x="248" y="483" width="16" height="16"/><rect x="250" y="485" width="5" height="5"/><rect x="257" y="485" width="5" height="5"/><rect x="250" y="492" width="5" height="5"/><rect x="257" y="492" width="5" height="5"/><rect class="gap" x="178" y="454" width="16" height="16"/><rect x="180" y="456" width="5" height="5"/><rect x="187" y="456" width="5" height="5"/><rect x="180" y="464" width="5" height="5"/><rect x="187" y="464" width="5" height="5"/><rect class="gap" x="207" y="470" width="16" height="16"/><rect x="209" y="472" width="5" height="5"/><rect x="216" y="472" width="5" height="5"/><rect x="209" y="479" width="5" height="5"/><rect x="216" y="479" width="5" height="5"/></g>
+          <g><path d="M258 168L259 93M258 168L283 90M258 168L311 89M258 168L172 131M258 168L179 126M258 168L226 102"/><rect class="hub" x="255" y="165" width="6" height="6"/><rect class="gap" x="251" y="85" width="16" height="16"/><rect x="253" y="87" width="5" height="5"/><rect x="260" y="87" width="5" height="5"/><rect x="253" y="94" width="5" height="5"/><rect x="260" y="94" width="5" height="5"/><rect class="gap" x="275" y="82" width="16" height="16"/><rect x="277" y="84" width="5" height="5"/><rect x="284" y="84" width="5" height="5"/><rect x="277" y="90" width="5" height="5"/><rect x="284" y="90" width="5" height="5"/><rect class="gap" x="303" y="81" width="16" height="16"/><rect x="305" y="83" width="5" height="5"/><rect x="312" y="83" width="5" height="5"/><rect x="305" y="90" width="5" height="5"/><rect x="312" y="90" width="5" height="5"/><rect class="gap" x="164" y="123" width="16" height="16"/><rect x="166" y="125" width="5" height="5"/><rect x="173" y="125" width="5" height="5"/><rect x="166" y="132" width="5" height="5"/><rect x="173" y="132" width="5" height="5"/><rect class="gap" x="171" y="118" width="16" height="16"/><rect x="173" y="120" width="5" height="5"/><rect x="180" y="120" width="5" height="5"/><rect x="173" y="127" width="5" height="5"/><rect x="180" y="127" width="5" height="5"/><rect class="gap" x="218" y="94" width="16" height="16"/><rect x="220" y="96" width="5" height="5"/><rect x="227" y="96" width="5" height="5"/><rect x="220" y="103" width="5" height="5"/><rect x="227" y="103" width="5" height="5"/></g>
+          <g><path d="M411 222L456 161M411 222L498 241M411 222L473 184M411 222L456 161"/><rect class="hub" x="408" y="219" width="6" height="6"/><rect class="gap" x="448" y="153" width="16" height="16"/><rect x="450" y="155" width="5" height="5"/><rect x="457" y="155" width="5" height="5"/><rect x="450" y="162" width="5" height="5"/><rect x="457" y="162" width="5" height="5"/><rect class="gap" x="490" y="233" width="16" height="16"/><rect x="492" y="235" width="5" height="5"/><rect x="499" y="235" width="5" height="5"/><rect x="492" y="242" width="5" height="5"/><rect x="499" y="242" width="5" height="5"/><rect class="gap" x="465" y="176" width="16" height="16"/><rect x="467" y="178" width="5" height="5"/><rect x="474" y="178" width="5" height="5"/><rect x="467" y="185" width="5" height="5"/><rect x="474" y="185" width="5" height="5"/><rect class="gap" x="448" y="153" width="16" height="16"/><rect x="450" y="155" width="5" height="5"/><rect x="457" y="155" width="5" height="5"/><rect x="450" y="162" width="5" height="5"/><rect x="457" y="162" width="5" height="5"/></g>
+          <g><path d="M421 346L481 387M421 346L495 354M421 346L479 390M421 346L478 393M421 346L490 367M421 346L495 354"/><rect class="hub" x="418" y="343" width="6" height="6"/><rect class="gap" x="473" y="379" width="16" height="16"/><rect x="475" y="381" width="5" height="5"/><rect x="482" y="381" width="5" height="5"/><rect x="475" y="388" width="5" height="5"/><rect x="482" y="388" width="5" height="5"/><rect class="gap" x="487" y="346" width="16" height="16"/><rect x="489" y="348" width="5" height="5"/><rect x="496" y="348" width="5" height="5"/><rect x="489" y="355" width="5" height="5"/><rect x="496" y="355" width="5" height="5"/><rect class="gap" x="471" y="382" width="16" height="16"/><rect x="473" y="384" width="5" height="5"/><rect x="480" y="384" width="5" height="5"/><rect x="473" y="391" width="5" height="5"/><rect x="480" y="391" width="5" height="5"/><rect class="gap" x="470" y="385" width="16" height="16"/><rect x="472" y="387" width="5" height="5"/><rect x="478" y="387" width="5" height="5"/><rect x="472" y="394" width="5" height="5"/><rect x="478" y="394" width="5" height="5"/><rect class="gap" x="482" y="359" width="16" height="16"/><rect x="484" y="361" width="5" height="5"/><rect x="491" y="361" width="5" height="5"/><rect x="484" y="368" width="5" height="5"/><rect x="491" y="368" width="5" height="5"/><rect class="gap" x="487" y="346" width="16" height="16"/><rect x="489" y="348" width="5" height="5"/><rect x="496" y="348" width="5" height="5"/><rect x="489" y="354" width="5" height="5"/><rect x="496" y="354" width="5" height="5"/></g>
+          <g><path d="M351 414L393 472M351 414L367 483"/><rect class="hub" x="348" y="411" width="6" height="6"/><rect class="gap" x="385" y="464" width="16" height="16"/><rect x="387" y="466" width="5" height="5"/><rect x="394" y="466" width="5" height="5"/><rect x="387" y="473" width="5" height="5"/><rect x="394" y="473" width="5" height="5"/><rect class="gap" x="359" y="475" width="16" height="16"/><rect x="361" y="477" width="5" height="5"/><rect x="368" y="477" width="5" height="5"/><rect x="361" y="484" width="5" height="5"/><rect x="368" y="484" width="5" height="5"/></g>
+        </svg>
+        <figcaption>Each mark is one of the 31 companies: the closer two stand, the more alike their accidents. Lines join a group. Read off the project’s own plot.</figcaption>
+      </figure>
     </section>
 
     <!-- chemo -->
@@ -734,7 +771,38 @@
           <img class="still" src="img/stills/desktop.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
-      <figure class="save-show discs" id="discs"></figure>
+      <figure class="save-show discs" id="discs">
+        <div class="machine" data-color="drone">
+          <p class="machine-bar" aria-hidden="true"><span>disc</span> <span class="clock"></span></p>
+          <div class="rack">
+            <p class="rack-h" id="rack-1">Robots</p>
+            <ul aria-labelledby="rack-1">
+              <li><a class="disc" href="#work/drone" data-color="drone"><span class="face"><img src="img/stills/work-drone.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Drone Search and Rescue</span></a></li>
+              <li><a class="disc" href="#work/vlm" data-color="vlm"><span class="face"><img src="img/stills/work-vlm.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">VLM-Guided Navigation</span></a></li>
+              <li><a class="disc" href="#work/go2" data-color="go2"><span class="face"><img src="img/stills/work-go2.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Go2 Walking Policies</span></a></li>
+              <li><a class="disc" href="#work/g1" data-color="g1"><span class="face"><img src="img/stills/work-g1.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">G1 Humanoid Walking</span></a></li>
+              <li><a class="disc" href="#work/isaaclab" data-color="isaaclab"><span class="face"><img src="img/stills/work-isaaclab.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">RL in Isaac Lab</span></a></li>
+            </ul>
+            <p class="rack-h" id="rack-2">Vision and data</p>
+            <ul aria-labelledby="rack-2">
+              <li><a class="disc" href="#work/flowcount" data-color="flowcount"><span class="face"><img src="img/stills/work-flowcount.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">FlowCount Traffic Counter</span></a></li>
+              <li><a class="disc" href="#work/denoise" data-color="denoise"><span class="face"><img src="img/stills/work-denoise.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Grid Signal Denoising</span></a></li>
+              <li><a class="disc" href="#work/compression" data-color="compression"><span class="face"><img src="img/stills/work-compression.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">State Compression for RL</span></a></li>
+              <li><a class="disc" href="#work/railway" data-color="railway"><span class="face"><img src="img/stills/work-railway.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Railway Crossing Accidents</span></a></li>
+              <li><a class="disc" href="#work/chemo" data-color="chemo"><span class="face"><img src="img/stills/work-chemo.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Chemotherapy Dosing</span></a></li>
+            </ul>
+            <p class="rack-h" id="rack-3">Built for fun</p>
+            <ul aria-labelledby="rack-3">
+              <li><a class="disc" href="#work/desktop" data-color="desktop"><span class="face"><img src="img/stills/work-desktop.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">A Console-Style Linux Desktop</span></a></li>
+              <li><a class="disc" href="#work/poker" data-color="poker"><span class="face"><img src="img/stills/work-poker.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Poker RL</span></a></li>
+              <li><a class="disc" href="#work/chess" data-color="chess"><span class="face"><img src="img/stills/work-chess.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Chess by Self-Play</span></a></li>
+              <li><a class="disc" href="#work/planet" data-color="planet"><span class="face"><img src="img/stills/work-planet.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span><span class="sr-only">planet.txt</span></a></li>
+            </ul>
+          </div>
+          <div class="tray" aria-hidden="true"><p class="tray-title"></p><p class="tray-line"></p><p class="tray-keys"><kbd>Arrows</kbd> move <kbd>Enter</kbd> loads</p></div>
+        </div>
+        <figcaption>A small copy of the disc browser, with this site’s projects for discs. Point at one, or use the arrow keys.</figcaption>
+      </figure>
     </section>
 
     <!-- poker -->
@@ -790,7 +858,34 @@
           <img class="still" src="img/stills/chess.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
-      <figure class="save-show board" id="chess-board"></figure>
+      <figure class="save-show board" id="chess-board">
+        <svg viewBox="-6 0 81 82" role="img" aria-label="The last position of a self-play game on a board of five by five. White: rook b5, pawn a4, pawn a3, pawn d2, pawn e2, queen c1, king e1; Black: queen c5, king e5, pawn c4, bishop d4, pawn e4, pawn c3.">
+          <defs>
+            <path id="piece-p" d="M4 2h.8v.8h-.8zM5 2h.8v.8h-.8zM6 2h.8v.8h-.8zM3 3h.8v.8h-.8zM4 3h.8v.8h-.8zM5 3h.8v.8h-.8zM6 3h.8v.8h-.8zM7 3h.8v.8h-.8zM3 4h.8v.8h-.8zM4 4h.8v.8h-.8zM5 4h.8v.8h-.8zM6 4h.8v.8h-.8zM7 4h.8v.8h-.8zM4 5h.8v.8h-.8zM5 5h.8v.8h-.8zM6 5h.8v.8h-.8zM4 6h.8v.8h-.8zM5 6h.8v.8h-.8zM6 6h.8v.8h-.8zM3 7h.8v.8h-.8zM4 7h.8v.8h-.8zM5 7h.8v.8h-.8zM6 7h.8v.8h-.8zM7 7h.8v.8h-.8zM2 8h.8v.8h-.8zM3 8h.8v.8h-.8zM4 8h.8v.8h-.8zM5 8h.8v.8h-.8zM6 8h.8v.8h-.8zM7 8h.8v.8h-.8zM8 8h.8v.8h-.8zM2 9h.8v.8h-.8zM3 9h.8v.8h-.8zM4 9h.8v.8h-.8zM5 9h.8v.8h-.8zM6 9h.8v.8h-.8zM7 9h.8v.8h-.8zM8 9h.8v.8h-.8z"/>
+            <path id="piece-k" d="M5 0h.8v.8h-.8zM4 1h.8v.8h-.8zM5 1h.8v.8h-.8zM6 1h.8v.8h-.8zM5 2h.8v.8h-.8zM1 3h.8v.8h-.8zM2 3h.8v.8h-.8zM3 3h.8v.8h-.8zM5 3h.8v.8h-.8zM7 3h.8v.8h-.8zM8 3h.8v.8h-.8zM9 3h.8v.8h-.8zM0 4h.8v.8h-.8zM1 4h.8v.8h-.8zM2 4h.8v.8h-.8zM3 4h.8v.8h-.8zM4 4h.8v.8h-.8zM6 4h.8v.8h-.8zM7 4h.8v.8h-.8zM8 4h.8v.8h-.8zM9 4h.8v.8h-.8zM10 4h.8v.8h-.8zM0 5h.8v.8h-.8zM1 5h.8v.8h-.8zM2 5h.8v.8h-.8zM3 5h.8v.8h-.8zM4 5h.8v.8h-.8zM6 5h.8v.8h-.8zM7 5h.8v.8h-.8zM8 5h.8v.8h-.8zM9 5h.8v.8h-.8zM10 5h.8v.8h-.8zM1 6h.8v.8h-.8zM2 6h.8v.8h-.8zM3 6h.8v.8h-.8zM4 6h.8v.8h-.8zM6 6h.8v.8h-.8zM7 6h.8v.8h-.8zM8 6h.8v.8h-.8zM9 6h.8v.8h-.8zM2 7h.8v.8h-.8zM3 7h.8v.8h-.8zM4 7h.8v.8h-.8zM6 7h.8v.8h-.8zM7 7h.8v.8h-.8zM8 7h.8v.8h-.8zM2 9h.8v.8h-.8zM3 9h.8v.8h-.8zM4 9h.8v.8h-.8zM5 9h.8v.8h-.8zM6 9h.8v.8h-.8zM7 9h.8v.8h-.8zM8 9h.8v.8h-.8zM2 10h.8v.8h-.8zM3 10h.8v.8h-.8zM4 10h.8v.8h-.8zM5 10h.8v.8h-.8zM6 10h.8v.8h-.8zM7 10h.8v.8h-.8zM8 10h.8v.8h-.8z"/>
+            <path id="piece-q" d="M5 0h.8v.8h-.8zM0 1h.8v.8h-.8zM4 1h.8v.8h-.8zM5 1h.8v.8h-.8zM6 1h.8v.8h-.8zM10 1h.8v.8h-.8zM0 2h.8v.8h-.8zM5 2h.8v.8h-.8zM10 2h.8v.8h-.8zM0 3h.8v.8h-.8zM1 3h.8v.8h-.8zM4 3h.8v.8h-.8zM5 3h.8v.8h-.8zM6 3h.8v.8h-.8zM9 3h.8v.8h-.8zM10 3h.8v.8h-.8zM0 4h.8v.8h-.8zM1 4h.8v.8h-.8zM3 4h.8v.8h-.8zM4 4h.8v.8h-.8zM5 4h.8v.8h-.8zM6 4h.8v.8h-.8zM7 4h.8v.8h-.8zM9 4h.8v.8h-.8zM10 4h.8v.8h-.8zM0 5h.8v.8h-.8zM1 5h.8v.8h-.8zM2 5h.8v.8h-.8zM3 5h.8v.8h-.8zM4 5h.8v.8h-.8zM5 5h.8v.8h-.8zM6 5h.8v.8h-.8zM7 5h.8v.8h-.8zM8 5h.8v.8h-.8zM9 5h.8v.8h-.8zM10 5h.8v.8h-.8zM1 6h.8v.8h-.8zM2 6h.8v.8h-.8zM3 6h.8v.8h-.8zM4 6h.8v.8h-.8zM5 6h.8v.8h-.8zM6 6h.8v.8h-.8zM7 6h.8v.8h-.8zM8 6h.8v.8h-.8zM9 6h.8v.8h-.8zM2 7h.8v.8h-.8zM3 7h.8v.8h-.8zM4 7h.8v.8h-.8zM5 7h.8v.8h-.8zM6 7h.8v.8h-.8zM7 7h.8v.8h-.8zM8 7h.8v.8h-.8zM2 9h.8v.8h-.8zM3 9h.8v.8h-.8zM4 9h.8v.8h-.8zM5 9h.8v.8h-.8zM6 9h.8v.8h-.8zM7 9h.8v.8h-.8zM8 9h.8v.8h-.8zM2 10h.8v.8h-.8zM3 10h.8v.8h-.8zM4 10h.8v.8h-.8zM5 10h.8v.8h-.8zM6 10h.8v.8h-.8zM7 10h.8v.8h-.8zM8 10h.8v.8h-.8z"/>
+            <path id="piece-r" d="M1 1h.8v.8h-.8zM2 1h.8v.8h-.8zM4 1h.8v.8h-.8zM5 1h.8v.8h-.8zM6 1h.8v.8h-.8zM8 1h.8v.8h-.8zM9 1h.8v.8h-.8zM1 2h.8v.8h-.8zM2 2h.8v.8h-.8zM4 2h.8v.8h-.8zM5 2h.8v.8h-.8zM6 2h.8v.8h-.8zM8 2h.8v.8h-.8zM9 2h.8v.8h-.8zM1 3h.8v.8h-.8zM2 3h.8v.8h-.8zM3 3h.8v.8h-.8zM4 3h.8v.8h-.8zM5 3h.8v.8h-.8zM6 3h.8v.8h-.8zM7 3h.8v.8h-.8zM8 3h.8v.8h-.8zM9 3h.8v.8h-.8zM2 4h.8v.8h-.8zM3 4h.8v.8h-.8zM4 4h.8v.8h-.8zM5 4h.8v.8h-.8zM6 4h.8v.8h-.8zM7 4h.8v.8h-.8zM8 4h.8v.8h-.8zM3 5h.8v.8h-.8zM4 5h.8v.8h-.8zM5 5h.8v.8h-.8zM6 5h.8v.8h-.8zM7 5h.8v.8h-.8zM3 6h.8v.8h-.8zM4 6h.8v.8h-.8zM5 6h.8v.8h-.8zM6 6h.8v.8h-.8zM7 6h.8v.8h-.8zM3 7h.8v.8h-.8zM4 7h.8v.8h-.8zM5 7h.8v.8h-.8zM6 7h.8v.8h-.8zM7 7h.8v.8h-.8zM1 9h.8v.8h-.8zM2 9h.8v.8h-.8zM3 9h.8v.8h-.8zM4 9h.8v.8h-.8zM5 9h.8v.8h-.8zM6 9h.8v.8h-.8zM7 9h.8v.8h-.8zM8 9h.8v.8h-.8zM9 9h.8v.8h-.8zM1 10h.8v.8h-.8zM2 10h.8v.8h-.8zM3 10h.8v.8h-.8zM4 10h.8v.8h-.8zM5 10h.8v.8h-.8zM6 10h.8v.8h-.8zM7 10h.8v.8h-.8zM8 10h.8v.8h-.8zM9 10h.8v.8h-.8z"/>
+            <path id="piece-b" d="M5 0h.8v.8h-.8zM4 1h.8v.8h-.8zM5 1h.8v.8h-.8zM6 1h.8v.8h-.8zM3 2h.8v.8h-.8zM4 2h.8v.8h-.8zM6 2h.8v.8h-.8zM7 2h.8v.8h-.8zM2 3h.8v.8h-.8zM3 3h.8v.8h-.8zM5 3h.8v.8h-.8zM6 3h.8v.8h-.8zM7 3h.8v.8h-.8zM8 3h.8v.8h-.8zM2 4h.8v.8h-.8zM3 4h.8v.8h-.8zM4 4h.8v.8h-.8zM5 4h.8v.8h-.8zM6 4h.8v.8h-.8zM7 4h.8v.8h-.8zM8 4h.8v.8h-.8zM2 5h.8v.8h-.8zM3 5h.8v.8h-.8zM4 5h.8v.8h-.8zM5 5h.8v.8h-.8zM6 5h.8v.8h-.8zM7 5h.8v.8h-.8zM8 5h.8v.8h-.8zM3 6h.8v.8h-.8zM4 6h.8v.8h-.8zM5 6h.8v.8h-.8zM6 6h.8v.8h-.8zM7 6h.8v.8h-.8zM4 7h.8v.8h-.8zM5 7h.8v.8h-.8zM6 7h.8v.8h-.8zM2 9h.8v.8h-.8zM3 9h.8v.8h-.8zM4 9h.8v.8h-.8zM5 9h.8v.8h-.8zM6 9h.8v.8h-.8zM7 9h.8v.8h-.8zM8 9h.8v.8h-.8zM2 10h.8v.8h-.8zM3 10h.8v.8h-.8zM4 10h.8v.8h-.8zM5 10h.8v.8h-.8zM6 10h.8v.8h-.8zM7 10h.8v.8h-.8zM8 10h.8v.8h-.8z"/>
+          </defs>
+          <path class="light" d="M0 0h75v75h-75z"/>
+          <path class="dark" d="M15 0h15v15h-15zM45 0h15v15h-15zM0 15h15v15h-15zM30 15h15v15h-15zM60 15h15v15h-15zM15 30h15v15h-15zM45 30h15v15h-15zM0 45h15v15h-15zM30 45h15v15h-15zM60 45h15v15h-15zM15 60h15v15h-15zM45 60h15v15h-15z"/>
+          <use href="#piece-r" x="17.1" y="2.1" class="white"/>
+          <use href="#piece-q" x="32.1" y="2.1" class="black"/>
+          <use href="#piece-k" x="62.1" y="2.1" class="black"/>
+          <use href="#piece-p" x="2.1" y="17.1" class="white"/>
+          <use href="#piece-p" x="32.1" y="17.1" class="black"/>
+          <use href="#piece-b" x="47.1" y="17.1" class="black"/>
+          <use href="#piece-p" x="62.1" y="17.1" class="black"/>
+          <use href="#piece-p" x="2.1" y="32.1" class="white"/>
+          <use href="#piece-p" x="32.1" y="32.1" class="black"/>
+          <use href="#piece-p" x="47.1" y="47.1" class="white"/>
+          <use href="#piece-p" x="62.1" y="47.1" class="white"/>
+          <use href="#piece-q" x="32.1" y="62.1" class="white"/>
+          <use href="#piece-k" x="62.1" y="62.1" class="white"/>
+          <g class="names"><text x="7.5" y="80.2">a</text><text x="22.5" y="80.2">b</text><text x="37.5" y="80.2">c</text><text x="52.5" y="80.2">d</text><text x="67.5" y="80.2">e</text><text x="-3.6" y="8.8">5</text><text x="-3.6" y="23.8">4</text><text x="-3.6" y="38.8">3</text><text x="-3.6" y="53.8">2</text><text x="-3.6" y="68.8">1</text></g>
+        </svg>
+        <figcaption>The last position of one self-play game. White is lit.</figcaption>
+      </figure>
     </section>
 
     <!-- planet -->

@@ -440,6 +440,10 @@ canvas.lattice.lid {
   z-index: 1;
   pointer-events: none;
 }
+/* a screen with no art: footage composited over an empty canvas can come out with holes in it */
+canvas.lattice.blank {
+  visibility: hidden;
+}
 section.screen {
   padding: var(--pad) var(--gutter);
 }
