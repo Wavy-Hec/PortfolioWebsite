@@ -1,5 +1,4 @@
-/* The console's look: a near-black field between two black bands, cool white type, one item lit
-   in pale blue at a time, and each screen's layout from a phone to a wide desktop. */
+/* The console's look: a near-black field between two black bands, one item lit at a time */
 :root {
   --field: #07060c;
   --void: #000000;
@@ -18,8 +17,7 @@
   --ink: #c4cad4;
   --ink-dim: #8a91a0;
 
-  /* type and spacing run from their 390 px values to their 1440 px values, each intercept its old
-     px figure over 16 */
+  /* fluid from 390 px to 1440 px wide */
   --t-item: clamp(1.875rem, 1.333vw + 1.55rem, 2.75rem);
   --t-title: clamp(1.375rem, 0.571vw + 1.236rem, 1.75rem);
   --t-body: clamp(1rem, 0.19vw + 0.954rem, 1.125rem);
@@ -34,8 +32,7 @@
   --column-gap: clamp(2rem, 5.5vw, 5.5rem);
   --side: clamp(18.75rem, 27vw, 27.5rem);
 
-  /* the selection's mark: 2 x 2 cells of the lattice, lit in bright accent squares a pixel apart,
-     each square and gap a whole number of device pixels, one of which js/console.js sets in --dpx */
+  /* 2 x 2 squares in whole device pixels; js/console.js sets --dpx */
   --dpx: 1px;
   --square: round(3px, var(--dpx));
   --cell: calc(var(--square) + round(1px, var(--dpx)));
@@ -59,9 +56,8 @@
 *::after {
   box-sizing: border-box;
 }
-/* the frame is measured in rem, so it grows on a large display: from 1680 px wide to a third larger
-   at 2560, and only as far as the window's height has room for, a pixel for every 82.5 px over 980.
-   Both terms start from the reader's own size, so browser zoom still enlarges the frame */
+/* on a display past 1680 px the frame grows, to a third larger at 2560, as far as its height
+   allows. Both terms start from the reader's own size, so browser zoom still works */
 html {
   color-scheme: dark;
   font-size: clamp(
@@ -169,8 +165,7 @@ html.js .later {
   }
 }
 
-/* the one control style: ink-dim at rest, lit with the mark on hover and focus, no box. Words a
-   visitor came for (the résumé, the address, a paper's title) rest in ink */
+/* every control: ink-dim at rest, lit with the mark on hover and focus */
 .ctl {
   display: inline-block;
   padding: 10px 0;
@@ -194,7 +189,7 @@ html.js .later {
     color: var(--ink-hi);
   }
 }
-/* on touch every control is a target of 40 px or more each way; its margins give the space back */
+/* a finger gets 40 px or more; the margins give the space back */
 @media (pointer: coarse) {
   .ctl {
     padding: max(10px, 21px - 0.5lh) 6px;
@@ -285,8 +280,8 @@ html.js .later {
   z-index: 2;
   gap: 1.5rem;
 }
-/* the bands are the page's own black, with nothing of theirs over the art's canvas: where an
-   opaque band covers part of it, Chromium's software compositor leaves a strip of it undrawn */
+/* no opaque band over the canvas: Chromium's software compositor leaves a strip undrawn under it
+   */
 main {
   position: fixed;
   inset: var(--band) 0;
@@ -298,14 +293,12 @@ main {
   scrollbar-color: var(--fog) transparent;
   scrollbar-width: thin;
 }
-/* the art's canvas lies behind the screens; js/console-art.js gives it its box in whole device
-   pixels, held between the bands or riding with a screen that scrolls */
+/* js/console-art.js sizes it */
 canvas.lattice {
   left: 0;
   z-index: -1;
 }
-/* on a phone the canvas holds the pool alone and fades under it; over Work it is a lid on the list,
-   whose rows pass under it and fade as they go, and a finger goes through it to the list */
+/* over Work on a phone it is a lid on the list, and a finger goes through it */
 canvas.lattice.pool-only {
   -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
   mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
@@ -320,7 +313,6 @@ section.screen {
 html.js section.screen {
   min-height: 100%;
 }
-/* the browser's own scroll to a deep link's heading stops at the top, where the screen begins */
 html.js .screen-h {
   scroll-margin-top: 100vh;
 }
@@ -356,9 +348,7 @@ a.skip:focus-visible {
   line-height: 1.2;
   white-space: nowrap;
 }
-/* the seal and the name are one way home, lit as any control is: the mark in the gutter on hover,
-   the name underlined on keyboard focus. The seal itself never changes, and on the menu, where the
-   visitor already is, nothing lights on hover */
+/* the seal and the name are one link home; on the menu it stays unlit */
 .home {
   --ctl-rest: var(--ink-hi);
   display: flex;
@@ -386,10 +376,8 @@ a.skip:focus-visible {
   gap: 2rem;
   margin-left: auto;
 }
-/* from 900 px the band prints the address itself, and half the band's gap from it a control that
-   copies it. Its answers stand where Copy starts and run on into the gutter, so its box is Copy's
-   own: Copy ends on the gutter, and nothing beside it moves. Its mark hangs close by it in the half
-   gap, nearer it than the address */
+/* Copy's answers are longer than Copy, so they run on into the gutter and nothing beside them
+   moves */
 .email-address,
 .band-copy {
   display: none;
@@ -416,7 +404,7 @@ a.skip:focus-visible {
 .refused .copy-words > :nth-child(3) {
   visibility: visible;
 }
-/* the word shown is underlined itself, as no decoration reaches a word set apart from the line */
+/* no decoration reaches a word set apart from the line */
 .band-copy:focus-visible .copy-words > span {
   text-decoration: underline var(--accent) 1px;
   text-underline-offset: 0.3em;
@@ -443,15 +431,13 @@ a.skip:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* a count's number stands in the middle of a box two digits wide, so the words round it keep their
-   places and stand as far from it on either side */
+/* a box two digits wide, so the words round the number stay put */
 .number {
   display: inline-block;
   width: 1.24em;
   text-align: center;
 }
-/* Pause and Play share one box as wide as the longer word at the label's own size, so the label
-   keeps its place and its line; a finger's room on touch lies outside it */
+/* as wide as the longer word, so the label stays put */
 .band.bottom .pause {
   box-sizing: content-box;
   width: 2.8em;
@@ -571,9 +557,8 @@ section.screen[data-route=''] {
 .value-name {
   display: none;
 }
-/* the type starts on the line a save's art ends on, never narrower than the headline; the pool
-   has the rest, in a window tall enough to leave the Go2 forty cells across, and not so tall
-   that the pool would have more room over the type */
+/* wide enough to leave the Go2 forty cells across, and not so tall that the pool belongs over
+   the type */
 @media (width >= 900px) and (height >= 420px) and (aspect-ratio > 3 / 4) {
   section.screen[data-route=''] {
     grid-template-columns:
@@ -627,8 +612,7 @@ section.screen[data-route=''] {
     color: var(--ink-hi);
   }
 }
-/* a phone's menu is one screen: the pool takes the height the words leave. The name leaves the
-   sentence, as the band says it just above */
+/* a phone's menu fits one screen: the pool takes the height the words leave */
 @media (width < 720px) {
   /* the last item ends where the screen starts to fade into the band */
   section.screen[data-route=''] {
@@ -668,9 +652,7 @@ section.screen[data-route=''] {
     padding-block: calc((var(--pitch) - 1.1em) / 2);
   }
 }
-/* a phone too short to give the pool 6rem beside the words shows the menu without it, the rest of
-   the height half over the words and half over the items, and the items a little closer, still
-   40 px a finger */
+/* no room for a pool of 6rem: the menu goes without */
 @media (width < 720px) and (height < 660px), (width < 350px) and (height < 680px) {
   .pool {
     display: none;
@@ -685,8 +667,7 @@ section.screen[data-route=''] {
     --pitch: 1.35em;
   }
 }
-/* on a touch phone the lit item's line stands under it, and the others show none; a mouse keeps the
-   line's one place under the list, so the list never moves under it */
+/* a mouse keeps the line in one place, so the list never moves under it */
 @media (width < 720px) and (pointer: coarse) {
   html.js .item:not(.is-selected) {
     color: var(--ink-dim);
@@ -758,7 +739,6 @@ section.screen[data-route=''] {
     color: var(--ink);
   }
 }
-/* a phone's save ends on the next save, its row drawn as Work's list draws it, under the word Next */
 .next-save {
   display: none;
   outline: none;
@@ -777,8 +757,7 @@ section.screen[data-route=''] {
     letter-spacing: 0.02em;
   }
 }
-/* a phone tall enough holds one pool over Work's list, under the top band: the lit save's object
-   stands in it, its count at its top right, and the rows scroll under it */
+/* a tall phone holds the lit save's object over Work's list, which scrolls under it */
 .stage,
 .count {
   display: none;
@@ -822,8 +801,7 @@ section.screen[data-route=''] {
   .count > * {
     animation: arrive 170ms linear;
   }
-  /* an opened save stands in the same place: its pool first, the very rect of Work's, then its
-     words; a save whose art box holds a demo gives the demo the room it needs */
+  /* an opened save's pool is the very rect of Work's, so the object holds still between them */
   section.screen[data-route^='work/'] {
     padding-top: 0;
   }
@@ -890,8 +868,7 @@ section.screen[data-route=''] {
     align-items: center;
     text-align: center;
   }
-  /* on a tall, wide display the art goes on growing past 132 px into the height four rows
-     leave, while a box stays no wider than 7:4 (four slots share 100vw - 48rem there) */
+  /* a tall, wide display has room to grow past 132 px, to a box 7:4 at most */
   html.js .slot-art {
     align-self: stretch;
     height: max(clamp(5rem, 13vh - 0.8125rem, 8.25rem), min(23vh - 7.8125rem, (100vw - 48rem) / 7));
@@ -899,8 +876,7 @@ section.screen[data-route=''] {
   html.js .slot-line {
     display: none;
   }
-  /* every save's data stands in the same rows, only the selected save's shown, so a row is as tall
-     as the longest save's at this width: the title and its data rest on the line Open hangs from */
+  /* all the saves' data share one cell, so the panel keeps the tallest one's height */
   .save-data {
     display: grid;
     grid-column: 3;
@@ -930,9 +906,7 @@ section.screen[data-route=''] {
     letter-spacing: 0.01em;
     text-wrap: balance;
   }
-  /* every save's data holds as many lines as the longest's at this width, one from 1295 px wide and
-     two below, where VLM's wraps, an empty one too, so each title's last line rests where every
-     other's does */
+  /* VLM's data wraps to two lines below 1295 px, so every save's keeps room for them */
   .save-data .save-meta {
     display: flex;
     flex-wrap: wrap;
@@ -957,9 +931,7 @@ section.screen[data-route=''] {
   }
 }
 
-/* where the window holds four rows the lead save takes two of them, and the saves close into a
-   block four across and four down: from 790 px tall, or 908 px where narrow slots wrap their
-   titles onto a third line */
+/* room for four rows: the lead save takes two, in a block four by four */
 @media (width >= 1250px) and (height >= 790px) and (hover: hover) and (pointer: fine),
   (width >= 1025px) and (height >= 908px) and (hover: hover) and (pointer: fine) {
   section.screen[data-route='work'] {
@@ -974,9 +946,7 @@ section.screen[data-route=''] {
   }
 }
 
-/* a shorter window keeps that block and fits it between the bands: the saves take the height the
-   heading leaves, and every box an equal share of what the titles leave, so no row lies under the
-   bottom band */
+/* a shorter window keeps the block and shares out the height the titles leave */
 @media (width >= 1250px) and (height < 790px) and (hover: hover) and (pointer: fine),
   (width >= 1025px) and (width < 1250px) and (height < 908px) and (hover: hover) and (pointer: fine) {
   html.js section.screen[data-route='work'] {
@@ -1014,11 +984,8 @@ section.screen[data-route=''] {
   }
 }
 
-/* a window taller than wide gives Work its height: the saves take the whole width over the selected
-   save's data, and the block stands centered between the bands. A box is 0.9 as tall as its slot is
-   wide, which leaves the lead, two slots across and two rows down, about square; or a quarter of the
-   height left once 34rem holds the heading, four rows of titles and their gaps, and the save's data.
-   The data runs about sixty characters to a line */
+/* taller than wide: the saves over the data, full width. 34rem holds the heading, four rows of
+   titles and the data */
 @media (width >= 1025px) and (aspect-ratio < 1) and (hover: hover) and (pointer: fine) {
   section.screen[data-route='work'] {
     grid-template-columns: max-content minmax(0, 1fr);
@@ -1042,7 +1009,6 @@ section.screen[data-route=''] {
   }
 }
 
-/* an opened save: its art or demo beside its words, the art held still while the words scroll */
 section.screen[data-route^='work/'] {
   display: flex;
   flex-direction: column;
@@ -1073,7 +1039,6 @@ section.screen[data-route^='work/'] {
     min-height: calc(var(--area) - 2 * var(--pad));
     margin: 0;
   }
-  /* the words hang from one line on every save, about level with the top of an object in its pool */
   .save-text {
     grid-column: 2;
     grid-row: 1;
@@ -1081,10 +1046,7 @@ section.screen[data-route^='work/'] {
   }
 }
 
-/* on a window taller than wide the art stands over the words, sized to what it shows: an object's
-   pool a square across the screen, as tall as most of the height allows, and a demo its own height.
-   The two stand together in the middle of the screen: an object's save with at most a fifth of the
-   height under it, a demo's, which is shorter, with as much under it as over it */
+/* taller than wide: the art over the words, the two together in the middle of the screen */
 @media (width >= 1025px) and (aspect-ratio < 1) {
   section.screen[data-route^='work/'] {
     display: flex;
@@ -1181,7 +1143,7 @@ section.screen[data-route^='work/'] {
 .role-data > .is-selected {
   animation: arrive 170ms linear;
 }
-/* while an arrow key is held the selection runs on, and its words wait, dark, for the key to rise */
+/* while an arrow key is held the words wait for it to rise */
 html.held .item.is-selected .item-value,
 html.held .count > *,
 html.held .save-panel.is-selected > *,
@@ -1290,8 +1252,7 @@ html:not(.js) .jobs > li {
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
-/* on touch a title reaches 11 px past its letters, over its own venue and note but short of a link
-   under it; the room between papers keeps each one's lines together */
+/* a title reaches 11 px past its letters, over its own venue and note but short of a link */
 @media (pointer: coarse) {
   .pubs .t > .ctl {
     padding-block: 11px;
@@ -1323,7 +1284,7 @@ html:not(.js) .jobs > li {
   gap: 1.5rem;
   margin-top: clamp(1rem, 3vh, 1.75rem);
 }
-/* a picture that fails shows its words instead: they must not widen the column or stretch it */
+/* a picture that fails shows its words, which must not stretch the column */
 .print {
   min-width: 0;
 }
@@ -1420,8 +1381,7 @@ html:not(.js) .jobs > li {
   }
 }
 
-/* a press is the light of a selection, at once, while a button is down; a finger's press is lit by
-   a class once the touch is a tap and not the start of a scroll */
+/* a finger's press gets a class, once it is a tap and not the start of a scroll */
 .ctl:active,
 .ctl.pressed {
   color: var(--ink-hi);
@@ -1452,8 +1412,7 @@ html.js .role.pressed .role-title {
   transition: none;
 }
 
-/* on a phone and a tablet the screen's last 20 px fade into the bottom band, so no line of type is
-   cut at its edge, and what focus brings into view comes to rest above the fade */
+/* the last 20 px fade into the band, so no line of type is cut at its edge */
 @media (width < 720px), (pointer: coarse) {
   main {
     -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
@@ -1461,8 +1420,7 @@ html.js .role.pressed .role-title {
     scroll-padding-bottom: 1.25rem;
   }
 }
-/* phones: the bottom band is the thumb's, its three words a thumb apart, and Menu and Pause go on
-   top */
+/* phones: the bottom band is the thumb's, and Menu and Pause go on top */
 @media (width < 720px) {
   :root {
     --square: round(2px, var(--dpx));
@@ -1495,8 +1453,6 @@ html.js .role.pressed .role-title {
   :root:has(section.screen[data-route='']:not([hidden])) .band-menu {
     display: none;
   }
-  /* Pause and Play share one box at the right gutter, so neither it nor Menu moves, and in any face
-     the word stays on the band's one line */
   .band.top .pause {
     width: 3rem;
     margin-left: 1rem;
@@ -1538,8 +1494,7 @@ html.js .role.pressed .role-title {
     display: none;
   }
 }
-/* where the art may move, Pause's box is held from the first paint, before the art arrives and
-   after it fails, so Menu beside it never moves */
+/* Pause's box is held from the first paint, so Menu beside it never moves */
 @media (width < 720px) and (prefers-reduced-motion: no-preference) {
   .band.top .pause[hidden] {
     display: inline-block !important;

@@ -1,7 +1,5 @@
-// The art: meshes under one light, drawn as squares of light on one lattice of whole device
-// pixels, with sparse fog and a soft glow (WebGL2). LATTICE.create(canvas) gives the renderer, or
-// null where there is no usable GPU. An item's mesh stands once before its lens, or at each of
-// its places, { at, size, gain }, which hide one another by depth.
+// The art: meshes under one light, drawn as squares on one lattice of whole device pixels, with fog
+// and a soft glow (WebGL2). LATTICE.create(canvas) gives null where there is no usable GPU.
 (() => {
   'use strict';
 
@@ -104,14 +102,8 @@ void main() {
 }`;
 
   // a code for each cell: 0 nothing; 1 to 4 an item with no square, a dim, a mid or a bright one;
-  // 5 to 7 fog in fog-low, fog and fog-lit; 8 and 9 the startup's light in a dim or a mid square.
-  // An item's tone is the mean of the cell's samples; its tier is dithered with a 4 x 4 Bayer
-  // matrix and, where an item showed last frame, moves only past a margin. Fog is drifting cloud,
-  // banks and gaps of value noise thinned by blue noise; in
-  // a pool the cloud is sized to the pool, read at the pool's own place in it, and the pool's edge
-  // comes and goes with the angle. A canvas that starts above the screens' own, over the top band,
-  // counts its dither and its blue noise from the first row under the band, and holds no fog over
-  // it, so that a cell draws the same square on either canvas
+  // 5 to 7 fog; 8 and 9 the startup's light. A tier is dithered with a 4 x 4 Bayer matrix, and
+  // where an item showed last frame it moves only past a margin
   const TIER_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -130,11 +122,8 @@ uniform float poolWell;
 // read half the texture away, is under poolSwap stand there already
 uniform vec4 poolPlace;
 uniform float poolSwap;
-// the startup's fog over the whole field beside a pool's, in CSS px: how much of it stands; the
-// horizon's row, how far from it the haze thins, and how far it has spread into one even haze; a
-// lamp behind the field, its center and radii, and its light everywhere, at its core and through
-// what stands before it; a glow round each footprint, its center, width and light; and where it
-// has cleared from the cells no item covers, round a point, out to a radius, over an edge
+// the startup's fog, in CSS px: how much stands, the horizon, the lamp behind the field, the glow
+// round each footprint, and the circle that has cleared, with its edge
 uniform float fieldAmount;
 uniform vec3 horizon;
 uniform vec4 lamp;
@@ -287,10 +276,8 @@ void main() {
   code = vec4(float(result) / 255.0);
 }`;
 
-  // how much of each 4 x 4 block of device px the bright squares cover, the mid ones at 0.22, all
-  // at the white squares' glow of 0.55 (the approved mockup's), which leaves a bright face its
-  // gaps. The startup's light glows by fog.glow, its mid squares the most, and as much from a cell
-  // at every ratio: as if its square covered what one covers at ratio 2. The fog never glows
+  // how much of each 4 x 4 block of device px the bright squares cover, the mid ones at 0.22. The
+  // startup's light glows as if each square covered what one covers at ratio 2
   const GLOW_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -544,7 +531,6 @@ void main() {
     });
     if (!gl) return null;
     thresholds = thresholds || blueNoise();
-    // each listener is heard once, and on its own, so that one that throws stops no other
     const lostListeners = new Set();
     const restoredListeners = new Set();
     const tell = listeners => listeners.forEach(listener => queueMicrotask(listener));
@@ -554,7 +540,6 @@ void main() {
     let lastScene = null;
     let lost = false;
     let linking = 0;
-    // the two tier targets take turns being this frame's and the last frame's
     let current = 0;
     let isReady = null;
     const ready = new Promise(resolve => (isReady = resolve));
@@ -574,7 +559,6 @@ void main() {
       return linked;
     }
 
-    // a linked program and where its uniforms are, or null where it failed to link
     function program(linked) {
       if (!gl.getProgramParameter(linked, gl.LINK_STATUS)) return null;
       const uniforms = {};
@@ -596,7 +580,6 @@ void main() {
       return { texture: made, format };
     }
 
-    // a texture that passes draw into
     function target(format, filter) {
       const into = texture(format, filter);
       into.framebuffer = gl.createFramebuffer();
@@ -611,11 +594,8 @@ void main() {
       gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, width, height, 0, format, type, pixels);
     }
 
-    // every GPU resource; a lost context takes them all, so they are made again on its return.
-    // The programs link while the page goes on: where the browser can say when a link is done
-    // (KHR_parallel_shader_compile) it is asked; elsewhere a fence set after the links is waited
-    // for, which passes once the GPU has worked through them. Asking for a link's result any
-    // sooner would hold the page until it was there
+    // a lost context takes every resource, so they are made again on its return. Asking for a
+    // link's result before the extension or a fence says it is done would hold the page
     function build(then) {
       const compiled = {
         mesh: compile(MESH_VERTEX, MESH_FRAGMENT),
@@ -716,7 +696,6 @@ void main() {
         rows: Math.ceil(height / sizes.pitch),
         glowWidth: Math.ceil(width / GLOW_TEXEL_PX),
         glowHeight: Math.ceil(height / GLOW_TEXEL_PX),
-        // the side of each code's square
         sideOf: [0, 0, dim, mid, bright, dim, dim, dim, dim, mid],
         near: gaussian((NEAR_GLOW_PX[narrow] * dpr) / GLOW_TEXEL_PX, reach),
         wide: gaussian((WIDE_GLOW_PX[narrow] * dpr) / GLOW_TEXEL_PX, reach),
@@ -730,7 +709,6 @@ void main() {
       if (gpu && !lost) allocate();
     }
 
-    // a mesh goes to the GPU once, the first time it is drawn
     function uploaded(mesh) {
       let found = meshes.get(mesh);
       if (found) return found;
@@ -769,13 +747,11 @@ void main() {
       ]);
     }
 
-    // a rect of CSS px from the canvas's corner, in cells
     function cellsOf(rect) {
       const cellsPerPx = layout.dpr / layout.pitch;
       return [rect.x, rect.y, rect.w, rect.h].map(px => px * cellsPerPx);
     }
 
-    // the scissor box that holds a rect of cells, on a target of scale texels to the cell
     function scissorTo([x, y, w, h], scale) {
       const left = Math.floor(x * scale);
       const top = Math.floor(y * scale);
@@ -788,7 +764,6 @@ void main() {
       const view = lens.eye ? lookAt(lens.eye, lens.target) : orbit(lens);
       const focus = lens.eye ? Math.hypot(...subtract(lens.target, lens.eye)) : lens.distance;
       const places = item.places || HERE;
-      // the lens reaches from the nearest of the mesh's places to the farthest
       const [cx, cy, cz] = mesh.center;
       let near = Infinity;
       let far = 0;
@@ -827,7 +802,6 @@ void main() {
       });
     }
 
-    // the glow source blurred across, then down, into one of the two glow layers
     function blur(kernel, into) {
       const { linked, uniforms } = gpu.programs.blur;
       gl.useProgram(linked);
@@ -922,7 +896,6 @@ void main() {
       current = 1 - current;
     }
 
-    // the field alone, black in the rows over the top band
     function blank(above = 0) {
       const band = above * layout.pitch;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);

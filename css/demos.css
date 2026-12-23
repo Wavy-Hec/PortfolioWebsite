@@ -1,5 +1,4 @@
-/* What the page's demos need beside the look: FlowCount's plate, the poker table's clip, the summit
-   at the foot of About, the alert that opens the hidden game, and the figures without scripting. */
+/* The demos: FlowCount's plate, the poker clip, the summit, the hidden game's alert */
 
 /* FlowCount's plate (js/sumi-track.js) draws its own ground; its box holds its place until then */
 .track {
@@ -61,8 +60,7 @@
     margin-bottom: -2px;
   }
 }
-/* on a phone that holds Work's pool (css/console.css) the plate stands in the pool's rect at the
-   head of its save, as large as fits there, on the pool's middle; its side margins fill the row */
+/* on a phone the plate fills the pool's rect; its side margins fill the row */
 @media (width < 720px) and (height >= 480px) {
   .track .plate {
     --plate: min(100%, var(--stage) * 16 / 9);
@@ -73,7 +71,6 @@
   }
 }
 
-/* the poker table's clip (js/sumi-clips.js): its button waits unseen in its place for the script */
 .watch[hidden] {
   display: inline-block !important;
   visibility: hidden;

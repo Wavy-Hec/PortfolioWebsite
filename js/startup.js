@@ -151,12 +151,10 @@
   const along = ([from, to], t) => clamp((t - from) / (to - from));
   const smooth = value => value * value * (3 - 2 * value);
   const smoother = value => value ** 3 * (10 + value * (6 * value - 15));
-  // slow away, slow to land, and on the last frame within a hair of the end
   const eased = share => (share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2);
   const forward = deg => [Math.sin(deg * DEG), -Math.cos(deg * DEG)];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-  // a form's place on the ground, on the grid, from where it stands across and deep
   function standing(across, deep) {
     const [fx, fz] = forward(DRIFT_DEG[1]);
     const x = (deep - ORBIT) * fx - across * fz;
@@ -164,9 +162,7 @@
     return [Math.round(x / GRID) * GRID, Math.round(z / GRID) * GRID];
   }
 
-  // every storey and every plinth, a place each for the lattice's unit box: when it starts to
-  // rise and for how long, how high it stands, and its box, which grows as it rises; and each
-  // tower's footprint, when it lights
+  // each storey and plinth: when it starts to rise, for how long, how high it stands, and its box
   const today = new Date();
   const forms = [];
   const footprints = TOWERS.map(({ from, to, at }, i) => {
@@ -193,7 +189,6 @@
   PLINTHS.forEach(([across, deep, wide, long, storeys], k) => {
     const [x, z] = standing(across, deep);
     forms.push({
-      // one after another, in an order that crosses the field
       from: RISE_S + ((5 * k) % PLINTHS.length) * PLINTH_STEP_S,
       span: storeys * STOREY_S,
       base: 0,
@@ -211,7 +206,6 @@
     ceiling: FORM_CEILING,
     settled: false,
   };
-  // the way the camera looks, its across and up, and its heading along the ground
   const lens = { ahead: [0, 0, 0], across: [0, 0, 0], up: [0, 0, 0], heading: [0, 0, 0] };
   const seal = {
     mesh: null,
@@ -228,15 +222,12 @@
     cleared: new Float32Array(4),
   };
 
-  // the picture the film plays in and when it began; then the window as the last frame found it:
-  // the canvas's corner, where the seal is held, and how far the fog has to clear
   let stage = null;
   let began = 0;
   let phone = false;
   let corner = null;
   const hold = { x: 0, y: 0, w: 0, h: 0 };
   let reach = 0;
-  // the gaps between the frames of the first half second
   let trial = [];
   let lastFrame = 0;
 
@@ -251,16 +242,13 @@
     try {
       localStorage.setItem('startup-seen', String(Date.now()));
     } catch {
-      // where storage fills up the film may play again
     }
   }
 
-  // the window is measured for every frame, so that the film stays with it if it changes
   function measure(picture) {
     phone = C.PHONE.matches;
     corner = canvas.getBoundingClientRect();
     const { pitch } = window.LATTICE.table(devicePixelRatio, corner.width);
-    // the film has the canvas under the top band's rows
     const band = (picture.above * pitch) / devicePixelRatio;
     field.rect.y = band;
     field.rect.w = corner.width;
@@ -275,7 +263,6 @@
     reach = Math.hypot(corner.width, corner.height);
   }
 
-  // whether the frames of the first half second came too far apart, asked once it is over
   function slow(now, t) {
     if (!trial) return false;
     if (t < TRIAL_S) {
@@ -288,7 +275,6 @@
     return Math.round(gaps[gaps.length >> 1]) > SLOW_FRAME_MS;
   }
 
-  // the camera of a moment: drifting round, craning up, then pushing into the fog
   function cameraAt(t) {
     const drift = along(DRIFT_S, t);
     const turn = lerp(DRIFT_DEG[0], DRIFT_DEG[1], drift * (2 - drift));
@@ -316,8 +302,6 @@
   // the lens's focal length in CSS px
   const focal = () => field.rect.h / 2 / Math.tan((field.view.fovDeg / 2) * DEG);
 
-  // where a way from the eye meets the picture, in CSS px from the canvas's corner, and how far
-  // ahead of the lens it runs
   function sight(way) {
     const { rect } = field;
     const ahead = dot(way, lens.ahead);
@@ -328,7 +312,6 @@
     ];
   }
 
-  // the towers and plinths as far as they have risen, going dark as the camera pushes into the fog
   function fieldAt(t) {
     field.gain = FORM_GAIN * (1 - smooth(along(DOLLY_S, t)));
     field.places.length = 0;
@@ -342,15 +325,12 @@
     return field;
   }
 
-  // a footprint's light, from when it lights: up over its flare, then down to what it keeps
   function flare(since) {
     if (since <= 0) return 0;
     if (since < FLARE_S) return smooth(since / FLARE_S);
     return FOOT_KEPT + (1 - FOOT_KEPT) * Math.exp(-(since - FLARE_S) / FLARE_FADE_S);
   }
 
-  // the seal where it is held, and from there into the band's slot as it stands on the page,
-  // across a little ahead of up so that it comes in clear of the name, its letters kept a while
   function sealAt(t) {
     const glide = along(GLIDE_S, t);
     const across = eased(Math.min(1, ACROSS_LEAD * glide));
@@ -371,9 +351,6 @@
     return seal;
   }
 
-  // the fog of the whole field: a haze thickest along the horizon, lit by the band behind the
-  // field and by the footprints; in the push the light spreads into one cloud round the seal, and
-  // then the fog clears from the seal outward, first from its letters
   function fogAt(t, fog) {
     const shown = smooth(along(FOG_IN_S, t)) * (1 - smooth(along(FOG_OUT_S, t)));
     const spread = smooth(along(SPREAD_S, t));
@@ -420,8 +397,6 @@
     fog.glow = 1;
   }
 
-  // one frame of the film in the picture the art has drawn for the menu: its pool's fog, which
-  // comes in under the field's and is what the clearing leaves, and its Go2, which rises at the end
   function film(picture, now, solids) {
     if (!stage) begin(picture, now);
     let t = (now - began) / 1000;
@@ -433,7 +408,6 @@
       field.mesh = solids.get('tower');
       seal.mesh = solids.get('seal');
     }
-    // the fog plays from the first frame, and the film holds where the towers rise until they come
     if (!field.mesh && t > RISE_S) {
       began = now - RISE_S * 1000;
       t = RISE_S;
@@ -457,7 +431,6 @@
     }
     if (t >= LETTERS_S[0]) items.push(seal);
     if (t >= SKIP_S) skip.hidden = false;
-    // the words come up slowly at first, while the seal still stands over them
     if (t >= GLIDE_S[0]) menu.style.opacity = along(GLIDE_S, t) ** 2;
     return true;
   }
@@ -469,7 +442,6 @@
     [canvas, 'webglcontextlost'],
   ];
 
-  // the page as the film leaves it, whatever ended it: the menu
   function finish() {
     removeEventListener('keydown', onKey, true);
     for (const [target, type] of ENDINGS) target.removeEventListener(type, end, true);
@@ -494,7 +466,6 @@
     end();
   }
 
-  // the gate takes html.boot away where the first frame is late
   const watcher = new MutationObserver(() => {
     if (!root.classList.contains('boot')) end();
   });
@@ -502,6 +473,5 @@
   addEventListener('keydown', onKey, true);
   for (const [target, type] of ENDINGS) target.addEventListener(type, end, true);
   watcher.observe(root, { attributes: true, attributeFilter: ['class'] });
-  // where the art has no lattice there is no film
   if (!C.direct(film)) finish();
 })();
