@@ -676,10 +676,7 @@
       next.querySelector('.slot-line').cloneNode(true),
     );
     row.addEventListener('click', goNext);
-    screens
-      .get('work/' + work.items[k].dataset.slug)
-      .querySelector('.save-text')
-      .append(row);
+    screens.get('work/' + work.items[k].dataset.slug).append(row);
   });
 
   document.querySelector('a.skip').addEventListener('click', event => {
