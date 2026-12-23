@@ -433,7 +433,200 @@ function syringe(x, y, z) {
   );
 }
 
-// each save's object turned to show its designed side to the lens at yaw 0, from its pitch
+// a power line's tower: four legs drawn in to the top, two pairs of arms, and the braces between
+const PYLON_BRACES = [
+  [-0.23, 0.02, 0.17, 0.3],
+  [0.23, 0.02, -0.17, 0.3],
+  [-0.17, 0.3, 0.12, 0.54],
+  [0.17, 0.3, -0.12, 0.54],
+];
+function pylon(x, y, z) {
+  const ax = Math.abs(x);
+  const az = Math.abs(z);
+  // a leg's distance from the middle at this height
+  const lean = 0.25 - 0.2 * clamp(y / 0.98, 0, 1);
+  let d = box(ax - lean, y - 0.49, az - lean, 0.034, 0.49, 0.034, 0.01);
+  for (const [x0, y0, x1, y1] of PYLON_BRACES) {
+    d = Math.min(d, bar(x, y, az, [x0, y0, lean], [x1, y1, lean], 0.036, 0.04));
+  }
+  for (const [height, half] of [
+    [0.6, 0.42],
+    [0.84, 0.32],
+  ]) {
+    const arm = polygon(ax, y - height, [0, -0.045, half, -0.012, half, 0.03, 0, 0.085]);
+    d = Math.min(d, extrude(arm, z, 0.05) - 0.008);
+    // the insulators its lines hang from
+    d = Math.min(d, cylinder(ax - half + 0.035, y - height + 0.075, z, 0.032, 0.06, 0.01));
+  }
+  return Math.min(d, box(x, y - 1.01, z, 0.05, 0.05, 0.05, 0.02));
+}
+
+// a camera on its wall bracket, its hood out over the lens toward +x
+function camera(x, y, z) {
+  const r = Math.hypot(y, z);
+  const body = box(x, y, z, 0.36, 0.15, 0.155, 0.05);
+  const hood = box(x - 0.06, y - 0.175, z, 0.43, 0.025, 0.19, 0.015);
+  const barrel = Math.max(cylinder(y, x - 0.4, z, 0.125, 0.08, 0.02), 0.085 - r - 2 * (0.42 - x));
+  const glass = Math.hypot((x - 0.4) * 1.6, r) - 0.07;
+  const neck = bar(x, y, z, [-0.12, -0.1, 0], [-0.3, -0.38, 0], 0.09, 0.09);
+  const foot = cylinder(x + 0.34, y + 0.43, z, 0.15, 0.03, 0.012);
+  return Math.min(body, hood, barrel, glass, neck, foot);
+}
+
+// a graduate's cap: a square board on its corner over the cap, and a tassel off the front corner
+function mortarboard(x, y, z) {
+  const across = (x + z) * Math.SQRT1_2;
+  const along = (x - z) * Math.SQRT1_2;
+  const r = Math.hypot(x, z);
+  const band = Math.max(r - 0.27 - 0.12 * (0.12 - y), Math.abs(y + 0.02) - 0.15);
+  const cord = Math.min(
+    bar(x, y, z, [0, 0.16, 0.0], [0.42, 0.14, 0.0], 0.035, 0.035),
+    box(x - 0.43, y + 0.02, z, 0.018, 0.16, 0.018, 0.008),
+  );
+  return Math.min(
+    box(across, y - 0.13, along, 0.4, 0.022, 0.4, 0.012),
+    band * 0.9,
+    cylinder(x, y - 0.165, z, 0.05, 0.025, 0.01),
+    cord,
+    cylinder(x - 0.43, y + 0.24, z, 0.05, 0.09, 0.02),
+  );
+}
+
+// an open book, its pages curving up from the spine, over its cover
+function book(x, y, z) {
+  const ax = Math.abs(x);
+  const swell = 0.12 * Math.sin(Math.min(1, ax / 0.5) * Math.PI) + 0.12 * ax;
+  const pages = Math.max(
+    Math.abs(y - swell * 0.75) - 0.045,
+    ax - 0.5,
+    Math.abs(z) - 0.34,
+    0.012 - ax,
+  );
+  const cover = Math.max(Math.abs(y + 0.075 - 0.16 * ax) - 0.018, ax - 0.55, Math.abs(z) - 0.39);
+  // two columns of lines, cut into the pages
+  const line = Math.abs(((((z + 0.3) % 0.115) + 0.115) % 0.115) - 0.0575) - 0.017;
+  const text = Math.max(line, Math.abs(ax - 0.27) - 0.15, Math.abs(z) - 0.27, swell * 0.75 + 0.02 - y);
+  return Math.min(Math.max(pages * 0.8, -text), cover * 0.9);
+}
+
+// a printed page, one corner folded, with a name and lines cut through it
+const PAGE = [-0.37, -0.5, 0.37, -0.5, 0.37, 0.3, 0.17, 0.5, -0.37, 0.5];
+const PAGE_LINES = [
+  [-0.12, 0.31, 0.16, 0.05],
+  [0, 0.1, 0.26, 0.032],
+  [-0.05, -0.06, 0.21, 0.032],
+  [0, -0.22, 0.26, 0.032],
+  [-0.09, -0.38, 0.17, 0.032],
+];
+function page(x, y, z) {
+  let words = Infinity;
+  for (const [cx, cy, halfX, halfY] of PAGE_LINES) {
+    words = Math.min(words, roundRect(x - cx, y - cy, halfX, halfY, 0.01));
+  }
+  const sheet = extrude(Math.max(polygon(x, y, PAGE), -words), z, 0.035) - 0.012;
+  const fold = extrude(polygon(x, y, [0.17, 0.5, 0.17, 0.3, 0.37, 0.3]), z - 0.06, 0.025) - 0.008;
+  return Math.min(sheet, fold);
+}
+
+// a mountain with a lower one before it, each a few flat faces under a broken skyline
+function pyramid(x, y, z, [cx, cz, height, wide, turn], faces) {
+  let out = -Infinity;
+  for (let k = 0; k < faces; k++) {
+    const angle = turn + (2 * Math.PI * k) / faces;
+    const reach = wide * (0.82 + 0.36 * hash3(k, faces, 5));
+    const along = (x - cx) * Math.cos(angle) + (z - cz) * Math.sin(angle);
+    const steep = Math.hypot(1, height / reach);
+    out = Math.max(out, (y - height + (along * height) / reach) / steep);
+  }
+  return out;
+}
+function peak(x, y, z) {
+  const range = Math.min(
+    pyramid(x, y, z, [-0.05, -0.05, 0.86, 0.42, 0.5], 6),
+    pyramid(x, y, z, [0.3, 0.02, 0.52, 0.34, 1.1], 5),
+    pyramid(x, y, z, [-0.36, 0.08, 0.42, 0.3, 0.2], 5),
+  );
+  return Math.max(range, -y, Math.hypot(x * 0.82, z) - 0.56);
+}
+
+// a processor stood on its corner: a square package with three legs to a side, and its die raised
+function chip(x, y, z) {
+  const legs = (a, b) => {
+    const at = a - 0.24 * clamp(Math.round(a / 0.24), -1, 1);
+    return box(at, Math.abs(b) - 0.45, z, 0.05, 0.1, 0.03, 0.012);
+  };
+  const body = box(x, y, z, 0.37, 0.37, 0.08, 0.035);
+  const well = Math.max(roundRect(x, y, 0.25, 0.25, 0.02), 0.05 - z);
+  const die = box(x, y, z - 0.05, 0.16, 0.16, 0.06, 0.012);
+  return Math.min(Math.max(body, -well), die, legs(x, y), legs(y, x));
+}
+
+// a disc, one sheet the lattice lights on both sides and a rim to be seen by edge on. Its shine is
+// drawn in its normals: two wedges turned to the light, and two between them turned away
+const DISC_SIDES = 72;
+// from the hole to the rim: a hub, a dark ring round it, and the wide band a drive reads
+const DISC_RINGS = [0.085, 0.155, 0.156, 0.2, 0.201, 0.33, 0.465, 0.466, 0.5];
+const DISC_THICK = 0.014;
+const DISC_FACE = { yawDeg: -24, leanDeg: 8 };
+function discNormal(r, deg) {
+  const wedge = (middle, half) => {
+    const off = Math.abs(((deg - middle + 540) % 360) - 180);
+    return clamp((half - off) / 5, 0, 1);
+  };
+  let n = [0, 0, 1];
+  const lean = (toward, amount) => {
+    n = n.map((value, axis) => value * (1 - amount) + toward[axis] * amount);
+  };
+  if (r > 0.155 && r < 0.201) return [0.9, -0.3, 0.3];
+  if (r > 0.2 && r < 0.466) {
+    lean([-0.2, 0.62, 0.62], Math.max(wedge(62, 17), wedge(242, 17)));
+    lean([0.75, -0.45, 0.45], 0.8 * Math.max(wedge(152, 24), wedge(332, 24)));
+  }
+  return n;
+}
+function disc() {
+  const positions = [];
+  const normals = [];
+  const triangles = [];
+  const cy = Math.cos(DISC_FACE.yawDeg * DEG);
+  const sy = Math.sin(DISC_FACE.yawDeg * DEG);
+  const cl = Math.cos(DISC_FACE.leanDeg * DEG);
+  const sl = Math.sin(DISC_FACE.leanDeg * DEG);
+  // turned toward the light, then leaned back
+  const faced = ([x, y, z]) => {
+    const deep = -x * sy + z * cy;
+    return [x * cy + z * sy, y * cl + deep * sl, -y * sl + deep * cl];
+  };
+  const add = (position, normal) => {
+    const size = Math.hypot(...normal);
+    positions.push(...faced(position));
+    normals.push(...faced(normal.map(value => value / size)));
+    return positions.length / 3 - 1;
+  };
+  const strip = (inner, outer) => {
+    for (let k = 0; k < DISC_SIDES; k++) {
+      const next = (k + 1) % DISC_SIDES;
+      triangles.push(inner[k], outer[k], outer[next], inner[k], outer[next], inner[next]);
+    }
+  };
+  const ring = (r, z, normal) =>
+    Array.from({ length: DISC_SIDES }, (_, k) => {
+      const deg = (360 * k) / DISC_SIDES;
+      const [x, y] = [Math.cos(deg * DEG), Math.sin(deg * DEG)];
+      return add([r * x, r * y, z], normal ? normal(x, y) : discNormal(r, deg));
+    });
+  const rings = DISC_RINGS.map(r => ring(r, 0));
+  for (let k = 1; k < rings.length; k++) strip(rings[k - 1], rings[k]);
+  const outward = (x, y) => [x, y, 0];
+  strip(ring(0.5, DISC_THICK, outward), ring(0.5, -DISC_THICK, outward));
+  return {
+    positions: Float64Array.from(positions),
+    normals: Float64Array.from(normals),
+    triangles: Int32Array.from(triangles),
+  };
+}
+
+// each object turned to show its designed side to the lens at yaw 0, from its pitch
 const FIELDS = {
   drone: { field: tipped(turned(drone, 8), 10), pitchDeg: 60 },
   vlm: { field: turned(waypoint, -28), pitchDeg: 17 },
@@ -447,7 +640,16 @@ const FIELDS = {
   compression: { field: turned(hourglass, -30), pitchDeg: 12 },
   railway: { field: turned(crossing, -6), pitchDeg: 10 },
   chemo: { field: turned(rolled(syringe, 15), -12), pitchDeg: 8 },
+  pylon: { field: turned(pylon, 24), pitchDeg: 8 },
+  camera: { field: turned(camera, -34), pitchDeg: 12 },
+  cap: { field: turned(mortarboard, 20), pitchDeg: 24 },
+  book: { field: turned(book, 18), pitchDeg: 42 },
+  page: { field: tipped(turned(page, -24), -8), pitchDeg: 8 },
+  peak: { field: peak, pitchDeg: 16 },
+  chip: { field: tipped(turned(chip, -30), -8), pitchDeg: 14 },
 };
+// drawn as a mesh, normals and all
+const MESHES = { desktop: { mesh: disc, pitchDeg: 10 } };
 const SEAL = { field: seal, pitchDeg: 15 };
 
 // thigh and calf angles in radians: one diagonal pair planted and pushing back, one swinging
@@ -467,4 +669,4 @@ const GO2 = {
 // the startup's two boxes
 const BOX_PITCH_DEG = 15;
 
-module.exports = { FIELDS, SEAL, GO2, BOX_PITCH_DEG };
+module.exports = { FIELDS, MESHES, SEAL, GO2, BOX_PITCH_DEG };

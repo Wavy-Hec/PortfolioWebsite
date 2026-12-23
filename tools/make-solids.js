@@ -2,14 +2,17 @@
 // the startup's boxes by marching cubes, and the Go2 from go2-home.json.gz (MuJoCo Menagerie's
 // unitree_go2 meshes posed in its home keyframe, vertices clustered at 4 mm), each in one skin.
 //
-//   node tools/make-solids.js
+//   node tools/make-solids.js              every object, some at a time
+//   node tools/make-solids.js desktop page    those alone; the others stay as the file has them
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const vm = require('vm');
 const zlib = require('zlib');
-const { FIELDS, SEAL, GO2, BOX_PITCH_DEG } = require('./solids-shapes.js');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const { FIELDS, MESHES, SEAL, GO2, BOX_PITCH_DEG } = require('./solids-shapes.js');
 
 const GO2_FILE = path.join(__dirname, 'go2-home.json.gz');
 const LOADER = path.join(__dirname, '..', 'js', 'solids.js');
@@ -40,7 +43,7 @@ const POOL_VIEWS = {
 };
 // samples along each axis of the marching cubes grid
 const GRID = 96;
-// these keep the file under 400 KB
+// these keep the file under 600 KB
 const MOST_GO2_TRIANGLES = 4500;
 const MOST_FIELD_TRIANGLES = 1800;
 // faces meeting past this angle keep their own normals
@@ -899,30 +902,98 @@ function finished(mesh, pitchDeg, views) {
   return { ...withNormals(fitted(mesh, pitchDeg, views), CREASE_DEG), pitchDeg };
 }
 
-function main() {
-  const go2 = go2Meshes();
-  const meshes = {};
-  for (const [name, { headDeg, pitchDeg }] of Object.entries(GO2)) {
+// one object, by its name in the file
+function build(name) {
+  if (GO2[name]) {
+    const { headDeg, pitchDeg } = GO2[name];
     const views = name === 'go2-stand' ? POOL_VIEWS : SAVE_VIEWS;
-    meshes[name] = finished(yUp(go2[name], headDeg), pitchDeg, views);
+    return finished(yUp(go2Meshes()[name], headDeg), pitchDeg, views);
   }
-  for (const [name, { field, pitchDeg }] of Object.entries(FIELDS)) {
-    meshes[name] = finished(
+  if (FIELDS[name]) {
+    const { field, pitchDeg } = FIELDS[name];
+    return finished(
       decimate(polygonize(field), MOST_FIELD_TRIANGLES),
       pitchDeg,
-      SAVE_VIEWS,
+      name === 'peak' || name === 'page' ? null : SAVE_VIEWS,
     );
   }
-  // the startup docks the seal by the middle of its box
-  const seal = decimate(polygonize(SEAL.field), MOST_FIELD_TRIANGLES);
-  meshes.seal = finished(seal, SEAL.pitchDeg, null);
-  meshes.tower = { ...unitBox(), pitchDeg: BOX_PITCH_DEG };
-  meshes.plinth = { ...unitBox(), pitchDeg: BOX_PITCH_DEG };
-  const bytes = write(meshes);
-  const triangles = Object.values(meshes).reduce((sum, mesh) => sum + mesh.triangles.length / 3, 0);
+  if (MESHES[name]) {
+    const { mesh, pitchDeg } = MESHES[name];
+    return { ...fitted(mesh(), pitchDeg, SAVE_VIEWS), pitchDeg };
+  }
+  if (name === 'seal') {
+    // the startup docks the seal by the middle of its box
+    return finished(
+      decimate(polygonize(SEAL.field), MOST_FIELD_TRIANGLES),
+      SEAL.pitchDeg,
+      null,
+    );
+  }
+  return { ...unitBox(), pitchDeg: BOX_PITCH_DEG };
+}
+
+// the meshes the file holds now, as write() lays them out
+function read() {
+  const file = fs.readFileSync(OUT);
+  const meshes = {};
+  let at = 4;
+  for (let k = file.readUInt32LE(0); k > 0; k--) {
+    const nameEnds = at + 1 + file.readUInt8(at);
+    const name = file.toString('utf8', at + 1, nameEnds);
+    const vertices = file.readUInt32LE(nameEnds + 1);
+    const corners = file.readUInt32LE(nameEnds + 5);
+    at = nameEnds + 9;
+    const values = (count, bytes, get) =>
+      Array.from({ length: count }, (_, i) => get(at + bytes * i));
+    const positions = values(3 * vertices, 2, from => file.readInt16LE(from) / 32767);
+    at += 6 * vertices;
+    const normals = values(3 * vertices, 1, from => file.readInt8(from) / 127);
+    at += 3 * vertices;
+    const triangles = values(corners, 2, from => file.readUInt16LE(from));
+    at += 2 * corners;
+    meshes[name] = { positions, normals, triangles, pitchDeg: file.readInt8(nameEnds) };
+  }
+  return meshes;
+}
+
+function built(name) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(__filename, { workerData: name });
+    worker.once('message', resolve);
+    worker.once('error', reject);
+  });
+}
+
+async function main() {
+  const names = [
+    ...Object.keys(GO2),
+    ...Object.keys(FIELDS),
+    ...Object.keys(MESHES),
+    'seal',
+    'tower',
+    'plinth',
+  ];
+  const asked = process.argv.slice(2);
+  const unknown = asked.filter(name => !names.includes(name));
+  if (unknown.length) throw new Error(`no object is called ${unknown.join(' or ')}`);
+  const meshes = asked.length ? read() : {};
+  const waiting = asked.length ? [...asked] : [...names];
+  await Promise.all(
+    Array.from({ length: Math.min(waiting.length, os.availableParallelism()) }, async () => {
+      while (waiting.length) {
+        const name = waiting.shift();
+        meshes[name] = await built(name);
+      }
+    }),
+  );
+  const ordered = {};
+  for (const name of names) if (meshes[name]) ordered[name] = meshes[name];
+  const bytes = write(ordered);
+  const triangles = Object.values(ordered).reduce((sum, mesh) => sum + mesh.triangles.length / 3, 0);
   process.stdout.write(
     `${path.relative(process.cwd(), OUT)}: ${bytes} bytes, ${triangles} triangles\n`,
   );
 }
 
-main();
+if (isMainThread) main();
+else parentPort.postMessage(build(workerData));
