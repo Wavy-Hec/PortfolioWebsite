@@ -1459,17 +1459,17 @@ html.js .next-save.pressed .slot-title {
   }
 }
 
-/* the startup (js/startup.js), while html.boot is set */
-html.boot .band.top .ctl {
-  --ctl-rest: var(--ink-dim);
+/* the startup (js/startup.js), while html.boot is set: the menu and the words of the two bands
+   come in together, as the seal glides to its place */
+html.boot section.screen[data-route=''],
+html.boot .band-name .name,
+html.boot :is(.band-nav, .band-links, .band-where, .band-out, .band-keys) {
+  opacity: var(--menu-in, 0);
 }
 html.boot #seal-slot .seal,
 html.boot .pause,
 html.boot .item-name::before {
   visibility: hidden;
-}
-html.boot section.screen[data-route=''] {
-  opacity: 0;
 }
 /* the film's canvas reaches over the top band, which the scroller's fade would cut off */
 html.boot main {
@@ -1482,8 +1482,8 @@ html.boot main {
 html.boot .boot-cover {
   display: block;
   position: fixed;
-  inset: var(--band) 0 0;
-  z-index: 2;
+  inset: 0;
+  z-index: 4;
 }
 .boot-skip {
   position: absolute;
@@ -1495,12 +1495,6 @@ html.boot .boot-cover {
   line-height: var(--band);
 }
 @media (width < 720px) {
-  html.boot .boot-cover {
-    top: 2.75rem;
-  }
-  html.boot .band-nav {
-    visibility: hidden;
-  }
   .boot-skip {
     min-width: 6rem;
     padding: 0;

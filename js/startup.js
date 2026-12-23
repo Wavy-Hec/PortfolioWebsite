@@ -141,7 +141,6 @@
   const ROBOT_GAIN_FROM = 0.15;
 
   const canvas = document.querySelector('canvas.lattice');
-  const menu = document.querySelector('section.screen[data-route=""]');
   const slot = document.getElementById('seal-slot');
   const skip = document.querySelector('.boot-skip');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -430,8 +429,8 @@
       items.push(robot);
     }
     if (t >= LETTERS_S[0]) items.push(seal);
-    if (t >= SKIP_S) skip.hidden = false;
-    if (t >= GLIDE_S[0]) menu.style.opacity = along(GLIDE_S, t) ** 2;
+    skip.hidden = t < SKIP_S || t >= GLIDE_S[0];
+    if (t >= GLIDE_S[0]) root.style.setProperty('--menu-in', along(GLIDE_S, t) ** 2);
     return true;
   }
 
@@ -450,7 +449,7 @@
       stage.fog.field = 0;
       stage.fog.glow = 0;
     }
-    menu.style.opacity = '';
+    root.style.removeProperty('--menu-in');
     skip.hidden = true;
     root.classList.remove('boot');
   }
