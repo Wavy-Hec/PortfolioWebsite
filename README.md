@@ -38,6 +38,7 @@ dependencies.
 | `papers/`                                               | The ICMLA 2026 paper, the accepted version with IEEE's notice                                                                   |
 | `Hector_Lugo_Resume_Robotics.pdf`                       | The résumé to download, linked from the résumé screen                                                                           |
 | `resume.html`                                           | Sends old links to the résumé screen                                                                                            |
+| `Hector_Lugo_III_Resume.pdf/`                           | Sends links to the PDF's old name to the PDF                                                                                    |
 | `404.html`                                              | Served by GitHub Pages at any missing path                                                                                      |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The seal, as the tab and home-screen icon                                                                                       |
 | `sitemap.xml`                                           | The one page, for search engines                                                                                                |

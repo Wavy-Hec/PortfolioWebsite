@@ -82,7 +82,7 @@
   const TOWERS = [
     // B.S. Computer Science, UTRGV
     { from: [2020, 8], to: [2024, 5], at: [-40, 104, 10, 10] },
-    // Machine Intelligence Lab, UTRGV
+    // research at UTRGV
     { from: [2023, 1], to: [2026, 8], at: [34, 128, 9, 11] },
     // University of California, Riverside
     { from: [2023, 6], to: [2023, 8], at: [-50, 80, 9, 8] },
