@@ -4,14 +4,15 @@
   'use strict';
 
   // device px at each pixel ratio: [pitch, dim, mid, bright]. The CSS pitch is 4 from 720 px wide
-  // and 3 below, which only ratio 2 needs a second row for. Fine is for small pictures
+  // and 3 below, which only ratio 2 needs a second row for. Fine is for small pictures: smaller
+  // squares, nearer one size, so that a shape shows whole
   const RATIOS = [
-    { dpr: 1, wide: [5, 2, 3, 4], fine: [3, 1, 2, 2] },
-    { dpr: 1.25, wide: [5, 2, 3, 4], fine: [4, 2, 3, 3] },
-    { dpr: 1.5, wide: [6, 2, 4, 5], fine: [4, 2, 3, 3] },
-    { dpr: 2, wide: [8, 3, 5, 7], narrow: [6, 3, 4, 5], fine: [5, 2, 3, 4] },
-    { dpr: 2.625, wide: [8, 3, 5, 7], fine: [7, 3, 5, 6] },
-    { dpr: 3, wide: [9, 3, 6, 8], fine: [8, 3, 5, 7] },
+    { dpr: 1, wide: [5, 2, 3, 4], fine: [3, 2, 2, 2] },
+    { dpr: 1.25, wide: [5, 2, 3, 4], fine: [4, 3, 3, 3] },
+    { dpr: 1.5, wide: [6, 2, 4, 5], fine: [4, 3, 3, 3] },
+    { dpr: 2, wide: [8, 3, 5, 7], narrow: [6, 3, 4, 5], fine: [5, 3, 4, 4] },
+    { dpr: 2.625, wide: [8, 3, 5, 7], fine: [7, 4, 5, 6] },
+    { dpr: 3, wide: [9, 3, 6, 8], fine: [8, 4, 6, 7] },
   ];
   const NARROW_PX = 720;
 
