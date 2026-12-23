@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Encode the clips in media/: H.264 in color, with a poster each.
 #
-#   tools/make-media.sh <drone-search-rescue checkout> <poker-rl checkout> <planet.txt checkout>
+#   tools/make-media.sh <drone-search-rescue> <poker-rl> <planet.txt> <VLM>, a checkout of each
 set -euo pipefail
 
 drone=$1/docs/media
 poker=$2/docs
 planet=$3/shots
+vlm=$4/docs
 out="$(cd "$(dirname "$0")/.." && pwd)/media"
 mkdir -p "$out"
 
@@ -32,6 +33,8 @@ encode "$drone/finale.gif" drone-rescue 'scale=884:496:flags=lanczos,hqdn3d=1.5:
 wait
 encode "$poker/demo.gif" poker-table 'scale=880:618:flags=lanczos' 26 &
 encode "$planet/run.gif" planet-run 'hqdn3d=1:1:2:2' 27 &
+# the robot stands a second before its chair
+encode "$vlm/go2-camera.gif" go2-camera 'hqdn3d=2:2:5:5,tpad=stop_mode=clone:stop_duration=1.1' 27 &
 wait
 
 poster drone-search 0.5
@@ -40,3 +43,4 @@ poster drone-map 0.93
 poster drone-rescue 0.86
 poster poker-table 0.55
 poster planet-run 0.35
+poster go2-camera 0.46
