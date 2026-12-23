@@ -11,10 +11,10 @@
   // the lattice ends a pool's fog at one and a half radii
   const FOG_REACH = 1.5;
   // an object's square in its pool, in radii, and in cells at most where the frame stands at its
-  // own size, 1rem to 16 px: drawn larger, the squares read as a dithered picture
-  const OBJECT_SPAN = 1.95;
-  // the menu's stands out over its cloud
-  const MENU_SPAN = 2.6;
+  // own size, 1rem to 16 px: drawn larger, the squares read as a dithered picture. A pool grows no
+  // further than MOST_SPAN of its radii in as many cells
+  const OBJECT_SPAN = 2.6;
+  const MOST_SPAN = 1.95;
   const MOST_CELLS = 120;
   const REM_PX = 16;
   // the fog stops 16 px before the selection mark, which hangs 19 px left of the type, and a
@@ -68,7 +68,7 @@
   }
 
   function poolAt(x, y, room) {
-    const r = Math.min(room / FOG_REACH, mostSide() / OBJECT_SPAN);
+    const r = Math.min(room / FOG_REACH, mostSide() / MOST_SPAN);
     return r > 0 ? { x, y, r } : null;
   }
 
@@ -87,8 +87,8 @@
     };
   }
 
-  function squareIn(pool, span = OBJECT_SPAN) {
-    const side = Math.min(span * pool.r, mostSide());
+  function squareIn(pool) {
+    const side = Math.min(OBJECT_SPAN * pool.r, mostSide());
     return { x: pool.x - side / 2, y: pool.y - side / 2, w: side, h: side };
   }
 
@@ -125,7 +125,7 @@
           const y = screen.getBoundingClientRect().top + area.height / 2;
           pool = poolAt(x, y, Math.min(left - TYPE_CLEAR_PX - x, area.height / 2 - EDGE_CLEAR_PX));
         }
-        const square = pool && squareIn(pool, MENU_SPAN);
+        const square = pool && squareIn(pool);
         return { pool, boxes: items.map(() => square) };
       },
     };

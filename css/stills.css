@@ -96,9 +96,6 @@ html.stills .stage {
     -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
     mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
   }
-  html.stills .pool picture .still {
-    object-fit: contain;
-  }
 }
 
 /* a missing still leaves no empty box */
