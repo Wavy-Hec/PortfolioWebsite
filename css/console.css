@@ -749,8 +749,14 @@ section.screen[data-route=''] {
 }
 @media (width >= 900px) and (aspect-ratio <= 3 / 4) {
   .pool {
-    height: 30vh;
+    height: min(44vh, 100vw - 2 * var(--gutter));
   }
+  section.screen[data-route=''] > .screen-h {
+    font-size: clamp(var(--t-title), 5.6vw, 4rem);
+  }
+}
+.screen-h .l {
+  display: block;
 }
 .sub {
   max-width: 34em;
@@ -799,10 +805,7 @@ section.screen[data-route=''] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   section.screen[data-route=''] > .screen-h {
-    font-size: clamp(var(--t-title), 6vh, 3.5rem);
-  }
-  .screen-h .l {
-    display: block;
+    font-size: clamp(var(--t-title), min(6vh, 3.9vw), 3.5rem);
   }
   section.screen[data-route=''] > :not(.pool) {
     grid-column: 2;
@@ -814,7 +817,7 @@ section.screen[data-route=''] {
     height: auto;
   }
 }
-@media (height < 690px) {
+@media (height < 690px), (width >= 900px) and (width < 1180px) and (aspect-ratio > 3 / 4) {
   .sub .more {
     display: none;
   }
@@ -1079,7 +1082,7 @@ section.screen[data-route=''] {
   .slot {
     display: flex;
     flex-direction: column;
-    padding: 0.5rem 0.5rem 0.625rem;
+    padding: 0.5rem 0.1875rem 0.625rem;
     border: 1px solid transparent;
     border-radius: 2px;
     text-align: center;
@@ -1109,6 +1112,7 @@ section.screen[data-route=''] {
 @media (width >= 1025px) {
   .shelf-row {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 0.25rem;
   }
 }
 /* with a fine pointer the chosen project's words have a fixed place, beside the shelves */
@@ -1196,17 +1200,37 @@ section.screen[data-route=''] {
     height: auto;
     min-height: 0;
   }
-  /* two lines are kept for every title, so the art of a shelf stands on one line */
+  /* two lines are kept for every title, so the shelf's art stands level */
   .slot-title {
     min-height: calc(2 * 1.3em);
     margin-top: 0.25rem;
+  }
+}
+/* a short window gives the heading's height to the art: the band over it says Projects */
+@media (width >= 1025px) and (height < 800px) and (aspect-ratio >= 1) and (hover: hover) and (pointer: fine) {
+  html.js section.screen[data-route='work'] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  html.js section.screen[data-route='work'] > .screen-h {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  html.js section.screen[data-route='work'] > :not(.screen-h) {
+    margin-top: 0;
   }
 }
 /* taller than wide: the shelves over the words, full width */
 @media (width >= 1025px) and (aspect-ratio < 1) and (hover: hover) and (pointer: fine) {
   section.screen[data-route='work'] {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     align-content: start;
+  }
+  .saves {
+    gap: clamp(1.75rem, 3.4vh, 4.5rem);
   }
   .slot-art {
     height: 11rem;
