@@ -79,20 +79,6 @@ function polygon(px, py, v) {
   return sign * Math.sqrt(d);
 }
 
-// distance to a polyline given as flat [x0, y0, x1, y1, ...]
-function polyline(px, py, v) {
-  let d = Infinity;
-  for (let i = 0; i + 3 < v.length; i += 2) {
-    const ex = v[i + 2] - v[i];
-    const ey = v[i + 3] - v[i + 1];
-    const wx = px - v[i];
-    const wy = py - v[i + 1];
-    const t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1);
-    d = Math.min(d, (wx - ex * t) ** 2 + (wy - ey * t) ** 2);
-  }
-  return Math.sqrt(d);
-}
-
 function hash3(i, j, k) {
   let h = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -375,36 +361,6 @@ const G1_PARTS = (() => {
   return parts;
 })();
 
-// a flight of stairs climbing toward +x on a stringer, its stepped side toward +z
-const STAIR_STEPS = 4;
-const STAIR_RUN = 0.3;
-const STAIR_RISE = 0.25;
-// the stringer's underside runs this far under the steps' inner corners, so the side is no wedge
-const STRINGER_DEPTH = 0.16;
-const STRINGER = (() => {
-  const length = STAIR_STEPS * STAIR_RUN;
-  const points = [0, 0];
-  for (let k = 0; k < STAIR_STEPS; k++) {
-    points.push(k * STAIR_RUN, (k + 1) * STAIR_RISE, (k + 1) * STAIR_RUN, (k + 1) * STAIR_RISE);
-  }
-  points.push(length, STAIR_STEPS * STAIR_RISE - STRINGER_DEPTH);
-  points.push((STRINGER_DEPTH * STAIR_RUN) / STAIR_RISE, 0);
-  return points.map((value, i) => (i % 2 ? value : value - length / 2));
-})();
-function stairs(x, y, z) {
-  let d = beveled(polygon(x, y, STRINGER), z, 0.25, 0.02);
-  for (let k = 0; k < STAIR_STEPS; k++) {
-    // a lip along each tread's nose
-    const middle = (k + 0.5 - STAIR_STEPS / 2) * STAIR_RUN;
-    const top = (k + 1) * STAIR_RISE;
-    d = Math.min(
-      d,
-      box(x - middle + 0.015, y - top + 0.02, z, STAIR_RUN / 2 + 0.015, 0.02, 0.25, 0.008),
-    );
-  }
-  return d;
-}
-
 // a hand of three chamfered cards fanned about a point well below them, a diamond cut through one
 const CARD = [0.16, 0.26];
 const FAN_DEG = 20;
@@ -458,24 +414,6 @@ function globe(x, y, z) {
     noise3(x * 16 + 1, y * 16 + 2, z * 16 + 3) * 0.25;
   const land = n > 0.5 ? 0.028 * (n - 0.5) : 0;
   return Math.hypot(x, y, z) - 0.29 - land;
-}
-
-// one thick ribbon of signal leaning back: noisy on its left half, the same wave clean on its right
-const SIGNAL = (() => {
-  const clean = x => 0.14 * Math.sin(4 * Math.PI * x);
-  const points = [];
-  for (let k = 0; k < 5; k++) {
-    const x = -0.5 + k / 10;
-    points.push(x, clean(x) + (k % 2 ? 1 : -1) * (0.08 + 0.03 * hash3(k, 7, 3)));
-  }
-  for (let k = 0; k <= 32; k++) {
-    const x = k / 64;
-    points.push(x, clean(x));
-  }
-  return points;
-})();
-function ribbon(x, y, z) {
-  return extrude(polyline(x, y, SIGNAL) - 0.04, z, 0.1) - 0.012;
 }
 
 // an autoencoder's layers: wide, narrowing to the code, wide again
@@ -988,13 +926,11 @@ const FIELDS = {
     ],
   ),
   g1: kit(10, [[turned, -122]], G1_PARTS),
-  isaaclab: { field: turned(stairs, 15), pitchDeg: 12 },
   multicam: kit(
     10,
     [[turned, 8]],
     [{ field: mast, most: 260 }, ...MAST_CAMERAS.map(part => ({ ...part, most: 520 }))],
   ),
-  denoise: { field: turned(tipped(ribbon, -25), -20), pitchDeg: 15 },
   compression: kit(
     12,
     [[turned, -30]],

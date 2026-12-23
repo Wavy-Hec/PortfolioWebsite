@@ -52,9 +52,9 @@
       // the art it plays in loads at once, at the addresses js/console-art.js asks for
       for (const [href, as] of [
         ['js/lattice.js?v=11', 'script'],
-        ['js/solids.js?v=4', 'script'],
-        ['js/motion.js?v=1', 'script'],
-        ['media/solids.bin?v=3', 'fetch'],
+        ['js/solids.js?v=5', 'script'],
+        ['js/motion.js?v=2', 'script'],
+        ['media/solids.bin?v=4', 'fetch'],
       ]) {
         const art = document.createElement('link');
         art.rel = 'preload';
@@ -104,16 +104,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap"></noscript>
-  <link rel="stylesheet" href="css/console.css?v=37">
+  <link rel="stylesheet" href="css/console.css?v=38">
   <link rel="stylesheet" href="css/pages.css?v=1">
-  <link rel="stylesheet" href="css/demos.css?v=8">
+  <link rel="stylesheet" href="css/demos.css?v=9">
   <link rel="stylesheet" href="css/stills.css?v=4">
   <link rel="preload" as="script" href="js/startup.js?v=3">
   <script src="js/resume.js?v=1" defer></script>
   <script src="js/console.js?v=30" defer></script>
   <script src="js/sumi.js?v=34" defer></script>
   <script src="js/console-scenes.js?v=14" defer></script>
-  <script src="js/console-art.js?v=21" defer></script>
+  <script src="js/console-art.js?v=22" defer></script>
   <script src="js/console-entries.js?v=1" defer></script>
   <script src="js/startup.js?v=3" defer></script>
   <script type="application/ld+json">
@@ -165,23 +165,23 @@
       <p class="status">Open to full-time robotics and ML roles, and to PhD&nbsp;opportunities</p>
       <div class="pool" aria-hidden="true">
         <picture class="on" data-for="work">
-          <source media="(width < 720px)" srcset="img/stills/menu-phone.png" width="390" height="137">
+          <source media="(width < 720px)" srcset="img/stills/menu-phone.png" width="390" height="120">
           <img class="still" src="img/stills/menu.png" width="720" height="788" loading="lazy" decoding="async" alt="">
         </picture>
         <picture data-for="experience">
-          <source media="(width < 720px)" srcset="img/stills/menu-experience-phone.png" width="390" height="137">
+          <source media="(width < 720px)" srcset="img/stills/menu-experience-phone.png" width="390" height="120">
           <img class="still" src="img/stills/menu-experience.png" width="720" height="788" loading="lazy" decoding="async" alt="">
         </picture>
         <picture data-for="research">
-          <source media="(width < 720px)" srcset="img/stills/menu-research-phone.png" width="390" height="137">
+          <source media="(width < 720px)" srcset="img/stills/menu-research-phone.png" width="390" height="120">
           <img class="still" src="img/stills/menu-research.png" width="720" height="788" loading="lazy" decoding="async" alt="">
         </picture>
         <picture data-for="about">
-          <source media="(width < 720px)" srcset="img/stills/menu-about-phone.png" width="390" height="137">
+          <source media="(width < 720px)" srcset="img/stills/menu-about-phone.png" width="390" height="120">
           <img class="still" src="img/stills/menu-about.png" width="720" height="788" loading="lazy" decoding="async" alt="">
         </picture>
         <picture data-for="resume">
-          <source media="(width < 720px)" srcset="img/stills/menu-resume-phone.png" width="390" height="137">
+          <source media="(width < 720px)" srcset="img/stills/menu-resume-phone.png" width="390" height="120">
           <img class="still" src="img/stills/menu-resume.png" width="720" height="788" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
@@ -190,7 +190,7 @@
           <li>
             <a class="item" href="#work" data-object="go2-stand">
               <span class="item-name">Projects</span>
-              <span class="item-value"><span class="value-name" aria-hidden="true">Projects</span>A search-and-rescue drone, a robot dog steered by a vision-language model, FlowCount and 12&nbsp;more.</span>
+              <span class="item-value"><span class="value-name" aria-hidden="true">Projects</span>A search-and-rescue drone, a robot dog steered by a vision-language model, FlowCount and 9&nbsp;more.</span>
             </a>
           </li>
           <li>
@@ -230,29 +230,24 @@
           <h3 class="shelf-h" id="shelf-1">Robots</h3>
           <div class="shelf-row">
             <a class="slot" href="#work/drone" data-slug="drone" data-object="drone">
-              <span class="slot-art"><img class="still" src="img/stills/work-drone.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-drone.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">Drone Search and Rescue</span>
               <span class="slot-line">A reinforcement-learning pilot searches a simulated disaster site, and a four-legged robot walks to the people it finds.</span>
             </a>
             <a class="slot" href="#work/vlm" data-slug="vlm" data-object="vlm">
-              <span class="slot-art"><img class="still" src="img/stills/work-vlm.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-vlm.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">VLM-Guided Navigation</span>
               <span class="slot-line">A frozen vision-language model steers a simulated robot dog from one camera, and a reinforcement-learning policy walks it.</span>
             </a>
             <a class="slot" href="#work/go2" data-slug="go2" data-object="go2">
-              <span class="slot-art"><img class="still" src="img/stills/work-go2.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-go2.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">Go2 Walking Policies</span>
               <span class="slot-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</span>
             </a>
             <a class="slot" href="#work/g1" data-slug="g1" data-object="g1">
-              <span class="slot-art"><img class="still" src="img/stills/work-g1.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-g1.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">G1 Humanoid Walking</span>
               <span class="slot-line">Walking policies for the Unitree G1 humanoid, learned by imitating motion-capture data.</span>
-            </a>
-            <a class="slot" href="#work/isaaclab" data-slug="isaaclab" data-object="isaaclab">
-              <span class="slot-art"><img class="still" src="img/stills/work-isaaclab.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="slot-title">RL in Isaac Lab</span>
-              <span class="slot-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</span>
             </a>
           </div>
         </section>
@@ -260,57 +255,47 @@
           <h3 class="shelf-h" id="shelf-2">Vision and data</h3>
           <div class="shelf-row">
             <a class="slot" href="#work/multicam" data-slug="multicam" data-object="multicam">
-              <span class="slot-art"><img class="still" src="img/stills/work-multicam.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-multicam.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">MultiCam Video QA</span>
               <span class="slot-line">Tests how well vision-language models answer questions that need more than one camera. The code behind my master’s thesis.</span>
             </a>
-            <a class="slot" href="#work/denoise" data-slug="denoise" data-object="denoise">
-              <span class="slot-art"><img class="still" src="img/stills/work-denoise.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="slot-title">Grid Signal Denoising</span>
-              <span class="slot-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals, so that anomalies stand out.</span>
+            <a class="slot" href="#work/flowcount" data-slug="flowcount" data-object="flowcount">
+              <span class="slot-art"><img class="still" src="img/stills/work-flowcount.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">FlowCount Traffic Counter</span>
+              <span class="slot-line">Counts traffic live from a webcam, a video or an RTSP stream.</span>
             </a>
             <a class="slot" href="#work/compression" data-slug="compression" data-object="compression">
-              <span class="slot-art"><img class="still" src="img/stills/work-compression.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-compression.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">State Compression for RL</span>
               <span class="slot-line">An autoencoder squeezes what a PPO agent sees, to measure what the compression costs it.</span>
             </a>
             <a class="slot" href="#work/railway" data-slug="railway" data-object="railway">
-              <span class="slot-art"><img class="still" src="img/stills/work-railway.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-railway.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">Railway Crossing Accidents</span>
               <span class="slot-line">Groups US railway companies by the crossing accidents they report.</span>
-            </a>
-            <a class="slot" href="#work/chemo" data-slug="chemo" data-object="chemo">
-              <span class="slot-art"><img class="still" src="img/stills/work-chemo.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="slot-title">Chemotherapy Dosing</span>
-              <span class="slot-line">A Decision Transformer learns personalized dosing from offline patient data.</span>
             </a>
           </div>
         </section>
         <section class="shelf" aria-labelledby="shelf-3">
           <h3 class="shelf-h" id="shelf-3">Personal projects</h3>
           <div class="shelf-row">
-            <a class="slot" href="#work/flowcount" data-slug="flowcount" data-object="flowcount">
-              <span class="slot-art"><img class="still" src="img/stills/work-flowcount.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="slot-title">FlowCount Traffic Counter</span>
-              <span class="slot-line">Counts traffic live from a webcam, a video or an RTSP stream.</span>
-            </a>
             <a class="slot" href="#work/poker" data-slug="poker" data-object="poker">
-              <span class="slot-art"><img class="still" src="img/stills/work-poker.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-poker.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">Poker RL</span>
               <span class="slot-line">A self-play agent for 6-max no-limit hold’em, on a poker table in the browser.</span>
             </a>
             <a class="slot" href="#work/desktop" data-slug="desktop" data-object="desktop">
-              <span class="slot-art"><img class="still" src="img/stills/work-desktop.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-desktop.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">A Console-Style Linux Desktop</span>
               <span class="slot-line">The desktop on my two Linux machines, set up like an old game console, from the boot menu to the shutdown.</span>
             </a>
             <a class="slot" href="#work/chess" data-slug="chess" data-object="chess">
-              <span class="slot-art"><img class="still" src="img/stills/work-chess.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-chess.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">Chess by Self-Play</span>
               <span class="slot-line">AlphaZero-style self-play for Gardner chess, on a board of five by five.</span>
             </a>
             <a class="slot" href="#work/planet" data-slug="planet" data-object="planet">
-              <span class="slot-art"><img class="still" src="img/stills/work-planet.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-art"><img class="still" src="img/stills/work-planet.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">planet.txt</span>
               <span class="slot-line">A small planet you can fly down to and walk around on, drawn entirely in text.</span>
             </a>
@@ -539,6 +524,9 @@
       <div class="save-text">
         <h2 class="screen-h" id="work/g1" tabindex="-1">G1 Humanoid Walking</h2>
         <p class="save-line">Walking policies for the Unitree G1 humanoid, learned by imitating motion-capture data.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/VLM/tree/main/vlmrl/rl" rel="noopener">Code<span class="sr-only">: G1 humanoid walking</span></a>
+        </p>
         <ul class="points">
           <li>Trained with imitation learning from recorded human motion.</li>
           <li>Debugged the reward terms until the joints tracked the recording and the motion was smooth.</li>
@@ -553,31 +541,6 @@
         <picture>
           <source media="(width < 720px)" srcset="img/stills/g1-phone.png" width="390" height="196">
           <img class="still" src="img/stills/g1.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-      </div>
-    </section>
-
-    <!-- isaaclab -->
-    <section class="screen" data-route="work/isaaclab" data-object="isaaclab" aria-labelledby="work/isaaclab">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/isaaclab" tabindex="-1">RL in Isaac Lab</h2>
-        <p class="save-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</p>
-        <p class="save-links">
-          <a class="act main ctl" href="https://github.com/Wavy-Hec/RL_IsaacLab" rel="noopener">Code<span class="sr-only">: RL in Isaac Lab</span></a>
-        </p>
-        <ul class="points">
-          <li>Environments for training PPO locomotion and navigation policies.</li>
-          <li>It uses loco-mujoco for imitation learning and benchmarking.</li>
-        </ul>
-        <dl class="save-meta">
-          <div><dt>Where</dt><dd>In simulation</dd></div>
-          <div><dt>Built with</dt><dd>Isaac Lab, loco-mujoco</dd></div>
-        </dl>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/isaaclab-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/isaaclab.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
     </section>
@@ -611,29 +574,37 @@
       </div>
     </section>
 
-    <!-- denoise -->
-    <section class="screen" data-route="work/denoise" data-object="denoise" aria-labelledby="work/denoise">
+    <!-- flowcount -->
+    <section class="screen" data-route="work/flowcount" data-object="flowcount" aria-labelledby="work/flowcount">
       <div class="save-text">
-        <h2 class="screen-h" id="work/denoise" tabindex="-1">Grid Signal Denoising</h2>
-        <p class="save-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals, so that anomalies stand out.</p>
+        <h2 class="screen-h" id="work/flowcount" tabindex="-1">FlowCount Traffic Counter</h2>
+        <p class="save-line">Counts traffic live from a webcam, a video or an RTSP stream.</p>
         <p class="save-links">
-          <a class="act main ctl" href="#experience">See the internship</a>
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">Code<span class="sr-only">: FlowCount</span></a>
         </p>
         <ul class="points">
-          <li>Cut training time by over <b>93%</b>, from <b>30&nbsp;days</b> to <b>1–2&nbsp;days</b>, through signal preprocessing and parallel computing.</li>
-          <li>The pipeline turns raw sensor signals into spectrograms for training and evaluation.</li>
-          <li>Built during my internship as a machine learning engineer.</li>
+          <li>YOLO11 finds the vehicles, and a custom SORT-style tracker follows them: a Kalman filter, Hungarian assignment and two-stage matching keep an ID through occlusions of up to <b>30</b> frames.</li>
+          <li>Counts line crossings, flags wrong-way vehicles, and measures zone occupancy and dwell time.</li>
+          <li>A web dashboard over WebSockets, heatmaps, CSV and SQLite export, a Docker deploy and CI.</li>
         </ul>
         <dl class="save-meta">
-          <div><dt>Years</dt><dd>2025–2026</dd></div>
-          <div><dt>Where</dt><dd>Idaho National Laboratory</dd></div>
+          <div><dt>Year</dt><dd>2026</dd></div>
+          <div><dt>Built with</dt><dd>YOLO11, OpenCV, FastAPI, Docker</dd></div>
         </dl>
       </div>
-      <div class="save-art">
+      <div class="save-art demo">
         <picture>
-          <source media="(width < 720px)" srcset="img/stills/denoise-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/denoise.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+          <source media="(width < 720px)" srcset="img/stills/flowcount-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/flowcount.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
+        <figure class="track">
+          <div class="plate">
+            <canvas aria-hidden="true"></canvas>
+            <p class="sr-only" hidden>FlowCount’s tracker following synthetic traffic, two lanes each way. Vehicles pass under an overpass, where the detector cannot see them and the tracker keeps their numbers. A line across the road counts each direction and flags a car driving the wrong way. With raw detections on, the detector’s own boxes show under the tracks: they shift from frame to frame and vanish under the overpass, where the tracks carry on. <span class="totals"></span></p>
+          </div>
+          <button type="button" class="raw ctl" aria-pressed="false"><span>Raw detections</span></button>
+          <figcaption>Real tracker, synthetic traffic</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -646,8 +617,8 @@
           <a class="act main ctl" href="https://github.com/Wavy-Hec/Senior_AEproject" rel="noopener">Code<span class="sr-only">: senior project</span></a>
         </p>
         <ul class="points">
-          <li>The more numbers the autoencoder may keep, the less it loses: the error falls from <b>0.70</b> with one to <b>0.003</b> with 26.</li>
-          <li>The agent then trains on the compressed state in place of the full one.</li>
+          <li>It takes <b>27</b> numbers to describe the simulated robot, MuJoCo’s Ant. Kept to one, the autoencoder’s error is <b>0.70</b>; kept to 26, it is <b>0.0005</b>.</li>
+          <li>No agent on a compressed state matched the one that saw everything. They learned to balance, not to walk.</li>
         </ul>
         <dl class="save-meta">
           <div><dt>Where</dt><dd>Senior project, UTRGV</dd></div>
@@ -663,29 +634,29 @@
       <figure class="save-show plot" id="compression-plot">
         <h3 class="fig-h">What it loses, by how much it may keep</h3>
         <p class="plot-measure" id="plot-y">Mean squared error</p>
-        <div class="columns" style="--rows: 56; --most: 26">
+        <div class="columns" style="--rows: 57; --most: 26">
           <span class="grid" style="--at: 16.00" aria-hidden="true">0.2</span>
           <span class="grid" style="--at: 32.00" aria-hidden="true">0.4</span>
           <span class="grid" style="--at: 48.00" aria-hidden="true">0.6</span>
           <ol aria-label="Numbers kept, then the mean squared error">
-            <li class="named" style="--x: 1; --cells: 55; --rest: 0.84"><span>1</span> <b>0.70</b></li>
-            <li style="--x: 2; --cells: 43; --rest: 0.12"><span>2</span> <b>0.54</b></li>
-            <li style="--x: 4; --cells: 31; --rest: 0.68"><span class="odd">4</span> <b>0.40</b></li>
-            <li style="--x: 6; --cells: 22; --rest: 0.96"><span>6</span> <b>0.29</b></li>
-            <li style="--x: 8; --cells: 15; --rest: 0.76"><span class="odd">8</span> <b>0.20</b></li>
-            <li class="named" style="--x: 10; --cells: 10; --rest: 0.24"><span>10</span> <b>0.13</b></li>
-            <li style="--x: 12; --cells: 5; --rest: 0.76"><span class="odd">12</span> <b>0.072</b></li>
-            <li style="--x: 14; --cells: 3; --rest: 0.76"><span>14</span> <b>0.047</b></li>
-            <li style="--x: 16; --cells: 2; --rest: 0.4"><span class="odd">16</span> <b>0.030</b></li>
-            <li style="--x: 18; --cells: 1; --rest: 0.6"><span>18</span> <b>0.020</b></li>
-            <li style="--x: 20; --cells: 0; --rest: 0.96"><span class="odd">20</span> <b>0.012</b></li>
-            <li style="--x: 22; --cells: 0; --rest: 0.56"><span>22</span> <b>0.007</b></li>
-            <li style="--x: 24; --cells: 0; --rest: 0.32"><span class="odd">24</span> <b>0.004</b></li>
-            <li class="named" style="--x: 26; --cells: 0; --rest: 0.24"><span>26</span> <b>0.003</b></li>
+            <li class="named" style="--x: 1; --cells: 56; --rest: 0.36"><span>1</span> <b>0.70</b></li>
+            <li style="--x: 2; --cells: 43; --rest: 0.22"><span>2</span> <b>0.54</b></li>
+            <li style="--x: 4; --cells: 31; --rest: 0.75"><span class="odd">4</span> <b>0.40</b></li>
+            <li style="--x: 6; --cells: 22; --rest: 0.97"><span>6</span> <b>0.29</b></li>
+            <li style="--x: 8; --cells: 15; --rest: 0.7"><span class="odd">8</span> <b>0.20</b></li>
+            <li class="named" style="--x: 10; --cells: 10; --rest: 0.13"><span>10</span> <b>0.13</b></li>
+            <li style="--x: 12; --cells: 5; --rest: 0.69"><span class="odd">12</span> <b>0.071</b></li>
+            <li style="--x: 14; --cells: 3; --rest: 0.69"><span>14</span> <b>0.046</b></li>
+            <li style="--x: 16; --cells: 2; --rest: 0.27"><span class="odd">16</span> <b>0.028</b></li>
+            <li style="--x: 18; --cells: 1; --rest: 0.41"><span>18</span> <b>0.018</b></li>
+            <li style="--x: 20; --cells: 0; --rest: 0.81"><span class="odd">20</span> <b>0.010</b></li>
+            <li style="--x: 22; --cells: 0; --rest: 0.42"><span>22</span> <b>0.005</b></li>
+            <li style="--x: 24; --cells: 0; --rest: 0.18"><span class="odd">24</span> <b>0.002</b></li>
+            <li class="named" style="--x: 26; --cells: 0; --rest: 0.04"><span>26</span> <b>0.0005</b></li>
           </ol>
         </div>
         <p class="plot-across">Numbers kept to describe the state</p>
-        <figcaption>Read off the project’s own plot, to about 0.003.</figcaption>
+        <figcaption>On observations it was not trained on, from the project’s own log.</figcaption>
       </figure>
     </section>
 
@@ -727,65 +698,6 @@
         </svg>
         <figcaption>Each mark is one of the 31 companies: the closer two stand, the more alike their accidents. Lines join a group. Read off the project’s own plot.</figcaption>
       </figure>
-    </section>
-
-    <!-- chemo -->
-    <section class="screen" data-route="work/chemo" data-object="chemo" aria-labelledby="work/chemo">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/chemo" tabindex="-1">Chemotherapy Dosing</h2>
-        <p class="save-line">A Decision Transformer learns personalized dosing from offline patient data.</p>
-        <p class="save-links">
-          <a class="act main ctl" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Read the paper</a>
-        </p>
-        <ul class="points">
-          <li>Treats treatment planning as offline reinforcement learning, so that it learns from records and never by trial on a patient.</li>
-        </ul>
-        <dl class="save-meta">
-          <div><dt>Year</dt><dd>2025</dd></div>
-          <div><dt>Published</dt><dd>ICICT 2025, first author</dd></div>
-          <div><dt>Built with</dt><dd>Decision Transformer, offline RL</dd></div>
-        </dl>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/chemo-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/chemo.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-      </div>
-    </section>
-
-    <!-- flowcount -->
-    <section class="screen" data-route="work/flowcount" data-object="flowcount" aria-labelledby="work/flowcount">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/flowcount" tabindex="-1">FlowCount Traffic Counter</h2>
-        <p class="save-line">Counts traffic live from a webcam, a video or an RTSP stream.</p>
-        <p class="save-links">
-          <a class="act main ctl" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">Code<span class="sr-only">: FlowCount</span></a>
-        </p>
-        <ul class="points">
-          <li>YOLO11 finds the vehicles, and a custom SORT-style tracker follows them: a Kalman filter, Hungarian assignment and two-stage matching keep an ID through occlusions of up to <b>30</b> frames.</li>
-          <li>Counts line crossings, flags wrong-way vehicles, and measures zone occupancy and dwell time.</li>
-          <li>A web dashboard over WebSockets, heatmaps, CSV and SQLite export, a Docker deploy and CI.</li>
-        </ul>
-        <dl class="save-meta">
-          <div><dt>Year</dt><dd>2026</dd></div>
-          <div><dt>Built with</dt><dd>YOLO11, OpenCV, FastAPI, Docker</dd></div>
-        </dl>
-      </div>
-      <div class="save-art demo">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/flowcount-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/flowcount.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-        <figure class="track">
-          <div class="plate">
-            <canvas aria-hidden="true"></canvas>
-            <p class="sr-only" hidden>FlowCount’s tracker following synthetic traffic, two lanes each way. Vehicles pass under an overpass, where the detector cannot see them and the tracker keeps their numbers. A line across the road counts each direction and flags a car driving the wrong way. With raw detections on, the detector’s own boxes show under the tracks: they shift from frame to frame and vanish under the overpass, where the tracks carry on. <span class="totals"></span></p>
-          </div>
-          <button type="button" class="raw ctl" aria-pressed="false"><span>Raw detections</span></button>
-          <figcaption>Real tracker, synthetic traffic</figcaption>
-        </figure>
-      </div>
     </section>
 
     <!-- poker -->
@@ -851,27 +763,24 @@
           <div class="rack">
             <p class="rack-h" id="rack-1">Robots</p>
             <ul aria-labelledby="rack-1">
-              <li><a class="disc" href="#work/drone" data-color="drone"><span class="face"><img src="img/stills/work-drone.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Drone Search and Rescue</span></a></li>
-              <li><a class="disc" href="#work/vlm" data-color="vlm"><span class="face"><img src="img/stills/work-vlm.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">VLM-Guided Navigation</span></a></li>
-              <li><a class="disc" href="#work/go2" data-color="go2"><span class="face"><img src="img/stills/work-go2.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Go2 Walking Policies</span></a></li>
-              <li><a class="disc" href="#work/g1" data-color="g1"><span class="face"><img src="img/stills/work-g1.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">G1 Humanoid Walking</span></a></li>
-              <li><a class="disc" href="#work/isaaclab" data-color="isaaclab"><span class="face"><img src="img/stills/work-isaaclab.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">RL in Isaac Lab</span></a></li>
+              <li><a class="disc" href="#work/drone" data-color="drone"><span class="face"><img src="img/stills/work-drone.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Drone Search and Rescue</span></a></li>
+              <li><a class="disc" href="#work/vlm" data-color="vlm"><span class="face"><img src="img/stills/work-vlm.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">VLM-Guided Navigation</span></a></li>
+              <li><a class="disc" href="#work/go2" data-color="go2"><span class="face"><img src="img/stills/work-go2.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Go2 Walking Policies</span></a></li>
+              <li><a class="disc" href="#work/g1" data-color="g1"><span class="face"><img src="img/stills/work-g1.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">G1 Humanoid Walking</span></a></li>
             </ul>
             <p class="rack-h" id="rack-2">Vision and data</p>
             <ul aria-labelledby="rack-2">
-              <li><a class="disc" href="#work/multicam" data-color="multicam"><span class="face"><img src="img/stills/work-multicam.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">MultiCam Video QA</span></a></li>
-              <li><a class="disc" href="#work/denoise" data-color="denoise"><span class="face"><img src="img/stills/work-denoise.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Grid Signal Denoising</span></a></li>
-              <li><a class="disc" href="#work/compression" data-color="compression"><span class="face"><img src="img/stills/work-compression.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">State Compression for RL</span></a></li>
-              <li><a class="disc" href="#work/railway" data-color="railway"><span class="face"><img src="img/stills/work-railway.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Railway Crossing Accidents</span></a></li>
-              <li><a class="disc" href="#work/chemo" data-color="chemo"><span class="face"><img src="img/stills/work-chemo.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Chemotherapy Dosing</span></a></li>
+              <li><a class="disc" href="#work/multicam" data-color="multicam"><span class="face"><img src="img/stills/work-multicam.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">MultiCam Video QA</span></a></li>
+              <li><a class="disc" href="#work/flowcount" data-color="flowcount"><span class="face"><img src="img/stills/work-flowcount.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">FlowCount Traffic Counter</span></a></li>
+              <li><a class="disc" href="#work/compression" data-color="compression"><span class="face"><img src="img/stills/work-compression.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">State Compression for RL</span></a></li>
+              <li><a class="disc" href="#work/railway" data-color="railway"><span class="face"><img src="img/stills/work-railway.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Railway Crossing Accidents</span></a></li>
             </ul>
             <p class="rack-h" id="rack-3">Personal projects</p>
             <ul aria-labelledby="rack-3">
-              <li><a class="disc" href="#work/flowcount" data-color="flowcount"><span class="face"><img src="img/stills/work-flowcount.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">FlowCount Traffic Counter</span></a></li>
-              <li><a class="disc" href="#work/poker" data-color="poker"><span class="face"><img src="img/stills/work-poker.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Poker RL</span></a></li>
-              <li><a class="disc" href="#work/desktop" data-color="desktop"><span class="face"><img src="img/stills/work-desktop.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">A Console-Style Linux Desktop</span></a></li>
-              <li><a class="disc" href="#work/chess" data-color="chess"><span class="face"><img src="img/stills/work-chess.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Chess by Self-Play</span></a></li>
-              <li><a class="disc" href="#work/planet" data-color="planet"><span class="face"><img src="img/stills/work-planet.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">planet.txt</span></a></li>
+              <li><a class="disc" href="#work/poker" data-color="poker"><span class="face"><img src="img/stills/work-poker.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Poker RL</span></a></li>
+              <li><a class="disc" href="#work/desktop" data-color="desktop"><span class="face"><img src="img/stills/work-desktop.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">A Console-Style Linux Desktop</span></a></li>
+              <li><a class="disc" href="#work/chess" data-color="chess"><span class="face"><img src="img/stills/work-chess.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Chess by Self-Play</span></a></li>
+              <li><a class="disc" href="#work/planet" data-color="planet"><span class="face"><img src="img/stills/work-planet.png" width="187" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">planet.txt</span></a></li>
             </ul>
           </div>
           <div class="tray" aria-hidden="true"><p class="tray-title"></p><p class="tray-line"></p><p class="tray-keys"><kbd>Arrows</kbd> move <kbd>Enter</kbd> loads</p></div>
@@ -1029,11 +938,8 @@
             <ul class="points">
               <li>Engineered a ResNet autoencoder that denoises smart-grid sensor signals for anomaly detection.</li>
               <li>Built a preprocessing pipeline that converts raw sensor signals into spectrograms for model training and evaluation.</li>
-              <li>Cut model training time by over <b>93%</b> (30 days to 1–2 days) through signal preprocessing and parallel computing.</li>
+              <li>Cut model training time by over <b>93%</b> (30 days to <span class="nw">1–2 days</span>) through signal preprocessing and parallel computing.</li>
             </ul>
-            <p class="entry-links">
-              <a class="act ctl" href="#work/denoise">See the project</a>
-            </p>
           </div>
         </li>
         <li class="entry" data-object="book">
@@ -1087,7 +993,7 @@
       <h2 class="screen-h" id="research" tabindex="-1">Research and Publications</h2>
       <article class="lead" data-object="go2-stand" data-live>
         <picture class="entry-art" aria-hidden="true">
-          <source media="(width < 720px)" srcset="img/stills/lead-phone.png" width="390" height="137">
+          <source media="(width < 720px)" srcset="img/stills/lead-phone.png" width="390" height="120">
           <img class="still" src="img/stills/lead.png" width="487" height="486" loading="lazy" decoding="async" alt="">
         </picture>
         <div class="lead-text">
@@ -1163,7 +1069,6 @@
           <p class="note">A Decision Transformer learns dosing from offline patient data.</p>
           <p class="entry-links">
             <a class="act ctl" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Read the paper<span class="sr-only">: chemotherapy dosing</span></a>
-            <a class="act ctl" href="#work/chemo">See the project<span class="sr-only">: chemotherapy dosing</span></a>
           </p>
         </li>
         <li class="paper" data-object="pylon">

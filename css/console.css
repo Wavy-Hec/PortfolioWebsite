@@ -62,14 +62,8 @@
 :is([data-object='g1'], [data-color='g1']) {
   --hue: 190;
 }
-:is([data-object='isaaclab'], [data-color='isaaclab']) {
-  --hue: 130;
-}
 :is([data-object='flowcount'], [data-color='flowcount']) {
   --hue: 88;
-}
-:is([data-object='denoise'], [data-color='denoise']) {
-  --hue: 105;
 }
 :is([data-object='compression'], [data-color='compression']) {
   --hue: 275;
@@ -1084,7 +1078,7 @@ section.screen[data-route=''] {
   }
   .shelf-row {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1.25rem 1rem;
     margin-top: 0.75rem;
   }
@@ -1120,7 +1114,6 @@ section.screen[data-route=''] {
 }
 @media (width >= 1025px) {
   .shelf-row {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
     column-gap: 0.25rem;
   }
 }

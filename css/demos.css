@@ -934,6 +934,12 @@
   color: var(--ink-hi);
   visibility: hidden;
 }
+/* the last value ends with its column, so that it stays on the page */
+.columns li:last-child b {
+  left: auto;
+  right: -0.1875rem;
+  transform: none;
+}
 .columns .odd {
   visibility: hidden;
 }
@@ -1051,7 +1057,7 @@
 }
 .rack ul {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.25rem;
   padding: 0;
   margin: 0 0 0.5rem;

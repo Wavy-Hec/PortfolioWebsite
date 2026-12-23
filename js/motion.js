@@ -146,10 +146,6 @@
       into.slide[1] = 0.46 * hop * (1 - hop);
       into.light[0] = 1 + 1.5 * bump(0.87, 0.05, p);
     },
-    // light climbs the stairs
-    isaaclab(into, t) {
-      sweep(into, [0.74, 0.64, -0.2], -0.7, 0.75, t, 2.6, 1.4);
-    },
     // the tracker's box draws in on the car, and locks
     flowcount(into, t) {
       const p = wrapped(t / 2.8);
@@ -161,10 +157,6 @@
     multicam(into, t) {
       into.turn[1] = pan(t / 7, 0.42, -0.42);
       into.turn[2] = pan(t / 8.6, -0.42, 0.42);
-    },
-    // a pulse runs along the signal
-    denoise(into, t) {
-      sweep(into, [0.94, 0.08, 0.32], -0.65, 0.65, t, 2.6, 1.3);
     },
     // what goes in at the top comes out below, through the code in the middle
     compression(into, t) {

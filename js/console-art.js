@@ -45,8 +45,8 @@
     '.pool .still, .slot-art .still, .entry-art .still, .save-art > picture .still, .stage .still';
   const PAUSED_KEY = 'ambient-paused';
   // the addresses js/solids.js and the gate in index.html ask for, so that nothing loads twice
-  const SOLIDS_FILE = 'media/solids.bin?v=3';
-  const SCRIPTS = ['js/lattice.js?v=11', 'js/solids.js?v=4', 'js/motion.js?v=1'];
+  const SOLIDS_FILE = 'media/solids.bin?v=4';
+  const SCRIPTS = ['js/lattice.js?v=11', 'js/solids.js?v=5', 'js/motion.js?v=2'];
   // js/lattice.js must ask for the same
   const CONTEXT = {
     alpha: false,
