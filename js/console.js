@@ -331,11 +331,26 @@
 
   let saveTimer = 0;
 
+  // the project a visitor is at, which the list stands at again when a phone is turned
+  let passed = null;
+
+  // the one nearest the middle of the window; of those as near, the one it was
+  function middleOne() {
+    const { top, height } = scroller.getBoundingClientRect();
+    const away = slot => {
+      const box = slot.getBoundingClientRect();
+      return Math.abs(box.top + box.height / 2 - top - height / 2);
+    };
+    const nearer = (nearest, slot) => (away(slot) < away(nearest) - 1 ? slot : nearest);
+    return work.items.reduce(nearer, passed || work.items[0]);
+  }
+
   function saveScroll() {
     clearTimeout(saveTimer);
     saveTimer = 0;
     if (fadingOut() || backing) return;
     history.replaceState({ ...history.state, y: Math.round(scroller.scrollTop) }, '');
+    if (current === 'work') passed = work.selected || middleOne();
   }
 
   let lastOpened = null;
@@ -490,7 +505,9 @@
     }
     const place = placeOn(route);
     route = resolve(route);
-    if (fading && fading.route === route) return;
+    // a second press on the way there changes nothing, but a place on the screen can be asked for as
+    // soon as the screen has come
+    if (fading && fading.route === route && (fadingOut() || !place)) return;
     settle();
     placeAsked = place;
     if (route === current) {
@@ -566,7 +583,9 @@
     if (landed && landed.then) landed.then();
   });
   POOLED.addEventListener('change', () => {
+    const slot = work.selected || passed;
     if (!POOLED.matches && !FINE) unselect(work);
+    if (current === 'work' && slot) standAt(slot);
     holdPool();
   });
   scroller.addEventListener(
@@ -608,6 +627,15 @@
   function scrollMeeting(slot) {
     const { most, first, last, middle } = readingLine();
     return (most * (middle(slot) - first)) / (last - first);
+  }
+
+  function standAt(slot) {
+    if (POOLED.matches) {
+      select(work, slot);
+      scroller.scrollTo({ top: scrollMeeting(slot), behavior: 'instant' });
+    } else {
+      slot.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
   }
 
   function readList() {

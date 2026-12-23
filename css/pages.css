@@ -267,6 +267,10 @@ section.screen[data-route='research'] > .entry p:not([class]) {
 .resume-part:has(#resume-publications) .entries > .entry + .entry {
   margin-top: 0.625rem;
 }
+/* tall enough for a finger */
+.resume-part .entry-text a {
+  padding-block: 0.1875rem;
+}
 .resume-part .entry-text {
   padding-top: 0;
 }
