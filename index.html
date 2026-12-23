@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#141416">
   <title>Hector Lugo III — Machine Learning Researcher</title>
-  <meta name="description" content="M.S. Computer Science student at UTRGV. Reinforcement learning and vision: legged robots, multi-camera video at AFRL, smart-grid signals at INL.">
+  <meta name="description" content="M.S. Computer Science, UTRGV. Reinforcement learning and vision: legged robots, multi-camera video at AFRL, smart-grid signals at INL.">
   <link rel="canonical" href="https://wavy-hec.github.io/PortfolioWebsite/">
   <meta property="og:title" content="Hector Lugo III — Machine Learning Researcher">
   <meta property="og:description" content="Reinforcement-learning and vision systems: legged robots, multi-camera video, smart-grid signals.">
@@ -42,7 +42,7 @@
     "name": "Hector Lugo III",
     "url": "https://wavy-hec.github.io/PortfolioWebsite/",
     "image": "https://wavy-hec.github.io/PortfolioWebsite/img/og-card.png",
-    "description": "M.S. Computer Science student at UTRGV working on reinforcement learning and vision systems for robots.",
+    "description": "M.S. Computer Science graduate of UTRGV working on reinforcement learning and vision systems for robots.",
     "worksFor": { "@type": "Organization", "name": "The University of Texas Rio Grande Valley" },
     "alumniOf": { "@type": "CollegeOrUniversity", "name": "The University of Texas Rio Grande Valley" },
     "email": "mailto:hlugo576@gmail.com",
@@ -78,8 +78,8 @@
     <section class="hero" aria-labelledby="h1">
       <div class="copy">
         <h1 id="h1"><span class="l">Teaching machines</span> <span class="l">to see, and to decide.</span></h1>
-        <p class="sub"><span class="who">Hector Lugo III.</span> M.S. Computer Science student, UTRGV. I&nbsp;build reinforcement-learning and vision&nbsp;systems<span class="more">: legged robots at UTRGV, multi-camera video with the Air Force Research Laboratory, smart-grid signals at Idaho National&nbsp;Laboratory</span>.</p>
-        <p class="status mono">Graduating December 2026<span class="sep"> · </span><span class="cl">open to full-time roles <span class="nw">and PhD opportunities</span></span></p>
+        <p class="sub"><span class="who">Hector Lugo III.</span> M.S. Computer Science, UTRGV. I&nbsp;build reinforcement-learning and vision&nbsp;systems<span class="more">: legged robots at UTRGV, multi-camera video with the Air Force Research Laboratory, smart-grid signals at Idaho National&nbsp;Laboratory</span>.</p>
+        <p class="status mono">M.S. completed December 2026<span class="sep"> · </span><span class="cl">open to full-time roles <span class="nw">and PhD opportunities</span></span></p>
         <p class="ctas"><a class="link cta" href="mailto:hlugo576@gmail.com">Get in touch<span aria-hidden="true"> →</span></a><a class="link cta" href="resume.html">Résumé<span aria-hidden="true"> →</span></a></p>
       </div>
       <div class="scene">
@@ -234,7 +234,7 @@
                 <span class="tg">PPO</span>
               </p>
               <h4>VLM-guided quadruped navigation</h4>
-              <p>A frozen vision-language model steers and a PPO policy walks: a Unitree Go2 in MuJoCo with one RGB camera. On synthetic images of a red disk, the VLM found the heading to within about 2.5°. It struggles to estimate distance: a stop rule read from its bounding box beat asking it when to stop by 68&nbsp;to&nbsp;78 percentage points. Accepted at IEEE ICMLA 2026.</p>
+              <p>A frozen vision-language model steers and a PPO policy walks: a Unitree Go2 in MuJoCo with one RGB camera. On synthetic images of a red disk, the VLM found the heading to within about 2.5°. It struggles to estimate distance: a stop rule read from its bounding box beat asking it when to stop by 68&nbsp;to&nbsp;78 percentage points. Published at IEEE ICMLA 2026.</p>
               <p>In the paper the target starts in view, and the robot stops if it loses sight of it. The follow-up gives the navigator a memory it can revise, so it can search for a target it has lost.</p>
               <p class="links">
                 <a class="link" href="#results">What it found<span aria-hidden="true"> →</span></a>
@@ -417,11 +417,19 @@
         <h2 id="h-exp">Experience</h2>
         <ol class="jobs">
           <li>
+            <span class="when mono">Aug 2026 – Present</span>
+            <div>
+              <h3>Research Collaborator</h3>
+              <p class="org mono">SWARM Lab, UT Austin</p>
+              <p>Continuing the AFRL internship project: a multi-agent system for video from more cameras than one model can handle. An agent watches each feed, and a coordinator questions the agents and combines their evidence into one answer.</p>
+            </div>
+          </li>
+          <li>
             <span class="when mono">May 2026 – Aug 2026</span>
             <div>
               <h3>AI/ML Research Intern</h3>
               <p class="org mono">Air Force Research Laboratory (AFRL)</p>
-              <p>Designed and open-sourced a Python evaluation harness for a multi-agent, neuro-symbolic video search system that answers questions across distributed camera streams. Benchmarked vision-language models on 650K+ answers across a multi-GPU SLURM cluster: joint multi-camera reasoning beat per-camera summaries by up to 14 points. Exposed a text-only shortcut in a benchmark and built a filtered version where models score 5 to 10% without the video.</p>
+              <p>Built and open-sourced a multi-camera video QA harness where a vision-language model writes its own search queries and SigLIP and ViCLIP retrieve the matching frames and clips. Across 650K+ answers, finding the right moment was the bottleneck: correct frames raised accuracy from 43.9% to 61.6%, while no retrieval method reliably beat evenly spaced frames. One model seeing all cameras beat per-camera summaries by 6 to 17 points.</p>
               <p class="links">
                 <a class="link" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">GitHub<span class="sr-only">: AFRL multi-camera harness</span><span aria-hidden="true"> ↗</span></a>
               </p>
@@ -431,8 +439,8 @@
             <span class="when mono">Jan 2023 – Aug 2026</span>
             <div>
               <h3>Research Assistant</h3>
-              <p class="org mono">Machine Intelligence Lab, UTRGV</p>
-              <p>Developed hierarchical control for simulated Unitree Go2 and G1 robots, in which a vision-language model navigator commands RL locomotion policies, and co-authored an accepted IEEE ICMLA 2026 paper on it. Trained G1 humanoid walking policies from motion-capture data with imitation learning in LocoMuJoCo (MuJoCo, JAX). Built Isaac Sim and MuJoCo environments and trained PPO locomotion and navigation policies, adding state autoencoders that cut compute cost and sped up training.</p>
+              <p class="org mono">The University of Texas Rio Grande Valley (UTRGV)</p>
+              <p>Developed hierarchical control for Unitree Go2 and G1 robots in simulation, where a vision-language model steers RL walking policies. The Go2 reached 96% of targets in moderate scenes and 63% in hard ones (IEEE ICMLA 2026). Trained G1 humanoid walking policies from motion-capture data with imitation learning (LocoMuJoCo, JAX). Built Isaac Sim and MuJoCo environments and trained PPO walking and navigation policies with state autoencoders.</p>
             </div>
           </li>
           <li>
@@ -440,15 +448,15 @@
             <div>
               <h3>Machine Learning Engineer Intern</h3>
               <p class="org mono">Idaho National Laboratory (INL)</p>
-              <p>Engineered a ResNet autoencoder to denoise smart-grid sensor signals for anomaly detection. Cut model training time by over 93% (30 days to 1–2 days) through signal preprocessing and parallel computing.</p>
+              <p>Engineered a ResNet autoencoder to denoise smart-grid sensor signals for anomaly detection, and a preprocessing pipeline that converts raw signals into spectrograms. Cut model training time by over 93% (30 days to 1–2 days) through signal preprocessing and parallel computing.</p>
             </div>
           </li>
           <li>
-            <span class="when mono">Jan 2024 – Present</span>
+            <span class="when mono">Jan 2024 – Dec 2026</span>
             <div>
               <h3>Teaching Assistant and Graduate Co-Instructor</h3>
               <p class="org mono">The University of Texas Rio Grande Valley (UTRGV)</p>
-              <p>Co-taught CS 1101 (Intro to CS). Teaching assistant for the graduate Digital Image Processing course: labs and grading for 40+ students.</p>
+              <p>Co-taught CSCI 1101. Teaching assistant for undergraduate and graduate Digital Image Processing: labs and grading for 40+ students.</p>
             </div>
           </li>
           <li>
@@ -579,7 +587,7 @@
             <span class="venue">IEEE ICMLA 2026</span>
             <p class="t">
               <a href="papers/lugo-icmla-2026.pdf?v=2" rel="noopener">Vision–Language Guided Quadruped Navigation with Reinforcement Learning Control</a>
-              <span class="idx">accepted · co-author</span>
+              <span class="idx">co-author</span>
               <span class="doi">DOI 10.1109/ICMLA69890.2026.00094<span class="sep"> · </span><span class="nw">© 2026 IEEE</span></span>
             </p>
           </li>
@@ -627,8 +635,8 @@
             <figcaption class="mono">on the trail</figcaption>
           </figure>
           <div class="about-text">
-            <p>Most of what I build comes down to one loop: a machine looks at the world, then decides what to do. At UTRGV’s Machine Intelligence Lab that machine is a Unitree Go2 in simulation, learning to walk and to find things. At Idaho National Laboratory it was a power grid’s sensors, and for fun, a poker table and a chessboard.</p>
-            <p>In summer 2026 at the Air Force Research Laboratory I studied how vision-language models handle multi-camera video. The internship has ended, but I’m still working on that research, and a manuscript is in preparation.</p>
+            <p>Most of what I build comes down to one loop: a machine looks at the world, then decides what to do. At UTRGV that machine was a Unitree Go2 in simulation, learning to walk and to find things. At Idaho National Laboratory it was a power grid’s sensors, and for fun, a poker table and a chessboard.</p>
+            <p>In summer 2026 at the Air Force Research Laboratory I studied how vision-language models handle multi-camera video. The internship has ended, but I’m still working on that research with the SWARM Lab at UT Austin.</p>
             <p>When I’m not training agents, I train myself: taekwondo and hiking, slowly working up to summiting a&nbsp;real&nbsp;mountain.</p>
           </div>
         </div>
@@ -642,7 +650,7 @@
   <footer class="foot" id="contact">
     <div class="sign">
       <h2>Hector Lugo III</h2>
-      <small>M.S. CS (expected Dec 2026) · UTRGV<span class="sep"> · </span><span class="cl">robotics &amp; reinforcement learning</span></small>
+      <small>M.S. CS · UTRGV<span class="sep"> · </span><span class="cl">robotics &amp; reinforcement learning</span></small>
     </div>
     <div class="cols">
       <p class="brand">Open to full-time roles and PhD opportunities. The fastest way is email: <a class="mail" href="mailto:hlugo576@gmail.com">hlugo576@gmail.com</a></p>

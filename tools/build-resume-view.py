@@ -28,6 +28,8 @@ NEAR_PT = 10
 LABELS = [
     ("linkedin", "LinkedIn profile"),
     ("github.com/Wavy-Hec/MultiCam", "AFRL multi-camera harness on GitHub"),
+    ("lugo-icmla-2026.pdf", "Quadruped Navigation paper (PDF)"),
+    ("github.com/Wavy-Hec/ObjectDetection", "FlowCount repo on GitHub"),
     ("github.com/Wavy-Hec/VLM", "VLM navigation and memory repo on GitHub"),
     ("github.com/Wavy-Hec/poker-rl", "Poker RL repo on GitHub"),
     ("github.com/Wavy-Hec/drone-search-rescue", "Drone search and rescue repo on GitHub"),
