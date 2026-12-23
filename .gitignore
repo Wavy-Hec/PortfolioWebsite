@@ -4,10 +4,8 @@ Thumbs.db
 desktop.ini
 *.log
 
-# Editor settings
-.vscode/
-.idea/
-.claude/
+# Editor and tool folders
+.*/
 
 # Local preview captures & reference screenshots (not part of the site)
 _preview*.png
