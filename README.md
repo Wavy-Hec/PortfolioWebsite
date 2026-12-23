@@ -64,7 +64,7 @@ Each one says at the top how to run it.
 - `make-media.sh`: the clips in `media/`, from the drone and poker repositories.
 - `make-about-photo.py`: the About photograph, in grayscale, from the original.
 - `build-resume-view.py`: `resume.html`'s two images and its links, from the PDF.
-- `og-card.html`: made the link-preview card from the earlier page's fold. It does not run on the console page.
+- `og-card.html`: the link-preview card, the menu's Go2 beside the headline. It becomes `img/og-card.png`.
 
 ## Deploy
 

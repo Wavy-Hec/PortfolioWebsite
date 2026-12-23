@@ -3,44 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <!--
-    The link-preview card, img/og-card.png: the fold at 1200 x 630 with no nav, no grain and no
-    controls (his floor drops into their room), his name and the address under the headline.
-    Screenshot this page at 1200 x 630 with reduced motion (his jumping back kick at full
-    extension), save it as a PNG, and bump og-card.png?v= in index.html.
+    The link-preview card, img/og-card.png: the menu at 1200 x 630, its Go2 beside the headline.
+    Open it over a local server at the repository's root, picture it at 1200 x 630 at a device
+    ratio of 1, save that as img/og-card.png, and bump og-card.png?v= in index.html.
   -->
-  <meta name="robots" content="noindex">
-  <title>og card</title>
+  <title>Link-preview card</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400&display=block">
   <style>
-    html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #141416 }
-    iframe { display: block; width: 1200px; height: 630px; border: 0 }
+    * {
+      margin: 0;
+      box-sizing: border-box;
+    }
+    body {
+      position: relative;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background: #07060c;
+      color: #c4cad4;
+      font: 400 27px/1.45 'Albert Sans', sans-serif;
+    }
+    /* the still's Go2 stands left of its picture's middle, as the menu leaves the right for words */
+    img.go2 {
+      position: absolute;
+      left: -44px;
+      top: -28px;
+      height: 690px;
+    }
+    .seal {
+      width: 60px;
+      height: 60px;
+    }
+    .words {
+      position: absolute;
+      left: 632px;
+      top: 50%;
+      width: 540px;
+      translate: 0 -50%;
+    }
+    h1 {
+      margin: 32px 0 24px;
+      color: #e9eef5;
+      font-size: 50px;
+      font-weight: 400;
+      line-height: 1.16;
+      letter-spacing: 0.005em;
+    }
+    .name {
+      color: #e9eef5;
+    }
+    .address {
+      margin-top: 22px;
+      color: #7fd3ff;
+      font-size: 22px;
+      letter-spacing: 0.02em;
+    }
   </style>
 </head>
 <body>
-  <iframe src="../index.html" title="the fold" scrolling="no"></iframe>
-  <script>
-    const frame = document.querySelector('iframe');
-    frame.addEventListener('load', () => {
-      const d = frame.contentDocument;
-      const style = d.createElement('style');
-      style.textContent = `
-        :root { --nav: 0px }
-        .hero { --fy: 72px }
-        .nav, .skip, footer, #live-status, .ring .deck, .ring figcaption { display: none !important }
-        body::after { display: none }
-        .hero .sub.og { margin-top: 30px; max-width: none; min-height: 0; font-size: 22px; color: #e9e7e2 }
-        .hero .ctas.og { margin-top: 10px; font-size: 18px; color: #bab8b3 }`;
-      d.head.appendChild(style);
-      // the chapters go, so the drawings that load later find nothing to draw
-      d.querySelectorAll('main > :not(.hero)').forEach(el => el.remove());
-      const sub = d.querySelector('.hero .sub');
-      const ctas = d.querySelector('.hero .ctas');
-      sub.className = 'sub og';
-      sub.textContent = 'Hector Lugo III. M.S. Computer Science student, UTRGV.';
-      ctas.className = 'ctas og';
-      ctas.textContent = 'wavy-hec.github.io/PortfolioWebsite';
-      d.querySelector('.hero .status').remove();
-      frame.contentWindow.dispatchEvent(new Event('resize'));
-    });
-  </script>
+  <img class="go2" src="../img/stills/menu.png" alt="">
+  <div class="words">
+    <img class="seal" src="../favicon.svg" alt="">
+    <h1>Teaching machines<br>to see, and to decide.</h1>
+    <p><span class="name">Hector Lugo III.</span> Reinforcement learning and robotics, UTRGV.</p>
+    <p class="address">wavy-hec.github.io/PortfolioWebsite</p>
+  </div>
 </body>
 </html>
