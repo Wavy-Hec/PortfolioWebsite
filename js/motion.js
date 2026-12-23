@@ -367,7 +367,8 @@
   function call(item, { moves }, k, still) {
     const t = (still ? moves.keys : moves.starts)[k] / moves.fps;
     item.crossing = still || !item.shown ? null : { ...item.shown, t };
-    return t + SPEED_UP_S / 2;
+    // the other way round from how pose() comes up to speed
+    return t < SPEED_UP_S / 2 ? Math.sqrt(2 * SPEED_UP_S * t) : t + SPEED_UP_S / 2;
   }
 
   // where an item's parts stand, from what a move wrote
