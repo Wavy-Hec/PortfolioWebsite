@@ -1107,9 +1107,9 @@
       <ol class="papers" aria-labelledby="papers">
         <li class="paper" data-object="chemo">
           <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-chemo.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
-          <p class="venue">ICICT 2025</p>
+          <p class="venue">ICICT 2025, first author</p>
           <h3>Personalized Chemotherapy Dosing Through Offline Reinforcement Learning</h3>
-          <p class="note">First author. A Decision Transformer learns dosing from offline patient data.</p>
+          <p class="note">A Decision Transformer learns dosing from offline patient data.</p>
           <p class="entry-links">
             <a class="act ctl" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Read the paper<span class="sr-only">: chemotherapy dosing</span></a>
             <a class="act ctl" href="#work/chemo">See the project<span class="sr-only">: chemotherapy dosing</span></a>
@@ -1192,7 +1192,7 @@
       <div class="ridge" aria-hidden="true"></div>
     </section>
 
-    <!-- résumé: js/resume.js fills it from the screens above -->
+    <!-- résumé: js/resume.js adds the parts that the screens above already hold -->
     <section class="screen" data-route="resume" data-color="resume" aria-labelledby="resume">
       <nav class="resume-index" aria-label="Résumé sections">
         <a class="act main ctl" href="Hector_Lugo_III_Resume.pdf">Download PDF</a>
@@ -1205,6 +1205,48 @@
           <a class="ctl" href="https://github.com/Wavy-Hec" rel="noopener">GitHub</a>
           <a class="ctl" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Google Scholar</a>
         </p>
+        <section class="resume-part" aria-labelledby="resume-projects">
+          <h3 class="part-h" id="resume-projects">Projects</h3>
+          <ol class="entries">
+            <li class="entry">
+              <div class="entry-text">
+                <div class="entry-head">
+                  <h4><a class="ctl" href="#work/drone">Drone and Legged-Robot Search &amp; Rescue in Isaac Sim</a></h4>
+                  <span class="when">2026</span>
+                </div>
+                <p class="org">Isaac Lab, RSL-RL, YOLO26</p>
+                <ul class="points">
+                  <li>A PPO quadrotor policy surveys a simulated disaster site while a ground station maps it live and pins people with a fine-tuned YOLO26n detector (mAP50 0.995 on unseen sites; 10 of 10 people found, no false alarms, 4&nbsp;cm pin error).</li>
+                  <li>A custom quadruped with an RL walking policy (PPO, height-scan input) then reaches a found person: A* plans over a traversability map from the drone’s height data and pure pursuit tracks the route (32 of 32 robots arrived, no falls).</li>
+                </ul>
+              </div>
+            </li>
+            <li class="entry">
+              <div class="entry-text">
+                <div class="entry-head">
+                  <h4><a class="ctl" href="#work/vlm">VLM-Guided Legged Navigation with Revisable Memory</a></h4>
+                  <span class="when">2026</span>
+                </div>
+                <p class="org">Qwen3-VL, PPO, MuJoCo</p>
+                <ul class="points">
+                  <li>Designed a belief memory for out-of-view target search on simulated Go2 and G1 robots: a <span class="nw">Qwen3-VL</span> navigator drops stale beliefs when new views contradict them, tested against memoryless and no-revision ablations.</li>
+                </ul>
+              </div>
+            </li>
+            <li class="entry">
+              <div class="entry-text">
+                <div class="entry-head">
+                  <h4><a class="ctl" href="#work/poker">Poker RL: 6-Max No-Limit Hold’em Self-Play Agent</a></h4>
+                  <span class="when">2026</span>
+                </div>
+                <p class="org">PPO, FastAPI, WebSockets</p>
+                <ul class="points">
+                  <li>Trained a MaskablePPO self-play agent against a pool of frozen past policies (win rate with 95% CIs) and served it as a real-time browser poker table over FastAPI and WebSockets, with automated tests and CI.</li>
+                </ul>
+              </div>
+            </li>
+          </ol>
+        </section>
       </div>
     </section>
   </main>

@@ -1,12 +1,11 @@
-// The résumé screen, in the order of the PDF. Its words are the other screens' own, copied here,
-// so an edit there is an edit here too.
+// The résumé screen, in the order of the PDF. Its Projects are on the page already, in the PDF's
+// words; the other parts are copied from the screens that hold them, so an edit there is an edit
+// here too.
 (() => {
   'use strict';
 
   const page = document.querySelector('.resume-page');
   const index = document.querySelector('.resume-index');
-  // the projects on the PDF, in its order
-  const PROJECTS = ['drone', 'vlm', 'poker'];
 
   function make(tag, className, ...content) {
     const el = document.createElement(tag);
@@ -30,21 +29,6 @@
     return link;
   }
 
-  function projectOf(slug) {
-    const save = document.querySelector(`section[data-route="work/${slug}"]`);
-    const row = name =>
-      [...save.querySelectorAll('.save-meta > div')].find(
-        ({ firstElementChild }) => firstElementChild.textContent === name,
-      );
-    const title = make('h4', '', linkTo('#work/' + slug, copied(save.querySelector('.screen-h'))[0]));
-    const head = make('div', 'entry-head', title);
-    head.append(make('span', 'when', row('Year').lastElementChild.textContent));
-    const tools = make('p', 'org', row('Built with').lastElementChild.textContent);
-    const text = make('div', 'entry-text', head, tools);
-    text.append(save.querySelector('.points').cloneNode(true));
-    return make('li', 'entry', text);
-  }
-
   function paperOf(entry) {
     const title = entry.querySelector('h3');
     const paper = entry.querySelector('.entry-links a');
@@ -56,10 +40,11 @@
   }
 
   const all = selector => [...document.querySelectorAll(selector)];
+  const projects = page.querySelector('.resume-part');
   const PARTS = [
     ['Education', 'div', all('.schools .entry').map(entry => copyOf(entry))],
     ['Experience', 'ol', all('.jobs .entry').map(entry => copyOf(entry, 'li'))],
-    ['Projects', 'ol', PROJECTS.map(projectOf)],
+    ['Projects'],
     ['Publications', 'ol', all('.lead, .papers .paper').map(paperOf)],
     ['Technical Skills', 'div', all('.skills').map(list => list.cloneNode(true))],
   ];
@@ -67,12 +52,16 @@
   const links = make('ul', '');
   for (const [name, tag, entries] of PARTS) {
     const id = 'resume-' + name.split(' ').pop().toLowerCase();
+    links.append(make('li', '', linkTo('#' + id, name)));
+    if (!entries) {
+      page.append(projects);
+      continue;
+    }
     const heading = make('h3', 'part-h', name);
     heading.id = id;
     const part = make('section', 'resume-part', heading, make(tag, 'entries', ...entries));
     part.setAttribute('aria-labelledby', id);
     page.append(part);
-    links.append(make('li', '', linkTo('#' + id, name)));
   }
   // under the résumé's own section heads its entries are a level down
   for (const old of page.querySelectorAll('.entry h3')) {
