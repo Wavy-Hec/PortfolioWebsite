@@ -1,6 +1,7 @@
 /* The Go2 sketch: a Unitree Go2 in side elevation, walking at the speed a visitor commands, and a
    dial for its heading. A command reaches the robot at the navigator's next tick and holds until
-   the one after. */
+   the one after. The robot itself stands in the art's squares behind its skeleton; where the art
+   cannot run its outline is dotted. */
 (() => {
   'use strict';
   const S = window.SUMI;
@@ -38,13 +39,18 @@
   const CALF = 0.213;
   const HIP_DROP = 0.03;
   const FOOT_R = 0.021;
-  const NOSE = BODY_L / 2 + 0.085;
+  const NOSE = 0.335;
+  // go2_description too: how far ahead of the middle and over the thighs' joints each stands
+  const CAMERA = [0.327, 0.043];
+  const LIDAR = [0.289, -0.047];
+  const IMU = [-0.026, 0.042];
   // standing, the thigh leans 0.8 rad back and the calf 1.5 rad forward of it
   const STAND_X = THIGH * Math.sin(0.8) + CALF * Math.sin(0.8 - 1.5);
   const STAND_Y = THIGH * Math.cos(0.8) + CALF * Math.cos(0.8 - 1.5);
   const KNEE_BACK = THIGH * Math.sin(0.8);
   const GROUND = HIP_DROP + STAND_Y + FOOT_R;
-  const HEAD_TOP = 0.08; // the LiDAR's arc over the head, at the top of a bob
+  const HEAD_TOP = 0.08; // the head, at the top of a bob
+  const FAR_BEHIND = 0.018;
   const TICK_M = 0.25;
   const HOME_SLACK_M = 0.002;
 
@@ -73,7 +79,8 @@
   };
 
   // front near, rear near, front far, rear far; the far pair sits a little behind so both read
-  const makeLeg = (hipX, near, offset) => ({
+  const makeLeg = (name, hipX, near, offset) => ({
+    name,
     hipX,
     near,
     offset,
@@ -83,17 +90,18 @@
     swing: null,
   });
   const LEGS = [
-    makeLeg(-HIP_X, true, 0),
-    makeLeg(HIP_X, true, 0.5),
-    makeLeg(-HIP_X + 0.018, false, 0.5),
-    makeLeg(HIP_X + 0.018, false, 0),
+    makeLeg('FL', -HIP_X, true, 0),
+    makeLeg('RL', HIP_X, true, 0.5),
+    makeLeg('FR', -HIP_X + FAR_BEHIND, false, 0.5),
+    makeLeg('RR', HIP_X + FAR_BEHIND, false, 0),
   ];
   const [FRONT_NEAR, REAR_NEAR] = LEGS;
 
   // per tag button: where its square sits, in metres from the centre, and where its leader ends
+  const sensorAt = ([ahead, over]) => px(-ahead, trunkY + HIP_DROP - over);
   const TAGS = [
-    { left: true, at: [-0.4, -0.19], anchor: () => px(-BODY_L / 2 - 0.05, trunkY - 0.04) },
-    { left: false, at: [0.1, -0.19], anchor: () => px(0.02, trunkY - 0.01) },
+    { left: true, at: [-0.4, -0.19], anchor: () => sensorAt(CAMERA) },
+    { left: false, at: [0.1, -0.19], anchor: () => sensorAt(IMU) },
     { left: true, at: [-0.42, 0.43], anchor: () => mid(FRONT_NEAR.top, FRONT_NEAR.knee) },
     { left: true, at: [0.31, 0.43], anchor: () => REAR_NEAR.knee },
   ];
@@ -157,6 +165,7 @@
     groundHalf = Math.min(0.5, W / 2 / scale);
     placeTags();
     fitCanvas();
+    if (body) layBody();
 
     dialSize = dial.clientWidth;
     dial.width = Math.round(dialSize * DPR);
@@ -280,19 +289,23 @@
     }
   }
 
-  // two-link inverse kinematics, the knee to the rear
+  // two-link inverse kinematics, the knee to the rear. The far legs' lines lie on the robot's own
   function solveLegs() {
     for (const leg of LEGS) {
+      const hipX = leg.hipX - (body && !leg.near ? FAR_BEHIND : 0);
       const dx = leg.x;
       const dy = STAND_Y - leg.lift - trunkY;
       const d = Math.hypot(dx, dy);
       const thigh =
         Math.atan2(dx, dy) + Math.acos((THIGH * THIGH + d * d - CALF * CALF) / (2 * THIGH * d));
       const topY = trunkY + HIP_DROP;
-      leg.hip = px(leg.hipX, trunkY);
-      leg.top = px(leg.hipX, topY);
-      leg.knee = px(leg.hipX + THIGH * Math.sin(thigh), topY + THIGH * Math.cos(thigh));
-      leg.foot = px(leg.hipX + dx, topY + dy);
+      leg.hip = px(hipX, trunkY);
+      leg.top = px(hipX, topY);
+      const [kneeX, kneeY] = [THIGH * Math.sin(thigh), THIGH * Math.cos(thigh)];
+      leg.knee = px(hipX + kneeX, topY + kneeY);
+      leg.foot = px(hipX + dx, topY + dy);
+      // how far forward of straight down its two links lean
+      leg.lean = { thigh: -thigh, shin: -Math.atan2(dx - kneeX, dy - kneeY) };
     }
   }
 
@@ -344,6 +357,123 @@
     ctx.strokeStyle = ink;
   }
 
+  /* ---------- the robot in squares ---------- */
+
+  // seen from its left by a lens so long that it lies on the skeleton, and no brighter than a share
+  // of the art's light, so that the skeleton shows on it
+  const HEAD_DEG = 74; // how far the mesh's head is turned from the lens, in tools/solids-shapes.js
+  const LENS_DEG = 6;
+  const BODY_GAIN = 0.58;
+  const BODY_CEILING = 0.5;
+  let body = null;
+
+  function layBody() {
+    const { under, item, lattice } = body;
+    const { mesh, view } = item;
+    const box = sketch.getBoundingClientRect();
+    const ratio = devicePixelRatio;
+    const onPixel = at => Math.round(at * ratio) / ratio - at;
+    under.style.left = onPixel(box.left) + 'px';
+    under.style.top = onPixel(box.top) + 'px';
+    under.width = Math.round(W * ratio);
+    under.height = Math.round(H * ratio);
+    under.style.width = under.width / ratio + 'px';
+    under.style.height = under.height / ratio + 'px';
+    lattice.resize({ width: W, height: H, dpr: ratio, across: innerWidth });
+    // the thighs' joints stand round the middle of the trunk, a thigh's length from the knees
+    const thighs = [1, 3, 5, 7].map(k => mesh.joints[k].pivot);
+    const middle = [0, 1, 2].map(axis => thighs.reduce((sum, at) => sum + at[axis] / 4, 0));
+    const knee = mesh.joints[2].pivot;
+    body.perMeter = Math.hypot(...knee.map((value, axis) => value - thighs[0][axis])) / THIGH;
+    const pxPerUnit = scale / body.perMeter;
+    const yaw = (view.yawDeg * Math.PI) / 180;
+    const [x, y] = px(0, HIP_DROP);
+    const originX = x - (Math.cos(yaw) * middle[0] + Math.sin(yaw) * middle[2]) * pxPerUnit;
+    const originY = y + middle[1] * pxPerUnit;
+    const w = 2 * Math.max(originX, W - originX);
+    const h = 2 * Math.max(originY, H - originY);
+    item.rect = { x: originX - w / 2, y: originY - h / 2, w, h };
+    view.distance = h / (2 * pxPerUnit * Math.tan((LENS_DEG * Math.PI) / 360));
+  }
+
+  function drawBody(shown) {
+    const { item, lattice, sheet, ink: onPage, perMeter } = body;
+    const legs = Object.fromEntries(LEGS.map(leg => [leg.name, leg.lean]));
+    window.MOTION.stand(item, item.mesh, legs, -trunkY * perMeter);
+    item.gain = BODY_GAIN * shown;
+    lattice.frame({ items: shown ? [item] : [], fog: { amount: 0, pool: null, t: 0 } });
+    onPage.drawImage(sheet, 0, 0);
+  }
+
+  function dropBody() {
+    if (!body) return;
+    body.lattice.destroy();
+    body.under.remove();
+    body = null;
+    draw();
+  }
+
+  async function bringBody() {
+    const C = window.CONSOLE;
+    if (body || !C || !C.artRuns() || forcedColors.matches) return;
+    const sheet = document.createElement('canvas');
+    const lattice = window.LATTICE.create(sheet);
+    const [linked, solids] = lattice
+      ? await Promise.all([lattice.ready, window.SOLIDS.load().catch(() => null)])
+      : [];
+    if (!linked || !solids || body) {
+      lattice?.destroy();
+      return;
+    }
+    const under = document.createElement('canvas');
+    under.setAttribute('aria-hidden', 'true');
+    sketch.prepend(under);
+    const style = getComputedStyle(band);
+    lattice.tint([
+      {
+        hue: Number(style.getPropertyValue('--hue')),
+        chroma: Number(style.getPropertyValue('--tint') || 1),
+      },
+    ]);
+    lattice.onLost(dropBody);
+    body = {
+      lattice,
+      sheet,
+      under,
+      // not told that it is opaque: a browser that then leaves out what lies behind it can leave out more
+      ink: under.getContext('2d'),
+      perMeter: 1,
+      item: {
+        mesh: solids.get('go2-side'),
+        rect: null,
+        view: { yawDeg: -90 - HEAD_DEG, pitchDeg: 0, distance: 0, fovDeg: LENS_DEG },
+        tint: 1,
+        gain: 0,
+        ceiling: BODY_CEILING,
+        settled: false,
+      },
+    };
+    layBody();
+    draw();
+  }
+
+  // its camera, joined to its LiDAR under the chin, which share a tag, and its IMU
+  function drawSensors(shown) {
+    const camera = sensorAt(CAMERA);
+    const lidar = sensorAt(LIDAR);
+    ctx.beginPath();
+    line(camera, lidar, 1);
+    ring(...lidar, 4.5);
+    stroke(shown * (0.6 + 0.4 * head.glow), 1);
+    const unit = sensorAt(IMU);
+    ctx.beginPath();
+    ctx.rect(unit[0] - 5, unit[1] - 5, 10, 10);
+    stroke(shown * (0.5 + 0.5 * imu.glow), 1);
+    ctx.beginPath();
+    ctx.arc(unit[0], unit[1], 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function drawSilhouette(shown) {
     ctx.beginPath();
     for (const leg of LEGS) {
@@ -359,8 +489,10 @@
     stroke(0.55 * shown * (1 + 0.5 * imu.glow), 1, DOTTED);
 
     ctx.beginPath();
-    ctx.moveTo(...px(-NOSE, trunkY - 0.045));
-    ctx.lineTo(...px(-BODY_L / 2 - 0.06, trunkY + 0.03));
+    ctx.moveTo(...px(-NOSE + 0.03, trunkY - 0.055));
+    ctx.lineTo(...px(-NOSE, trunkY - 0.03));
+    ctx.lineTo(...px(-NOSE + 0.01, trunkY + 0.08));
+    ctx.lineTo(...px(-NOSE + 0.05, trunkY + 0.1));
     ctx.lineTo(...px(-BODY_L / 2 + 0.02, trunkY + 0.03));
     ctx.lineTo(...px(-BODY_L / 2 + 0.02, trunkY - 0.052));
     ctx.closePath();
@@ -376,23 +508,6 @@
       ring(...leg.foot, FOOT_R * scale);
       stroke(tone, 1);
     }
-
-    const camera = px(-BODY_L / 2 - 0.068, trunkY - 0.012);
-    const lidar = px(-BODY_L / 2 - 0.04, trunkY - 0.045);
-    ctx.beginPath();
-    ctx.arc(camera[0], camera[1], 2.5, 0, Math.PI * 2);
-    ctx.globalAlpha = shown * (0.6 + 0.4 * head.glow);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(lidar[0], lidar[1], 0.028 * scale, Math.PI * 1.1, Math.PI * 1.9);
-    stroke(shown * (0.6 + 0.4 * head.glow), 1);
-    const unit = px(0.02, trunkY - 0.01);
-    ctx.beginPath();
-    ctx.rect(unit[0] - 5, unit[1] - 5, 10, 10);
-    stroke(shown * (0.5 + 0.5 * imu.glow), 1);
-    ctx.beginPath();
-    ctx.arc(unit[0], unit[1], 1.5, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   function drawSkeleton() {
@@ -438,7 +553,9 @@
     ctx.clearRect(inked.x, inked.y, inked.w, inked.h);
     solveLegs();
     drawGround(shown);
-    if (shown > 0) drawSilhouette(shown);
+    if (body) drawBody(shown);
+    else if (shown > 0) drawSilhouette(shown);
+    if (shown > 0) drawSensors(shown);
     drawSkeleton();
     drawLeaders();
   }
@@ -758,9 +875,14 @@
   }
 
   forcedColors.addEventListener('change', () => {
+    if (forcedColors.matches) dropBody();
     layout();
     draw();
   });
+
+  bringBody();
+  document.addEventListener('artready', bringBody);
+  document.addEventListener('artgone', dropBody);
 
   // the tags are placed by their width: again once the web font is in
   document.fonts.ready.then(() => {
