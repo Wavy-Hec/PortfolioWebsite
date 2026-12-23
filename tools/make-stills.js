@@ -1,7 +1,7 @@
 // Renders img/stills/ through the site's own art (js/lattice.js), at rest as reduced motion leaves
 // it and at twice the pixels: the menu with each section chosen and every project, at a desktop's
-// width and at a phone's, and the objects beside Experience's entries and Research's papers. The
-// page always shows the entries' and has the projects' for the labels of its small discs; the rest
+// width and at a phone's, the objects beside Experience's entries and Research's papers, and the
+// range at the foot of About. The page always shows the entries' and has the projects' for the labels of its small discs; the rest
 // show where the art cannot run.
 //
 //   node tools/make-stills.js      (Node 22; Playwright and its Chromium: npm install playwright)
@@ -22,6 +22,7 @@ const PHONE = { width: 390, height: 664 };
 // brightest and their glow reaches furthest
 const COLORS = 24;
 const MENU_COLORS = 40;
+const RANGE_COLORS = 72;
 // on a phone the art's canvas fades out this far under its pool
 const FADE_REM = 1.5;
 // an entry's still reaches this far past its box, for the glow to die away in (css/stills.css)
@@ -330,6 +331,11 @@ async function main() {
       });
     }
   }
+
+  // the range's strip is the width of the window, which its box passes by the scroll bar
+  await go(desk, 'about');
+  const strip = await desk.evaluate(boxOf, '.range');
+  bytes += await save(desk, 'range', strip, RANGE_COLORS);
 
   // on a phone the shelves' pool shows each project as its lit row does, and that is its page's head
   const phone = await open(browser, PHONE, true);

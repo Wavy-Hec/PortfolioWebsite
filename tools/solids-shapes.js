@@ -5,6 +5,10 @@
 const DEG = Math.PI / 180;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const smoothstep = (from, to, value) => {
+  const t = clamp((value - from) / (to - from), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
 // half sizes bx, by, bz, edges rounded by r
 function box(x, y, z, bx, by, bz, r) {
@@ -626,6 +630,115 @@ function disc() {
   };
 }
 
+// the range at the foot of About: flat-faced mountains and the hills before them, out past both sides
+// of the widest window. Each is given by where it stands, x and z, its height and its width
+const RANGE = [
+  [0, -0.1, 1.3, 1.0],
+  [-0.82, 0.08, 0.84, 0.72],
+  [-1.62, -0.2, 1.04, 0.84],
+  [-2.46, 0.06, 0.7, 0.72],
+  [-3.3, -0.18, 0.88, 0.84],
+  [-4.2, 0.04, 0.56, 0.74],
+  [-5.05, -0.15, 0.7, 0.84],
+  [-5.95, 0.05, 0.46, 0.76],
+  [-6.8, -0.1, 0.56, 0.8],
+  [0.78, 0.1, 0.76, 0.68],
+  [1.5, -0.2, 0.96, 0.78],
+  [2.32, 0.05, 0.6, 0.72],
+  [3.12, -0.16, 0.76, 0.8],
+  [4.02, 0.04, 0.48, 0.74],
+  [4.88, -0.14, 0.62, 0.82],
+  [5.8, 0.05, 0.42, 0.76],
+  [6.7, -0.1, 0.5, 0.8],
+  [-5.5, 0.62, 0.36, 0.86],
+  [-3.75, 0.6, 0.42, 0.9],
+  [-2.02, 0.64, 0.44, 0.84],
+  [-0.4, 0.62, 0.48, 0.86],
+  [1.16, 0.64, 0.42, 0.84],
+  [2.8, 0.6, 0.4, 0.88],
+  [4.5, 0.62, 0.36, 0.86],
+];
+const RANGE_PITCH_DEG = 7;
+const RANGE_SIDES = 14;
+// rings down a mountain's side: the share of its height each stands at, and of its width
+const RANGE_RINGS = [
+  [0.8, 0.13],
+  [0.55, 0.36],
+  [0.28, 0.66],
+  [0, 1.04],
+];
+// a low sun from the left. Snow lies on the faces turned to it from about this height up, and the
+// mist takes the foot
+const LOW_SUN = [-0.77, 0.45, 0.45];
+const SNOW_FROM = 0.42;
+const MIST_TO = 0.42;
+// the lattice's light, and the way from it to the lens
+const SUN = [-0.55, 0.7, 0.45].map(value => value / Math.hypot(0.55, 0.7, 0.45));
+const TO_LENS = (() => {
+  const across = [0, 0, 1].map((value, axis) => value - SUN[2] * SUN[axis]);
+  return across.map(value => value / Math.hypot(...across));
+})();
+// the normal the lattice lights at a tone from 0.16 to 0.82. One shorter than 1 darkens it further
+function tonedNormal(tone, length) {
+  const toSun = clamp((tone - 0.16) / 0.66, 0, 1);
+  const toLens = Math.sqrt(1 - toSun * toSun);
+  const [x, y, z] = SUN.map((value, axis) => length * (value * toSun + TO_LENS[axis] * toLens));
+  // the lens looks down on the range, and the light is the lens's own
+  const cp = Math.cos(RANGE_PITCH_DEG * DEG);
+  const sp = Math.sin(RANGE_PITCH_DEG * DEG);
+  return [x, y * cp + z * sp, z * cp - y * sp];
+}
+function range() {
+  const positions = [];
+  const normals = [];
+  const triangles = [];
+  const face = (corners, chance) => {
+    const [a, b, c] = corners;
+    const [u, v] = [b, c].map(p => p.map((value, axis) => value - a[axis]));
+    const across = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    // a mountain's faces all look up, and those behind it are never seen
+    const size = Math.hypot(...across) * (across[1] < 0 ? -1 : 1);
+    const n = across.map(value => value / size);
+    if (n[2] + n[1] * Math.tan(RANGE_PITCH_DEG * DEG) < 0) return;
+    const lit = Math.max(0, n[0] * LOW_SUN[0] + n[1] * LOW_SUN[1] + n[2] * LOW_SUN[2]);
+    const middle = (a[1] + b[1] + c[1]) / 3;
+    const snow = lit > 0.6 && middle > SNOW_FROM + 0.36 * (chance - 0.5);
+    const tone = snow ? 0.82 : 0.2 + 0.42 * smoothstep(0.1, 0.7, lit);
+    for (const corner of corners) {
+      triangles.push(positions.length / 3);
+      positions.push(...corner);
+      normals.push(...tonedNormal(tone, smoothstep(0, MIST_TO, corner[1])));
+    }
+  };
+  RANGE.forEach(([cx, cz, height, wide], m) => {
+    const rings = RANGE_RINGS.map(([up, out], ring) =>
+      Array.from({ length: RANGE_SIDES }, (_, k) => {
+        const angle = (2 * Math.PI * (k + 0.6 * hash3(k, m, 1))) / RANGE_SIDES;
+        // every other side is a ridge, and stands out over the gullies beside it
+        const fold = up ? (k % 2 ? 0.78 : 1.18) : 1;
+        const reach = wide * out * fold * (0.86 + 0.28 * hash3(k, m, 2 + ring));
+        const y = height * up * (0.86 + 0.28 * hash3(k, m, 6 + ring));
+        return [cx + reach * Math.cos(angle), y, cz + 0.8 * reach * Math.sin(angle)];
+      }),
+    );
+    const top = [cx, height, cz];
+    for (let k = 0; k < RANGE_SIDES; k++) {
+      const next = (k + 1) % RANGE_SIDES;
+      face([top, rings[0][k], rings[0][next]], hash3(k, m, 11));
+      for (let ring = 1; ring < rings.length; ring++) {
+        const [above, below] = [rings[ring - 1], rings[ring]];
+        face([above[k], below[k], below[next]], hash3(k, m, 11 + ring));
+        face([above[k], below[next], above[next]], hash3(k, m, 14 + ring));
+      }
+    }
+  });
+  return {
+    positions: Float64Array.from(positions),
+    normals: Float64Array.from(normals),
+    triangles: Int32Array.from(triangles),
+  };
+}
+
 // each object turned to show its designed side to the lens at yaw 0, from its pitch
 const FIELDS = {
   drone: { field: tipped(turned(drone, 8), 10), pitchDeg: 60 },
@@ -649,7 +762,10 @@ const FIELDS = {
   chip: { field: tipped(turned(chip, -30), -8), pitchDeg: 14 },
 };
 // drawn as a mesh, normals and all
-const MESHES = { desktop: { mesh: disc, pitchDeg: 10 } };
+const MESHES = {
+  desktop: { mesh: disc, pitchDeg: 10 },
+  range: { mesh: range, pitchDeg: RANGE_PITCH_DEG, centered: true },
+};
 const SEAL = { field: seal, pitchDeg: 15 };
 
 // thigh and calf angles in radians: one diagonal pair planted and pushing back, one swinging

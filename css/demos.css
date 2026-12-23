@@ -1,5 +1,5 @@
-/* The demos: FlowCount's plate, the footage, the paper's results, the two sketches, the summit and
-   the hidden game's alert */
+/* The demos: FlowCount's plate, the footage, the paper's results, the two sketches, the disc browser
+   and the hidden game's alert */
 
 /* FlowCount's plate (js/sumi-track.js) draws its own ground; its box holds its place until then */
 .track {
@@ -72,33 +72,6 @@
   }
 }
 
-/* the summit (js/sumi-ridge.js), out to the screen's edges, veiled until it is painted */
-.ridge {
-  position: relative;
-  height: clamp(200px, 46vh, 56vw);
-  margin: 0 calc(-1 * var(--gutter));
-  overflow: hidden;
-  pointer-events: none;
-}
-.ridge canvas {
-  position: absolute;
-  left: 0;
-  width: 100%;
-}
-.ridge .mist {
-  width: 200%;
-}
-.ridge::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--field);
-  transition: opacity 0.9s;
-}
-.ridge.painted::after {
-  opacity: 0;
-}
-
 /* the alert that answers the dial, before the hidden game opens (js/sumi.js) */
 .mgs-alert {
   position: fixed;
@@ -146,9 +119,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ridge::after {
-    transition: none;
-  }
   .mgs-alert {
     animation: none;
   }

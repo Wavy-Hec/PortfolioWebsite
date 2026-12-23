@@ -12,8 +12,8 @@ dependencies.
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `index.html`                                            | The page: the menu and a screen each for Projects, every project, Experience, Research, About and the résumé                      |
 | `css/console.css`                                       | The console's look: the field between its two bands, the type and colors, the menu, the shelves and a project's page              |
-| `css/pages.css`                                         | The screens that are read: Experience, Research, the résumé and About                                                             |
-| `css/demos.css`                                         | The figures: FlowCount's plate, the footage, the paper's results, the sketches, the disc browser, the summit                      |
+| `css/pages.css`                                         | The screens that are read: Experience, Research, the résumé, and About with the mountains at its foot                             |
+| `css/demos.css`                                         | The figures: FlowCount's plate, the footage, the paper's results, the sketches and the disc browser                               |
 | `css/stills.css`                                        | The art's stills in their boxes: always beside an entry, elsewhere where the art cannot run and without scripting                 |
 | `js/console.js`                                         | The screens and their addresses in the hash, and the keys, pointer and touch that move through them                               |
 | `js/console-scenes.js`                                  | What the art shows on each screen, and in which color                                                                             |
@@ -29,7 +29,6 @@ dependencies.
 | `js/sumi-results.js`                                    | The ICMLA paper's results                                                                                                         |
 | `js/sumi-search.js`                                     | The search toy: one room, three memories                                                                                          |
 | `js/discs.js`                                           | The small disc browser on the desktop project's page                                                                              |
-| `js/sumi-ridge.js`                                      | The summit at the foot of About                                                                                                   |
 | `js/game.js`                                            | A hidden game, fetched only when someone finds it                                                                                 |
 | `img/`                                                  | The About photograph, the hidden game's codec portrait, the link-preview card, the old project plates                             |
 | `img/stills/`                                           | The art's stills, which `tools/make-stills.js` draws                                                                              |

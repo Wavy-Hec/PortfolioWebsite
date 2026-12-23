@@ -918,8 +918,8 @@ function build(name) {
     );
   }
   if (MESHES[name]) {
-    const { mesh, pitchDeg } = MESHES[name];
-    return { ...fitted(mesh(), pitchDeg, SAVE_VIEWS), pitchDeg };
+    const { mesh, pitchDeg, centered } = MESHES[name];
+    return { ...fitted(mesh(), pitchDeg, centered ? null : SAVE_VIEWS), pitchDeg };
   }
   if (name === 'seal') {
     // the startup docks the seal by the middle of its box

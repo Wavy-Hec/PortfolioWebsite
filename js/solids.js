@@ -79,9 +79,9 @@
   }
 
   // the lens distance at which the solid fills at most FILL of a w x h box as it rocks or turns
-  function distance(mesh, w, h, around = false) {
+  function distance(mesh, w, h, around = false, fovDeg = FOV_DEG) {
     if (!(w > 0 && h > 0)) throw new RangeError(`no solid fits a ${w} x ${h} box`);
-    const reach = FILL * Math.tan((FOV_DEG / 2) * DEG);
+    const reach = FILL * Math.tan((fovDeg / 2) * DEG);
     let farthest = 0;
     eachTurned(mesh, yawsOf(around), (x, y, z) => {
       farthest = Math.max(farthest, z + Math.max(Math.abs(y), (Math.abs(x) * h) / w) / reach);

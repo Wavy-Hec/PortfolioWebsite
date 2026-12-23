@@ -1,6 +1,8 @@
 /* Pictures of the art (tools/make-stills.js): the entries of Experience and Research always have
    theirs, and the rest show where the art cannot run (html.stills) or without scripting */
-html.js:not(.stills) :is(.pool, .slot-art, .lead .entry-art, .stage, .save-art > picture) .still,
+html.js:not(.stills)
+  :is(.pool, .slot-art, .lead .entry-art, .stage, .save-art > picture, .range)
+  .still,
 .pool > picture:not(.on),
 html.js .save-art.demo > picture {
   display: none;
@@ -48,6 +50,13 @@ html.js .save-art.demo > picture {
 .save-art > picture .still {
   width: 100%;
   height: auto;
+}
+/* the summit stands where the art has it */
+.range .still {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 100%;
 }
 @media (width < 1025px) {
   html.stills .save-art:not(.demo) {

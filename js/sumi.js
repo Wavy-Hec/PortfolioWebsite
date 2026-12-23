@@ -109,7 +109,6 @@
     ['.drive', 'js/sumi-xray.js?v=18'],
     ['.discs', 'js/discs.js?v=1'],
     ['.track', 'js/sumi-track.js?v=8'],
-    ['.ridge', 'js/sumi-ridge.js?v=3'],
   ];
   const waiting = new Map();
   for (const [selector, src] of LAZY_SCRIPTS) {

@@ -112,8 +112,11 @@ uniform vec3 at;
 uniform vec3 size;
 out vec3 viewPosition;
 out vec3 viewNormal;
+// a normal shorter than 1 darkens its corner by as much; one stored in whole steps is near enough 1
+out float share;
 
 void main() {
+  share = min(1.02 * length(normal), 1.0);
   vec4 placed = view * vec4(position * size + at, 1.0);
   viewPosition = placed.xyz;
   viewNormal = mat3(view) * (normal / size);
@@ -130,6 +133,7 @@ uniform float focus;
 uniform float tint;
 in vec3 viewPosition;
 in vec3 viewNormal;
+in float share;
 out vec4 tone;
 
 const vec3 LIGHT = normalize(vec3(-0.55, 0.7, 0.45));
@@ -143,7 +147,7 @@ void main() {
   // the fog's depth grows from 0.85 of the way to what the lens looks at
   float depth = clamp((length(viewPosition) / focus - 0.85) * 0.4, 0.0, 1.0);
   // never 0, which marks a sample no item covers
-  float lit = max(min(shade * gain * pow(1.0 - depth, 3.0), ceiling), 1.0 / 255.0);
+  float lit = max(min(shade * share * gain * pow(1.0 - depth, 3.0), ceiling), 1.0 / 255.0);
   tone = vec4(lit, tint, 0.0, 1.0);
 }`;
 

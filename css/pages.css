@@ -297,7 +297,7 @@ section.screen[data-route='research'] > .entry p:not([class]) {
   }
 }
 
-/* About: the photograph, his own words, the summit, and how to reach him */
+/* About: the photograph, his own words, how to reach him, and a range of mountains to stand on */
 .about-top {
   display: grid;
   gap: 1.5rem;
@@ -359,9 +359,6 @@ section.screen[data-route='research'] > .entry p:not([class]) {
   display: grid;
   gap: 1.25rem;
 }
-.brand {
-  max-width: 44ch;
-}
 .cols ul {
   display: flex;
   flex-wrap: wrap;
@@ -375,6 +372,14 @@ section.screen[data-route='research'] > .entry p:not([class]) {
 }
 .freq {
   margin-left: auto;
+}
+/* the range runs out past the window's edges and stands on the band */
+.range {
+  position: relative;
+  height: clamp(11.5rem, 40vh, 24rem);
+  margin: 1.5rem calc(-1 * var(--gutter)) calc(-1 * var(--pad));
+  overflow: hidden;
+  pointer-events: none;
 }
 @media (width >= 1025px) and (aspect-ratio >= 1) {
   .about-top {

@@ -13,6 +13,8 @@
   // an object's square in its pool, in radii, and in cells at most where the frame stands at its
   // own size, 1rem to 16 px: drawn larger, the squares read as a dithered picture
   const OBJECT_SPAN = 1.95;
+  // the menu's stands out over its cloud
+  const MENU_SPAN = 2.6;
   const MOST_CELLS = 120;
   const REM_PX = 16;
   // the fog stops 16 px before the selection mark, which hangs 19 px left of the type, and a
@@ -59,11 +61,14 @@
       : null;
   }
 
-  function poolAt(x, y, room) {
+  function mostSide() {
     const { pitch } = window.LATTICE.table(devicePixelRatio, innerWidth);
     const grown = parseFloat(getComputedStyle(document.documentElement).fontSize) / REM_PX;
-    const most = (MOST_CELLS * grown * pitch) / devicePixelRatio / OBJECT_SPAN;
-    const r = Math.min(room / FOG_REACH, most);
+    return (MOST_CELLS * grown * pitch) / devicePixelRatio;
+  }
+
+  function poolAt(x, y, room) {
+    const r = Math.min(room / FOG_REACH, mostSide() / OBJECT_SPAN);
     return r > 0 ? { x, y, r } : null;
   }
 
@@ -82,8 +87,8 @@
     };
   }
 
-  function squareIn(pool) {
-    const side = OBJECT_SPAN * pool.r;
+  function squareIn(pool, span = OBJECT_SPAN) {
+    const side = Math.min(span * pool.r, mostSide());
     return { x: pool.x - side / 2, y: pool.y - side / 2, w: side, h: side };
   }
 
@@ -120,7 +125,7 @@
           const y = screen.getBoundingClientRect().top + area.height / 2;
           pool = poolAt(x, y, Math.min(left - TYPE_CLEAR_PX - x, area.height / 2 - EDGE_CLEAR_PX));
         }
-        const square = pool && squareIn(pool);
+        const square = pool && squareIn(pool, MENU_SPAN);
         return { pool, boxes: items.map(() => square) };
       },
     };
@@ -208,10 +213,41 @@
     };
   }
 
+  // the range at the foot of About, through a long lens, which keeps its far sides as tall as its
+  // middle. Its height is its strip's whatever the window's width; its foot stands below the strip's,
+  // in mist
+  const RANGE_FOV_DEG = 8;
+  const RANGE_ASPECT = 14;
+  const RANGE_TALL = 1.22;
+  const RANGE_RAISED = 0.08;
+  // the summit stands under the words, or in the middle of a phone
+  const SUMMIT_AT = 0.62;
+  function about(screen) {
+    const strip = screen.querySelector('.range');
+    return {
+      objects: [object(strip, { fovDeg: RANGE_FOV_DEG })],
+      misty: true,
+      place() {
+        const box = boxOf(strip);
+        const h = RANGE_TALL * box.h;
+        const w = RANGE_ASPECT * h;
+        const summit = box.x + box.w * (C.PHONE.matches ? 0.5 : SUMMIT_AT);
+        const r = box.h / 2 / FOG_REACH;
+        return {
+          pool: { x: box.x + box.w / 2, y: box.y + 0.86 * box.h, r, stretch: (1.2 * box.w) / box.h },
+          boxes: [{ x: summit - w / 2, y: box.y - RANGE_RAISED * box.h, w, h }],
+          head: box.y,
+          foot: box.y + box.h,
+        };
+      },
+    };
+  }
+
   function sceneOf(route) {
     if (route === '') return menu;
     if (route === 'work') return work;
     if (route === 'experience' || route === 'research') return entries;
+    if (route === 'about') return about;
     if (route.startsWith('work/')) return save;
     return null;
   }

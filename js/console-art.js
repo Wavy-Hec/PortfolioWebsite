@@ -163,13 +163,14 @@
     actor.fitted = fit;
     item.mesh = actor.mesh;
     item.view.pitchDeg = actor.mesh.pitchDeg;
-    item.view.fovDeg = window.SOLIDS.FOV_DEG;
+    item.view.fovDeg = actor.fovDeg || window.SOLIDS.FOV_DEG;
     if (actor.framed) {
       const framed = window.SOLIDS.frame(actor.mesh, box.w, box.h, actor.turns);
       item.view.distance = framed.distance;
       actor.shift = { x: -framed.dx, y: -framed.dy };
     } else {
-      item.view.distance = window.SOLIDS.distance(actor.mesh, box.w, box.h, actor.turns);
+      const { distance } = window.SOLIDS;
+      item.view.distance = distance(actor.mesh, box.w, box.h, actor.turns, item.view.fovDeg);
     }
   }
 
@@ -186,6 +187,7 @@
     const draws = placed.pool || placed.boxes.some(Boolean);
     const sticks = scene.sticky && getComputedStyle(scene.sticky).position === 'sticky';
     const foot = !film && draws && placed.foot;
+    const fromTop = y => y - area.top + scroller.scrollTop;
     const lid = Boolean(foot && scene.lid);
     const held = film || !draws || sticks || lid || (!foot && content.height <= area.height + 0.5);
     const top = Math.ceil((area.top * dpr) / step) * step;
@@ -195,9 +197,14 @@
     const space = whole(area.bottom * dpr - top);
     const tall = Math.min(whole((content.height - inset) * dpr), whole(MOST_DEVICE_PX));
     let height = held ? space : tall;
-    if (foot) {
+    // a strip starts at its own top; the rest start at the screen's
+    const strip = Boolean(foot && placed.head);
+    const head = strip ? whole((fromTop(placed.head) - inset) * dpr) : 0;
+    if (strip) {
+      height = whole((fromTop(foot) - inset) * dpr) - head;
+    } else if (foot) {
       const rem = parseFloat(getComputedStyle(root).fontSize);
-      const below = foot - area.top + (lid ? 0 : scroller.scrollTop) + LID_FADE_REM * rem;
+      const below = (lid ? foot - area.top : fromTop(foot)) + LID_FADE_REM * rem;
       height = whole((below - inset) * dpr);
     }
     // whole cells above the screens' own, so that no square moves when the menu's takes its place
@@ -206,10 +213,10 @@
     height += lead;
     picture.above = lead / pitch;
     canvas.style.position = held ? 'fixed' : 'absolute';
-    canvas.classList.toggle('pool-only', Boolean(foot));
+    canvas.classList.toggle('pool-only', Boolean(foot) && !strip);
     canvas.classList.toggle('lid', lid);
     canvas.classList.toggle('blank', !film && !draws);
-    canvas.style.top = (held ? (top - lead) / dpr : inset) + 'px';
+    canvas.style.top = (held ? (top - lead) / dpr : inset + head / dpr) + 'px';
     canvas.style.width = width / dpr + 'px';
     canvas.style.height = height / dpr + 'px';
 
@@ -270,7 +277,7 @@
       item.ceiling = REST_CEILING + (1 - REST_CEILING) * actor.light;
       item.settled = lit === 1 && (S.REDUCED || !moves(actor));
       items.push(item);
-      fog.well = Math.max(fog.well, glow * actor.shown);
+      if (!scene.misty) fog.well = Math.max(fog.well, glow * actor.shown);
     }
     fog.pool = pool;
     fog.amount = pool ? FOG_AMOUNT * smoothstep(0, FOG_WHOLE_AT, up) : 0;
