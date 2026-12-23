@@ -53,6 +53,7 @@
       for (const [href, as] of [
         ['js/lattice.js?v=11', 'script'],
         ['js/solids.js?v=4', 'script'],
+        ['js/motion.js?v=1', 'script'],
         ['media/solids.bin?v=3', 'fetch'],
       ]) {
         const art = document.createElement('link');
@@ -78,7 +79,7 @@
   <!-- the page is dark already: Dark Reader leaves its colors alone -->
   <meta name="darkreader-lock">
   <title>Hector Lugo III — Machine Learning Researcher</title>
-  <meta name="description" content="M.S. Computer Science student at UTRGV. Reinforcement learning and vision: legged robots, multi-camera video at AFRL, smart-grid signals at INL.">
+  <meta name="description" content="M.S. in Computer Science, UTRGV. Reinforcement learning and vision: legged robots, multi-camera video with AFRL and UT Austin, smart-grid signals at INL.">
   <link rel="canonical" href="https://wavy-hec.github.io/PortfolioWebsite/">
   <meta property="og:title" content="Hector Lugo III — Machine Learning Researcher">
   <meta property="og:description" content="Reinforcement-learning and vision systems: legged robots, multi-camera video, smart-grid signals.">
@@ -113,6 +114,7 @@
   <script src="js/sumi.js?v=34" defer></script>
   <script src="js/console-scenes.js?v=14" defer></script>
   <script src="js/console-art.js?v=21" defer></script>
+  <script src="js/console-entries.js?v=1" defer></script>
   <script src="js/startup.js?v=3" defer></script>
   <script type="application/ld+json">
   {
@@ -121,8 +123,7 @@
     "name": "Hector Lugo III",
     "url": "https://wavy-hec.github.io/PortfolioWebsite/",
     "image": "https://wavy-hec.github.io/PortfolioWebsite/img/og-card.png?v=9",
-    "description": "M.S. Computer Science student at UTRGV working on reinforcement learning and vision systems for robots.",
-    "worksFor": { "@type": "Organization", "name": "The University of Texas Rio Grande Valley" },
+    "description": "M.S. in Computer Science from UTRGV, working on reinforcement learning and vision systems for robots.",
     "alumniOf": { "@type": "CollegeOrUniversity", "name": "The University of Texas Rio Grande Valley" },
     "email": "mailto:hlugo576@gmail.com",
     "knowsAbout": ["Reinforcement Learning", "Computer Vision", "Vision-Language Models", "Robotics"],
@@ -160,8 +161,8 @@
     <!-- menu -->
     <section class="screen" data-route="" aria-labelledby="headline">
       <h2 class="screen-h" id="headline" tabindex="-1"><span class="l">Teaching machines</span> <span class="l">to see, and to decide.</span></h2>
-      <p class="sub"><span class="who">Hector Lugo III.</span> M.S. Computer Science student, UTRGV. I&nbsp;build reinforcement-learning and vision&nbsp;systems<span class="more">: legged robots at UTRGV, multi-camera video with the Air Force Research Laboratory, smart-grid signals at Idaho National&nbsp;Laboratory</span>.</p>
-      <p class="status">Graduating December&nbsp;2026, open to <span class="nw">full-time</span> roles and PhD opportunities</p>
+      <p class="sub"><span class="who">Hector Lugo III.</span> M.S. in Computer Science, UTRGV, December&nbsp;2026. I&nbsp;build reinforcement-learning and vision&nbsp;systems<span class="more">: legged robots at UTRGV, multi-camera video with the Air Force Research Laboratory and UT&nbsp;Austin, smart-grid signals at Idaho National&nbsp;Laboratory</span>.</p>
+      <p class="status">Open to full-time robotics and ML roles, and to PhD&nbsp;opportunities</p>
       <div class="pool" aria-hidden="true">
         <picture class="on" data-for="work">
           <source media="(width < 720px)" srcset="img/stills/menu-phone.png" width="390" height="137">
@@ -189,13 +190,13 @@
           <li>
             <a class="item" href="#work" data-object="go2-stand">
               <span class="item-name">Projects</span>
-              <span class="item-value"><span class="value-name" aria-hidden="true">Projects</span>A search-and-rescue drone, a robot dog steered by a vision-language model, FlowCount and 11&nbsp;more.</span>
+              <span class="item-value"><span class="value-name" aria-hidden="true">Projects</span>A search-and-rescue drone, a robot dog steered by a vision-language model, FlowCount and 12&nbsp;more.</span>
             </a>
           </li>
           <li>
             <a class="item" href="#experience" data-object="g1">
               <span class="item-name">Experience</span>
-              <span class="item-value"><span class="value-name" aria-hidden="true">Experience</span>AFRL, Idaho National Laboratory and UTRGV, with my education and technical&nbsp;skills.</span>
+              <span class="item-value"><span class="value-name" aria-hidden="true">Experience</span>UT Austin, AFRL, Idaho National Laboratory and UTRGV, with my education and technical&nbsp;skills.</span>
             </a>
           </li>
           <li>
@@ -258,10 +259,10 @@
         <section class="shelf" aria-labelledby="shelf-2">
           <h3 class="shelf-h" id="shelf-2">Vision and data</h3>
           <div class="shelf-row">
-            <a class="slot" href="#work/flowcount" data-slug="flowcount" data-object="flowcount">
-              <span class="slot-art"><img class="still" src="img/stills/work-flowcount.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="slot-title">FlowCount Traffic Counter</span>
-              <span class="slot-line">Counts traffic live from a webcam, a video or an RTSP stream.</span>
+            <a class="slot" href="#work/multicam" data-slug="multicam" data-object="multicam">
+              <span class="slot-art"><img class="still" src="img/stills/work-multicam.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">MultiCam Video QA</span>
+              <span class="slot-line">Tests how well vision-language models answer questions that need more than one camera. The code behind my master’s thesis.</span>
             </a>
             <a class="slot" href="#work/denoise" data-slug="denoise" data-object="denoise">
               <span class="slot-art"><img class="still" src="img/stills/work-denoise.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
@@ -286,17 +287,22 @@
           </div>
         </section>
         <section class="shelf" aria-labelledby="shelf-3">
-          <h3 class="shelf-h" id="shelf-3">Built for fun</h3>
+          <h3 class="shelf-h" id="shelf-3">Personal projects</h3>
           <div class="shelf-row">
-            <a class="slot" href="#work/desktop" data-slug="desktop" data-object="desktop">
-              <span class="slot-art"><img class="still" src="img/stills/work-desktop.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="slot-title">A Console-Style Linux Desktop</span>
-              <span class="slot-line">The desktop on my two Linux machines, set up like an old game console, from the boot menu to the shutdown.</span>
+            <a class="slot" href="#work/flowcount" data-slug="flowcount" data-object="flowcount">
+              <span class="slot-art"><img class="still" src="img/stills/work-flowcount.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">FlowCount Traffic Counter</span>
+              <span class="slot-line">Counts traffic live from a webcam, a video or an RTSP stream.</span>
             </a>
             <a class="slot" href="#work/poker" data-slug="poker" data-object="poker">
               <span class="slot-art"><img class="still" src="img/stills/work-poker.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">Poker RL</span>
               <span class="slot-line">A self-play agent for 6-max no-limit hold’em, on a poker table in the browser.</span>
+            </a>
+            <a class="slot" href="#work/desktop" data-slug="desktop" data-object="desktop">
+              <span class="slot-art"><img class="still" src="img/stills/work-desktop.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">A Console-Style Linux Desktop</span>
+              <span class="slot-line">The desktop on my two Linux machines, set up like an old game console, from the boot menu to the shutdown.</span>
             </a>
             <a class="slot" href="#work/chess" data-slug="chess" data-object="chess">
               <span class="slot-art"><img class="still" src="img/stills/work-chess.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span>
@@ -378,22 +384,28 @@
           <a class="act ctl" href="https://github.com/Wavy-Hec/VLM" rel="noopener">Code<span class="sr-only">: VLM navigation</span></a>
         </p>
         <ul class="points">
+          <li>The Go2 reached <b>96%</b> of targets in moderate scenes and <b>63%</b> in hard ones.</li>
           <li>On synthetic test images the model reads the heading to a target with a mean error of about <b>2.5°</b>.</li>
           <li>Stopping by its bounding box succeeds in <b>79 to 86%</b> of runs, against <b>8 to 14%</b> when it is asked directly.</li>
           <li>The follow-up adds a memory it can revise: it drops a stale belief when a new view contradicts it, so it can search for a target it has lost.</li>
         </ul>
         <dl class="save-meta">
           <div><dt>Year</dt><dd>2026</dd></div>
-          <div><dt>Published</dt><dd>IEEE ICMLA 2026, accepted</dd></div>
+          <div><dt>Published</dt><dd>IEEE ICMLA 2026</dd></div>
           <div><dt>Built with</dt><dd>Qwen3-VL, PPO, MuJoCo</dd></div>
         </dl>
       </div>
       <div class="save-art">
         <picture>
-          <source media="(width < 720px)" srcset="img/stills/vlm-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/vlm.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+          <source media="(width < 1025px)" srcset="img/stills/vlm-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/vlm-phone.png" width="390" height="196" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
+      <figure class="save-show clip" style="--shape: 1.000">
+        <video muted playsinline loop preload="none" width="560" height="560" poster="media/go2-camera.jpg" data-src="media/go2-camera.mp4" aria-label="The view from the Go2’s camera in MuJoCo: it walks past a blue couch and a bookcase, up to a wooden chair"></video>
+        <button type="button" class="hold ctl"><span>Pause</span><span class="sr-only"> the footage</span></button>
+        <figcaption>What the robot’s camera sees on its way to a chair. In this clip the simulator gives the directions, not the model.</figcaption>
+      </figure>
       <div class="save-more">
         <div class="search" id="search">
           <h3 class="fig-h" id="h-search">A memory that can be revised</h3>
@@ -534,7 +546,7 @@
         </ul>
         <dl class="save-meta">
           <div><dt>Where</dt><dd>In simulation</dd></div>
-          <div><dt>Built with</dt><dd>LocoMuJoCo, MuJoCo, JAX</dd></div>
+          <div><dt>Built with</dt><dd>loco-mujoco, JAX</dd></div>
         </dl>
       </div>
       <div class="save-art">
@@ -555,11 +567,11 @@
         </p>
         <ul class="points">
           <li>Environments for training PPO locomotion and navigation policies.</li>
-          <li>LocoMuJoCo for imitation learning and for benchmarking.</li>
+          <li>It takes in loco-mujoco for imitation learning and for benchmarking.</li>
         </ul>
         <dl class="save-meta">
           <div><dt>Where</dt><dd>In simulation</dd></div>
-          <div><dt>Built with</dt><dd>Isaac Lab, LocoMuJoCo</dd></div>
+          <div><dt>Built with</dt><dd>Isaac Lab, loco-mujoco</dd></div>
         </dl>
       </div>
       <div class="save-art">
@@ -570,36 +582,32 @@
       </div>
     </section>
 
-    <!-- flowcount -->
-    <section class="screen" data-route="work/flowcount" data-object="flowcount" aria-labelledby="work/flowcount">
+    <!-- multicam -->
+    <section class="screen" data-route="work/multicam" data-object="multicam" aria-labelledby="work/multicam">
       <div class="save-text">
-        <h2 class="screen-h" id="work/flowcount" tabindex="-1">FlowCount Traffic Counter</h2>
-        <p class="save-line">Counts traffic live from a webcam, a video or an RTSP stream.</p>
+        <h2 class="screen-h" id="work/multicam" tabindex="-1">MultiCam Video QA</h2>
+        <p class="save-line">Tests how well vision-language models answer questions that need more than one camera. The code behind my master’s thesis.</p>
         <p class="save-links">
-          <a class="act main ctl" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">Code<span class="sr-only">: FlowCount</span></a>
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">Code<span class="sr-only">: MultiCam</span></a>
+          <a class="act ctl" href="#in-progress">What comes next</a>
         </p>
         <ul class="points">
-          <li>YOLO11 detections feed a ByteTrack-style tracker: a Kalman filter and Hungarian matching.</li>
-          <li>Counts line crossings, flags wrong-way vehicles, and measures zone occupancy and dwell time.</li>
-          <li>A web dashboard over WebSockets, heatmaps, CSV and SQLite export, a Docker deploy and CI.</li>
+          <li>Finding the right moment is the bottleneck: the correct frames raised accuracy from <b>43.9% to 61.6%</b>, while no retrieval method reliably beat evenly spaced frames.</li>
+          <li>One model that sees all the cameras beat summaries of each camera by <b>6 to 17</b> points.</li>
+          <li>The model writes its own search queries, and SigLIP and ViCLIP retrieve the matching frames and clips.</li>
+          <li>Measured on <b>650K+</b> answers with paired tests, after filtering out questions that can be answered from the text alone.</li>
         </ul>
         <dl class="save-meta">
-          <div><dt>Built with</dt><dd>YOLO11, OpenCV, FastAPI, Docker</dd></div>
+          <div><dt>Year</dt><dd>2026</dd></div>
+          <div><dt>Where</dt><dd>Air Force Research Laboratory, UTRGV</dd></div>
+          <div><dt>Built with</dt><dd>Qwen3-VL, InternVL3, SigLIP, ViCLIP, SLURM</dd></div>
         </dl>
       </div>
-      <div class="save-art demo">
+      <div class="save-art">
         <picture>
-          <source media="(width < 720px)" srcset="img/stills/flowcount-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/flowcount.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+          <source media="(width < 720px)" srcset="img/stills/multicam-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/multicam.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
-        <figure class="track">
-          <div class="plate">
-            <canvas aria-hidden="true"></canvas>
-            <p class="sr-only" hidden>FlowCount’s tracker following synthetic traffic, two lanes each way. Vehicles pass under an overpass, where the detector cannot see them and the tracker keeps their numbers. A line across the road counts each direction and flags a car driving the wrong way. With raw detections on, the detector’s own boxes show under the tracks: they shift from frame to frame and vanish under the overpass, where the tracks carry on. <span class="totals"></span></p>
-          </div>
-          <button type="button" class="raw ctl" aria-pressed="false"><span>Raw detections</span></button>
-          <figcaption>Real tracker, synthetic traffic</figcaption>
-        </figure>
       </div>
     </section>
 
@@ -613,6 +621,7 @@
         </p>
         <ul class="points">
           <li>Cut training time by over <b>93%</b>, from <b>30&nbsp;days</b> to <b>1–2&nbsp;days</b>, through signal preprocessing and parallel computing.</li>
+          <li>The pipeline turns raw sensor signals into spectrograms for training and evaluation.</li>
           <li>Built during my internship as a machine learning engineer.</li>
         </ul>
         <dl class="save-meta">
@@ -745,6 +754,71 @@
       </div>
     </section>
 
+    <!-- flowcount -->
+    <section class="screen" data-route="work/flowcount" data-object="flowcount" aria-labelledby="work/flowcount">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/flowcount" tabindex="-1">FlowCount Traffic Counter</h2>
+        <p class="save-line">Counts traffic live from a webcam, a video or an RTSP stream.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">Code<span class="sr-only">: FlowCount</span></a>
+        </p>
+        <ul class="points">
+          <li>YOLO11 finds the vehicles, and a custom SORT-style tracker follows them: a Kalman filter, Hungarian assignment and two-stage matching keep an ID through occlusions of up to <b>30</b> frames.</li>
+          <li>Counts line crossings, flags wrong-way vehicles, and measures zone occupancy and dwell time.</li>
+          <li>A web dashboard over WebSockets, heatmaps, CSV and SQLite export, a Docker deploy and CI.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Year</dt><dd>2026</dd></div>
+          <div><dt>Built with</dt><dd>YOLO11, OpenCV, FastAPI, Docker</dd></div>
+        </dl>
+      </div>
+      <div class="save-art demo">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/flowcount-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/flowcount.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+        <figure class="track">
+          <div class="plate">
+            <canvas aria-hidden="true"></canvas>
+            <p class="sr-only" hidden>FlowCount’s tracker following synthetic traffic, two lanes each way. Vehicles pass under an overpass, where the detector cannot see them and the tracker keeps their numbers. A line across the road counts each direction and flags a car driving the wrong way. With raw detections on, the detector’s own boxes show under the tracks: they shift from frame to frame and vanish under the overpass, where the tracks carry on. <span class="totals"></span></p>
+          </div>
+          <button type="button" class="raw ctl" aria-pressed="false"><span>Raw detections</span></button>
+          <figcaption>Real tracker, synthetic traffic</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- poker -->
+    <section class="screen" data-route="work/poker" data-object="poker" aria-labelledby="work/poker">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/poker" tabindex="-1">Poker RL</h2>
+        <p class="save-line">A self-play agent for 6-max no-limit hold’em, on a poker table in the browser.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/poker-rl" rel="noopener">Code<span class="sr-only">: poker RL</span></a>
+        </p>
+        <ul class="points">
+          <li>Trained against a pool of frozen copies of its past self.</li>
+          <li>Its win rate is measured in mbb/hand with <b>95%</b> confidence intervals.</li>
+          <li>One seat at the table is yours and the policy plays the other five, with automated tests and CI behind it.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Year</dt><dd>2026</dd></div>
+          <div><dt>Built with</dt><dd>MaskablePPO, RLCard, FastAPI, WebSockets</dd></div>
+        </dl>
+      </div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 1025px)" srcset="img/stills/poker-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/poker-phone.png" width="390" height="196" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+      <figure class="save-show clip" style="--shape: 1.424">
+        <video muted playsinline loop preload="none" width="880" height="618" poster="media/poker-table.jpg" data-src="media/poker-table.mp4" aria-label="The browser poker table: one human seat and five seats played by the trained agent, a hand in progress"></video>
+        <button type="button" class="hold ctl"><span>Pause</span><span class="sr-only"> the footage</span></button>
+        <figcaption>A hand at the table</figcaption>
+      </figure>
+    </section>
+
     <!-- desktop -->
     <section class="screen" data-route="work/desktop" data-object="desktop" aria-labelledby="work/desktop">
       <div class="save-text">
@@ -785,16 +859,17 @@
             </ul>
             <p class="rack-h" id="rack-2">Vision and data</p>
             <ul aria-labelledby="rack-2">
-              <li><a class="disc" href="#work/flowcount" data-color="flowcount"><span class="face"><img src="img/stills/work-flowcount.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">FlowCount Traffic Counter</span></a></li>
+              <li><a class="disc" href="#work/multicam" data-color="multicam"><span class="face"><img src="img/stills/work-multicam.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">MultiCam Video QA</span></a></li>
               <li><a class="disc" href="#work/denoise" data-color="denoise"><span class="face"><img src="img/stills/work-denoise.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Grid Signal Denoising</span></a></li>
               <li><a class="disc" href="#work/compression" data-color="compression"><span class="face"><img src="img/stills/work-compression.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">State Compression for RL</span></a></li>
               <li><a class="disc" href="#work/railway" data-color="railway"><span class="face"><img src="img/stills/work-railway.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Railway Crossing Accidents</span></a></li>
               <li><a class="disc" href="#work/chemo" data-color="chemo"><span class="face"><img src="img/stills/work-chemo.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Chemotherapy Dosing</span></a></li>
             </ul>
-            <p class="rack-h" id="rack-3">Built for fun</p>
+            <p class="rack-h" id="rack-3">Personal projects</p>
             <ul aria-labelledby="rack-3">
-              <li><a class="disc" href="#work/desktop" data-color="desktop"><span class="face"><img src="img/stills/work-desktop.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">A Console-Style Linux Desktop</span></a></li>
+              <li><a class="disc" href="#work/flowcount" data-color="flowcount"><span class="face"><img src="img/stills/work-flowcount.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">FlowCount Traffic Counter</span></a></li>
               <li><a class="disc" href="#work/poker" data-color="poker"><span class="face"><img src="img/stills/work-poker.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Poker RL</span></a></li>
+              <li><a class="disc" href="#work/desktop" data-color="desktop"><span class="face"><img src="img/stills/work-desktop.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">A Console-Style Linux Desktop</span></a></li>
               <li><a class="disc" href="#work/chess" data-color="chess"><span class="face"><img src="img/stills/work-chess.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Chess by Self-Play</span></a></li>
               <li><a class="disc" href="#work/planet" data-color="planet"><span class="face"><img src="img/stills/work-planet.png" width="147" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">planet.txt</span></a></li>
             </ul>
@@ -802,37 +877,6 @@
           <div class="tray" aria-hidden="true"><p class="tray-title"></p><p class="tray-line"></p><p class="tray-keys"><kbd>Arrows</kbd> move <kbd>Enter</kbd> loads</p></div>
         </div>
         <figcaption>A small copy, with this site’s projects for discs. Point at one, or use the arrow keys.</figcaption>
-      </figure>
-    </section>
-
-    <!-- poker -->
-    <section class="screen" data-route="work/poker" data-object="poker" aria-labelledby="work/poker">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/poker" tabindex="-1">Poker RL</h2>
-        <p class="save-line">A self-play agent for 6-max no-limit hold’em, on a poker table in the browser.</p>
-        <p class="save-links">
-          <a class="act main ctl" href="https://github.com/Wavy-Hec/poker-rl" rel="noopener">Code<span class="sr-only">: poker RL</span></a>
-        </p>
-        <ul class="points">
-          <li>Trained against a pool of frozen copies of its past self.</li>
-          <li>Its win rate is measured in mbb/hand with <b>95%</b> confidence intervals.</li>
-          <li>One seat at the table is yours and the policy plays the other five, with automated tests and CI behind it.</li>
-        </ul>
-        <dl class="save-meta">
-          <div><dt>Year</dt><dd>2026</dd></div>
-          <div><dt>Built with</dt><dd>MaskablePPO, RLCard, FastAPI, WebSockets</dd></div>
-        </dl>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 1025px)" srcset="img/stills/poker-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/poker-phone.png" width="390" height="196" loading="lazy" decoding="async" alt="">
-        </picture>
-      </div>
-      <figure class="save-show clip">
-        <video muted playsinline loop preload="none" width="880" height="618" poster="media/poker-table.jpg" data-src="media/poker-table.mp4" aria-label="The browser poker table: one human seat and five seats played by the trained agent, a hand in progress"></video>
-        <button type="button" class="hold ctl"><span>Pause</span><span class="sr-only"> the footage</span></button>
-        <figcaption>A hand at the table</figcaption>
       </figure>
     </section>
 
@@ -912,7 +956,7 @@
           <img class="still" src="img/stills/planet-phone.png" width="390" height="196" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
-      <figure class="save-show clip">
+      <figure class="save-show clip" style="--shape: 1.778">
         <video muted playsinline loop preload="none" width="640" height="360" poster="media/planet-run.jpg" data-src="media/planet-run.mp4" aria-label="planet.txt: from orbit down to the surface of a small planet, everything drawn in text characters"></video>
         <button type="button" class="hold ctl"><span>Pause</span><span class="sr-only"> the footage</span></button>
         <figcaption>From orbit to the ground</figcaption>
@@ -923,6 +967,19 @@
     <section class="screen" data-route="experience" data-color="experience" aria-labelledby="experience">
       <h2 class="screen-h" id="experience" tabindex="-1">Experience</h2>
       <ol class="entries jobs">
+        <li class="entry" data-object="swarm">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-swarm.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
+          <div class="entry-text">
+            <div class="entry-head">
+              <h3>Research Collaborator</h3>
+              <span class="when">Aug. 2026 – Present</span>
+            </div>
+            <p class="org">With the SWARM Lab at UT Austin, continuing the AFRL internship project</p>
+            <ul class="points">
+              <li>Building a multi-agent system for video from more cameras than one model can handle: a VLM agent watches each feed, and a coordinator questions the agents and combines their evidence into one answer.</li>
+            </ul>
+          </div>
+        </li>
         <li class="entry" data-object="go2">
           <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-go2.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
           <div class="entry-text">
@@ -930,14 +987,16 @@
               <h3>Research Assistant</h3>
               <span class="when">Jan. 2023 – Aug. 2026</span>
             </div>
-            <p class="org">Machine Intelligence Lab, UTRGV</p>
+            <p class="org">The University of Texas Rio Grande Valley (UTRGV)</p>
             <ul class="points">
-              <li>Developed hierarchical control for Unitree Go2 quadruped and G1 humanoid robots, in which a vision-language model navigator commands reinforcement-learning locomotion policies; co-authored an accepted <b>IEEE ICMLA 2026</b> paper.</li>
-              <li>Trained Unitree G1 humanoid walking policies from motion-capture data with imitation learning in LocoMuJoCo (MuJoCo, JAX), debugging reward terms for joint tracking and motion smoothness.</li>
-              <li>Built Isaac Sim and MuJoCo simulation environments and trained PPO locomotion and navigation policies, adding state autoencoders that cut compute cost and sped up training.</li>
+              <li>Developed hierarchical control for Unitree Go2 and G1 robots in simulation, where a vision-language model steers RL walking policies; the Go2 reached <b>96%</b> of targets in moderate scenes and 63% in hard ones (ICMLA 2026).</li>
+              <li>Trained Unitree G1 humanoid walking policies from motion-capture data with imitation learning (loco-mujoco, JAX).</li>
+              <li>Built Isaac Sim and MuJoCo environments; trained PPO walking and navigation policies with state autoencoders.</li>
             </ul>
             <p class="entry-links">
               <a class="act ctl" href="#research">The paper</a>
+            <a class="act ctl" href="#work/go2">The robot dog</a>
+            <a class="act ctl" href="#work/g1">The humanoid</a>
             </p>
           </div>
         </li>
@@ -950,12 +1009,12 @@
             </div>
             <p class="org">Air Force Research Laboratory (AFRL)</p>
             <ul class="points">
-              <li>Designed and open-sourced a Python evaluation harness for a multi-agent, neuro-symbolic video search system that answers questions across distributed camera streams.</li>
-              <li>Benchmarked vision-language models on <b>650K+</b> answers across a multi-GPU SLURM cluster, showing that joint multi-camera reasoning beats per-camera summaries by up to <b>14</b> points.</li>
-              <li>Exposed a text-only shortcut in a benchmark and built a filtered one where models score <b>5 to 10%</b> without video.</li>
+              <li>Built and open-sourced a multi-camera video QA harness where a vision-language model writes its own search queries and SigLIP and ViCLIP retrieve the matching frames and clips. <a class="ctl" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">Code<span class="sr-only">: multi-camera video QA harness</span></a></li>
+              <li>Showed that finding the right moment is the bottleneck: correct frames raised accuracy from <b>43.9% to 61.6%</b>, while no retrieval method reliably beat evenly spaced frames (650K+ answers, paired tests).</li>
+              <li>Found one model seeing all cameras beat per-camera summaries by <b>6 to 17</b> points; filtered out text-only shortcuts.</li>
             </ul>
             <p class="entry-links">
-              <a class="act ctl" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">Code<span class="sr-only">: AFRL multi-camera harness</span></a>
+              <a class="act ctl" href="#work/multicam">See the project</a>
             </p>
           </div>
         </li>
@@ -969,8 +1028,12 @@
             <p class="org">Idaho National Laboratory (INL)</p>
             <ul class="points">
               <li>Engineered a ResNet autoencoder that denoises smart-grid sensor signals for anomaly detection.</li>
+              <li>Built a preprocessing pipeline that converts raw sensor signals into spectrograms for model training and evaluation.</li>
               <li>Cut model training time by over <b>93%</b> (30 days to 1–2 days) through signal preprocessing and parallel computing.</li>
             </ul>
+            <p class="entry-links">
+              <a class="act ctl" href="#work/denoise">See the project</a>
+            </p>
           </div>
         </li>
         <li class="entry" data-object="book">
@@ -978,28 +1041,12 @@
           <div class="entry-text">
             <div class="entry-head">
               <h3>Teaching Assistant and Graduate Co-Instructor</h3>
-              <span class="when">Jan. 2024 – Present</span>
+              <span class="when">Jan. 2024 – Dec. 2026</span>
             </div>
             <p class="org">The University of Texas Rio Grande Valley (UTRGV)</p>
             <ul class="points">
-              <li>Co-taught CS 1101 (Intro to CS); TA for graduate Digital Image Processing (labs and grading for <b>40+</b> students).</li>
+              <li>Co-taught CSCI 1101; TA for undergraduate and graduate Digital Image Processing (labs, grading, <b>40+</b> students).</li>
             </ul>
-          </div>
-        </li>
-        <li class="entry" data-object="railway">
-          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-railway.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
-          <div class="entry-text">
-            <div class="entry-head">
-              <h3>Data Science Research Intern</h3>
-              <span class="when">June 2023 – Aug. 2023</span>
-            </div>
-            <p class="org">University of California, Riverside</p>
-            <ul class="points">
-              <li>Applied spectral clustering to USDOT railway crossing accident records; published at ASME JRC 2024.</li>
-            </ul>
-            <p class="entry-links">
-              <a class="act ctl" href="#work/railway">See the project</a>
-            </p>
           </div>
         </li>
       </ol>
@@ -1008,12 +1055,15 @@
         <div class="entry" data-object="cap">
           <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-cap.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
           <div class="entry-text">
+            <h3>The University of Texas Rio Grande Valley</h3>
             <div class="entry-head">
-              <h3>The University of Texas Rio Grande Valley</h3>
-              <span class="when">Expected Dec. 2026</span>
+              <p class="org">M.S. in Computer Science, GPA 3.81/4.00</p>
+              <span class="when">Aug. 2024 – Dec. 2026</span>
             </div>
-            <p class="org">M.S. in Computer Science (GPA: 3.79/4.00)</p>
-            <p class="org">B.S. in Computer Science (Aug. 2020 – May 2024)</p>
+            <div class="entry-head">
+              <p class="org">B.S. in Computer Science, Cum Laude</p>
+              <span class="when">Aug. 2020 – May 2024</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1022,10 +1072,11 @@
         <div class="entry" data-object="chip">
           <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-chip.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
           <dl class="entry-text skills">
+            <div><dt>Robotics &amp; Vision</dt><dd>Isaac Sim, Isaac Lab, MuJoCo, ROS&nbsp;2, Jetson Nano, OpenCV, YOLO</dd></div>
             <div><dt>Languages</dt><dd>Python, C++, Java, SQL</dd></div>
-            <div><dt>Robotics and simulation</dt><dd>Isaac Sim, Isaac Lab, MuJoCo, ROS&nbsp;2, Unitree Go2 and G1, NVIDIA Jetson Nano</dd></div>
-            <div><dt>RL and ML</dt><dd>PyTorch, JAX, RSL-RL, Stable-Baselines3, PPO, imitation learning, Hugging Face, OpenCV, YOLO</dd></div>
-            <div><dt>Software and HPC</dt><dd>Git/GitHub, CI, automated testing, Docker, Linux, SLURM (multi-GPU), FastAPI, WebSockets</dd></div>
+            <div><dt>Evaluation</dt><dd>paired tests, bootstrap CIs, Holm correction, power analysis</dd></div>
+            <div><dt>RL &amp; ML</dt><dd>PyTorch, JAX, Hugging Face, RSL-RL, Stable-Baselines3, PPO, imitation learning, VLM agents</dd></div>
+            <div><dt>Software &amp; HPC</dt><dd>Git/GitHub, CI, automated testing, Docker, Linux, SLURM (multi-GPU), FastAPI, WebSockets</dd></div>
           </dl>
         </div>
       </div>
@@ -1040,7 +1091,7 @@
           <img class="still" src="img/stills/lead.png" width="487" height="486" loading="lazy" decoding="async" alt="">
         </picture>
         <div class="lead-text">
-          <p class="venue">IEEE ICMLA 2026, accepted</p>
+          <p class="venue">IEEE ICMLA 2026</p>
           <h3>Vision–Language Guided Quadruped Navigation with Reinforcement Learning Control</h3>
           <p class="lead-line">A frozen vision-language model looks through the robot’s camera and says where to walk. A learned policy does the walking. Reading the model’s bounding box, and not its opinion, is what makes it stop in time.</p>
           <p class="note">Co-author. DOI 10.1109/ICMLA69890.2026.00094, <span class="nw">© 2026 IEEE</span></p>
@@ -1124,7 +1175,7 @@
             <a class="act ctl" href="https://par.nsf.gov/servlets/purl/10673002" rel="noopener">Read the paper<span class="sr-only">: smart grid control</span></a>
           </p>
         </li>
-        <li class="paper" data-object="railway">
+        <li class="paper" data-object="railway" data-code="https://github.com/Wavy-Hec/railway-accident-clustering">
           <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-railway.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
           <p class="venue">ASME JRC 2024</p>
           <h3>Spectral Clustering in Railway Crossing Accidents Analysis</h3>
@@ -1136,13 +1187,13 @@
         </li>
       </ol>
       <h3 class="part-h" id="in-progress">In progress</h3>
-      <div class="entry" data-object="camera">
-        <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-camera.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
+      <div class="entry" data-object="swarm">
+        <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-swarm.png" width="280" height="240" loading="lazy" decoding="async" alt=""></span>
         <div class="entry-text">
-          <div class="entry-head"><h3>Many cameras, one question</h3></div>
-          <p>When several cameras watch one scene, should a vision-language model see all the views at once, or describe each one and reason over the words? I began this at the Air Force Research Laboratory, and a manuscript is in preparation.</p>
+          <div class="entry-head"><h3>More cameras than one model can watch</h3></div>
+          <p>One model that sees every camera beats summaries of each by 6 to 17 points, as I found at the Air Force Research Laboratory. That works until there are too many feeds for it. With the SWARM Lab at UT&nbsp;Austin I’m building what comes next: an agent watches each feed, and a coordinator questions the agents and combines their evidence into one answer. A&nbsp;manuscript is in preparation.</p>
           <p class="entry-links">
-            <a class="act ctl" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">Code<span class="sr-only">: multi-camera evaluation</span></a>
+            <a class="act ctl" href="#work/multicam">See the project</a>
             <a class="act ctl" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">All papers on Google Scholar</a>
           </p>
         </div>
@@ -1161,8 +1212,8 @@
         </figure>
         <div class="about-side">
           <div class="about-text">
-            <p>Most of what I build comes down to one loop: a machine looks at the world, then decides what to do. At UTRGV’s Machine Intelligence Lab that machine is a Unitree Go2 in simulation, learning to walk and to find things. At Idaho National Laboratory it was a power grid’s sensors, and for fun, a poker table and a chessboard.</p>
-            <p>In summer 2026 at the Air Force Research Laboratory I studied how vision-language models handle multi-camera video. The internship has ended, but I’m still working on that research, and a manuscript is in preparation.</p>
+            <p>Most of what I build comes down to one loop: a machine looks at the world, then decides what to do. At UTRGV’s Machine Intelligence Lab it was a Unitree Go2 in simulation, learning to walk and to find things. At Idaho National Laboratory it was a power grid’s sensors, and for fun, a poker table and a chessboard.</p>
+            <p>In summer 2026 at the Air Force Research Laboratory I studied how vision-language models handle multi-camera video. I’m carrying that project on with the SWARM Lab at UT&nbsp;Austin, and a manuscript is in preparation.</p>
             <p>When I’m not training agents, I train myself: taekwondo and hiking, slowly working up to summiting a&nbsp;real&nbsp;mountain.</p>
           </div>
 
@@ -1170,10 +1221,10 @@
           <footer class="foot" id="contact">
             <div class="sign">
               <h3>Hector Lugo III</h3>
-              <small>M.S. Computer Science, UTRGV, expected December&nbsp;2026 <span class="cl">Robotics and reinforcement learning</span></small>
+              <small>M.S. in Computer Science, UTRGV, December&nbsp;2026 <span class="cl">Robotics and reinforcement learning</span></small>
             </div>
             <div class="cols">
-              <p class="brand">Open to full-time roles and PhD opportunities. Email reaches me fastest.</p>
+              <p class="brand">Open to full-time robotics and ML roles, and to PhD&nbsp;opportunities.</p>
               <ul>
                 <li><a class="act main ctl" href="mailto:hlugo576@gmail.com">hlugo576@gmail.com</a></li>
                 <li><a class="act ctl" href="https://linkedin.com/in/hector-lugo-3rd" rel="noopener">LinkedIn</a></li>
@@ -1197,7 +1248,7 @@
     <!-- résumé: js/resume.js adds the parts that the screens above already hold -->
     <section class="screen" data-route="resume" data-color="resume" aria-labelledby="resume">
       <nav class="resume-index" aria-label="Résumé sections">
-        <a class="act main ctl" href="Hector_Lugo_III_Resume.pdf">Download PDF</a>
+        <a class="act main ctl" href="Hector_Lugo_Resume_Robotics.pdf">Download PDF</a>
       </nav>
       <div class="resume-page">
         <h2 class="screen-h" id="resume" tabindex="-1"><span class="sr-only">Résumé: </span>Hector Lugo III</h2>
@@ -1216,7 +1267,7 @@
                   <h4><a class="ctl" href="#work/drone">Drone and Legged-Robot Search &amp; Rescue in Isaac Sim</a></h4>
                   <span class="when">2026</span>
                 </div>
-                <p class="org">Isaac Lab, RSL-RL, YOLO26</p>
+                <p class="org">Isaac Lab, RSL-RL, YOLO26 <span class="also"><a class="ctl" href="https://github.com/Wavy-Hec/drone-search-rescue" rel="noopener">Code<span class="sr-only">: Drone Search and Rescue</span></a></span></p>
                 <ul class="points">
                   <li>A PPO quadrotor policy surveys a simulated disaster site while a ground station maps it live and pins people with a fine-tuned YOLO26n detector (mAP50 0.995 on unseen sites; 10 of 10 people found, no false alarms, 4&nbsp;cm pin error).</li>
                   <li>A custom quadruped with an RL walking policy (PPO, height-scan input) then reaches a found person: A* plans over a traversability map from the drone’s height data and pure pursuit tracks the route (32 of 32 robots arrived, no falls).</li>
@@ -1226,12 +1277,13 @@
             <li class="entry">
               <div class="entry-text">
                 <div class="entry-head">
-                  <h4><a class="ctl" href="#work/vlm">VLM-Guided Legged Navigation with Revisable Memory</a></h4>
+                  <h4><a class="ctl" href="#work/flowcount">FlowCount: Real-Time Traffic Analytics</a></h4>
                   <span class="when">2026</span>
                 </div>
-                <p class="org">Qwen3-VL, PPO, MuJoCo</p>
+                <p class="org">YOLO11, Kalman filter, FastAPI, Docker <span class="also"><a class="ctl" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">Code<span class="sr-only">: FlowCount Traffic Counter</span></a></span></p>
                 <ul class="points">
-                  <li>Designed a belief memory for out-of-view target search on simulated Go2 and G1 robots: a <span class="nw">Qwen3-VL</span> navigator drops stale beliefs when new views contradict them, tested against memoryless and no-revision ablations.</li>
+                  <li>Built a real-time vehicle tracker with YOLO11 and a custom SORT-style core (Kalman filter, Hungarian assignment, two-stage matching) that keeps IDs through occlusions of up to 30 frames.</li>
+                  <li>Added live counts, wrong-way alerts and heatmaps in a FastAPI and WebSockets dashboard, with Docker and CI.</li>
                 </ul>
               </div>
             </li>
@@ -1241,9 +1293,9 @@
                   <h4><a class="ctl" href="#work/poker">Poker RL: 6-Max No-Limit Hold’em Self-Play Agent</a></h4>
                   <span class="when">2026</span>
                 </div>
-                <p class="org">PPO, FastAPI, WebSockets</p>
+                <p class="org">PPO, FastAPI, WebSockets <span class="also"><a class="ctl" href="https://github.com/Wavy-Hec/poker-rl" rel="noopener">Code<span class="sr-only">: Poker RL</span></a></span></p>
                 <ul class="points">
-                  <li>Trained a MaskablePPO self-play agent against a pool of frozen past policies (win rate with 95% CIs) and served it as a real-time browser poker table over FastAPI and WebSockets, with automated tests and CI.</li>
+                  <li>Trained a MaskablePPO self-play agent, served as a real-time browser poker table with automated tests and CI.</li>
                 </ul>
               </div>
             </li>

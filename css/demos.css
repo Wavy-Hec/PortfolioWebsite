@@ -154,8 +154,16 @@
 .reel:not(.live) video {
   display: none;
 }
+/* no clip is taller than the window leaves room for, with its caption */
+.clip {
+  width: min(100%, (var(--area) - 2 * var(--pad) - 4.5rem) * var(--shape), 52rem);
+}
 .clip video {
   width: 100%;
+  height: auto;
+}
+.clip figcaption {
+  max-width: 34rem;
 }
 .hold {
   float: right;

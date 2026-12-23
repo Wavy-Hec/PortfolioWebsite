@@ -1,6 +1,18 @@
 // The drawings tools/make-solids.js builds: each save's object and the seal as a distance field,
-// below 0 inside and turned to show its designed side to the lens, and the Go2's two poses.
+// below 0 inside and turned to show its designed side to the lens, and the Go2's two headings. An
+// object that moves is drawn in parts, each with the point and the axis js/motion.js moves it about.
 'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const MOTION_FILE = path.join(__dirname, '..', 'js', 'motion.js');
+const { go2Pose, g1Pose, G1 } = (() => {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(MOTION_FILE, 'utf8'), { window }, { filename: MOTION_FILE });
+  return window.MOTION;
+})();
 
 const DEG = Math.PI / 180;
 
@@ -184,11 +196,25 @@ function drone(x, y, z) {
     box(x, y - 0.045, z + 0.01, 0.05, 0.02, 0.075, 0.012),
     box(out - 0.18, y, off, 0.09, 0.03, 0.04, 0.015),
     Math.hypot(Math.hypot(mx, mz) - 0.135, y) - 0.065,
-    box((mx - mz) * Math.SQRT1_2, y + 0.02, (mx + mz) * Math.SQRT1_2, 0.09, 0.012, 0.015, 0.006),
     cylinder(mx, y + 0.015, mz, 0.028, 0.035, 0.008),
     box(x, y + 0.05, z - 0.14, 0.045, 0.03, 0.04, 0.012),
   );
 }
+const ROTORS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+].map(([sx, sz]) => ({
+  pivot: [sx * ROTOR_AT, 0, sz * ROTOR_AT],
+  field(x, y, z) {
+    const mx = x - sx * ROTOR_AT;
+    const mz = z - sz * ROTOR_AT;
+    const along = (mx - mz) * Math.SQRT1_2;
+    const across = (mx + mz) * Math.SQRT1_2;
+    return box(along, y + 0.01, across, 0.1, 0.014, 0.024, 0.008);
+  },
+}));
 
 // a waypoint pin as a map drops it on a goal: a heavy teardrop with a small hole through its head
 const PIN_HEAD_AT = 0.7;
@@ -206,10 +232,7 @@ function pin(x, y, z) {
 }
 // the pin leans back about its tip, which stands in a flat ring wider than its head
 const leaningPin = tipped(pin, -25);
-function waypoint(x, y, z) {
-  const ring = roundRect(Math.hypot(x, z) - 0.38, y - 0.03, 0.06, 0.03, 0.012);
-  return Math.min(leaningPin(x, y, z), ring);
-}
+const goal = (x, y, z) => roundRect(Math.hypot(x, z) - 0.38, y - 0.03, 0.06, 0.03, 0.012);
 
 // a toy hatchback in profile, its nose toward +x, inside the corners of a tracker's box
 const CABIN = [-0.47, 0.35, 0.19, 0.35, 0, 0.56, -0.44, 0.56];
@@ -230,7 +253,7 @@ function car(x, y, z) {
     cylinder(wx, az - 0.15, y - 0.13, 0.045, 0.065, 0.01),
     cylinder(wx, z, y - 0.13, 0.03, 0.15, 0.005),
   );
-  return Math.min(body, cabin, wheels, leaningBrackets(x, y - 0.28, z));
+  return Math.min(body, cabin, wheels);
 }
 
 // the corners of the box a tracker draws around the car, which lean back as the car's sides do
@@ -242,7 +265,7 @@ function brackets(x, y, z) {
     box(cx, cy + BRACKET_ARM / 2, z, BRACKET_HALF, BRACKET_ARM / 2, BRACKET_HALF, 0.01),
   );
 }
-const leaningBrackets = tipped(brackets, -12);
+const leaningBrackets = shifted(tipped(brackets, -12), 0, 0.28, 0);
 
 // a bar from a to b at depth a[2], w wide and d deep
 function bar(x, y, z, a, b, w, d) {
@@ -256,35 +279,101 @@ function bar(x, y, z, a, b, w, d) {
   return box(along, across, z - a[2], (length + w) / 2, w / 2, d / 2, 0.02);
 }
 
-// a toy humanoid mid-stride toward +x, its right side toward +z: right leg and left arm forward
-function humanoid(x, y, z) {
-  const az = Math.abs(z);
-  // the visor: a band around the head that slopes in under its brow
-  const band = Math.max(y - 0.94, 0.88 - y, -x - 0.03);
-  const brow = Math.max(Math.abs(x), az) - 0.12 + 0.4 * (0.94 - y);
-  const head = Math.max(box(x, y - 0.88, z, 0.12, 0.11, 0.12, 0.03), -Math.max(band, -brow));
-  // the torso is wider at the shoulders than at the waist
-  const taper = (az - 0.15 - 0.17 * (y - 0.45)) * 0.986;
-  const torso = Math.max(box(x, y - 0.6, z, 0.11, 0.15, 0.21, 0.03), taper);
-  return Math.min(
-    head,
-    box(x, y - 0.76, z, 0.06, 0.03, 0.06, 0.01),
-    torso,
-    box(x, y - 0.43, z, 0.1, 0.05, 0.15, 0.03),
-    cylinder(x, az - 0.3, y - 0.69, 0.045, 0.045, 0.01),
-    cylinder(x, az - 0.14, y - 0.4, 0.05, 0.05, 0.01),
-    bar(x, y, z, [0, 0.69, 0.27], [-0.08, 0.55, 0.27], 0.12, 0.12),
-    bar(x, y, z, [-0.08, 0.55, 0.27], [-0.12, 0.42, 0.27], 0.11, 0.11),
-    bar(x, y, z, [0, 0.69, -0.27], [0.09, 0.56, -0.27], 0.12, 0.12),
-    bar(x, y, z, [0.09, 0.56, -0.27], [0.21, 0.47, -0.27], 0.11, 0.11),
-    bar(x, y, z, [0, 0.4, 0.095], [0.14, 0.25, 0.095], 0.15, 0.15),
-    bar(x, y, z, [0.14, 0.25, 0.095], [0.2, 0.1, 0.095], 0.14, 0.14),
-    box(x - 0.27, y - 0.045, z - 0.095, 0.13, 0.045, 0.08, 0.02),
-    bar(x, y, z, [0, 0.4, -0.095], [-0.06, 0.25, -0.095], 0.15, 0.15),
-    bar(x, y, z, [-0.06, 0.25, -0.095], [-0.21, 0.13, -0.095], 0.14, 0.14),
-    box(x + 0.2, y - 0.055, z + 0.095, 0.13, 0.045, 0.08, 0.02),
-  );
+// a field hung from the joint at [jx, jy], leaning forward by lean radians from straight down
+function hung(field, [jx, jy], lean) {
+  const c = Math.cos(lean);
+  const s = Math.sin(lean);
+  return (x, y, z) => field((x - jx) * c + (y - jy) * s, (y - jy) * c - (x - jx) * s, z);
 }
+
+// the Unitree G1 in mid-stride toward +x, its right side toward +z: a visored head over a chest
+// that narrows to the waist, round motors at its joints and tapering limbs between them. The hips
+// stand as high as the lower leg reaches
+const G1_PARTS = (() => {
+  const { right, left } = g1Pose();
+  const HIP_OUT = 0.088;
+  const SHOULDER_OUT = 0.222;
+  const ARM = 0.155;
+  const SOLE = 0.052;
+  const reach = leg => G1.thigh * Math.cos(leg.thigh) + G1.shin * Math.cos(leg.shin);
+  const hipY = Math.max(reach(right), reach(left)) + SOLE;
+  const shoulderY = hipY + 0.305;
+  const headY = hipY + 0.445;
+  const head = (x, y, z) => box(x + 0.004, y - headY, z, 0.074, 0.088, 0.068, 0.058);
+  const visor = (x, y, z) =>
+    Math.max(
+      head(x, y, z) - 0.012,
+      0.016 - x,
+      (Math.hypot(z / 0.054, (y - headY + 0.006) / 0.068) - 1) * 0.05,
+    );
+  const torso = (x, y, z) => {
+    const az = Math.abs(z);
+    const up = clamp((y - hipY - 0.12) / 0.22, 0, 1);
+    const chest = box(x + 0.006, y - hipY - 0.235, z, 0.082, 0.118, 0.115 + 0.06 * up, 0.045);
+    return Math.min(
+      head(x, y, z),
+      cylinder(x, y - hipY - 0.355, z, 0.034, 0.03, 0.01),
+      chest,
+      cylinder(x, y - hipY - 0.1, z, 0.056, 0.05, 0.02),
+      box(x, y - hipY - 0.015, z, 0.064, 0.05, 0.075, 0.035),
+      cylinder(x, az - 0.185, y - shoulderY, 0.058, 0.045, 0.015),
+    );
+  };
+  const below = ([jx, jy], length, lean) => [
+    jx + length * Math.sin(lean),
+    jy - length * Math.cos(lean),
+  ];
+  const thigh = (x, y, z) =>
+    Math.min(
+      limb(x, y, z, [0, 0], [0, -G1.thigh], 0.06, 0.048),
+      cylinder(x, z, y, 0.066, 0.05, 0.015),
+    );
+  const shin = (x, y, z) =>
+    Math.min(
+      limb(x, y, z, [0, -0.02], [0, -G1.shin], 0.047, 0.034),
+      cylinder(x, z, y, 0.056, 0.05, 0.015),
+    );
+  const foot = (x, y, z) => box(x - 0.042, y + 0.03, z, 0.1, 0.022, 0.043, 0.018);
+  const upper = (x, y, z) => limb(x, y, z, [0, 0], [0, -ARM], 0.05, 0.042);
+  const fore = (x, y, z) =>
+    Math.min(
+      limb(x, y, z, [0, 0], [0, -0.15], 0.043, 0.034),
+      limb(x, y, z, [0, -0.165], [0.008, -0.205], 0.042, 0.036),
+    );
+  const parts = [{ field: torso, most: 640 }];
+  const turn = (field, joint, lean, out, on, most) => {
+    parts.push({
+      field: shifted(hung(field, joint, lean), 0, 0, out),
+      pivot: [...joint, out],
+      axis: [0, 0, 1],
+      on,
+      most,
+    });
+    return parts.length - 1;
+  };
+  for (const [leg, side] of [
+    [right, 1],
+    [left, -1],
+  ]) {
+    const hip = [0, hipY];
+    const knee = below(hip, G1.thigh, leg.thigh);
+    const ankle = below(knee, G1.shin, leg.shin);
+    const upperLeg = turn(thigh, hip, leg.thigh, side * HIP_OUT, 0, 170);
+    const lowerLeg = turn(shin, knee, leg.shin, side * HIP_OUT, upperLeg, 170);
+    turn(foot, ankle, leg.foot, side * HIP_OUT, lowerLeg, 90);
+  }
+  for (const [arm, side] of [
+    [right, 1],
+    [left, -1],
+  ]) {
+    const shoulder = [0, shoulderY];
+    const elbow = below(shoulder, ARM, arm.upper);
+    const upperArm = turn(upper, shoulder, arm.upper, side * SHOULDER_OUT, 0, 110);
+    turn(fore, elbow, arm.fore, side * SHOULDER_OUT, upperArm, 170);
+  }
+  parts.push({ field: visor, most: 110 });
+  return parts;
+})();
 
 // a flight of stairs climbing toward +x on a stringer, its stepped side toward +z
 const STAIR_STEPS = 4;
@@ -335,10 +424,6 @@ const CARDS_BEHIND = [-1, 1].map(k => {
   const fanned = shifted(rolled(shifted(card, 0, -FAN_PIVOT_Y, 0), FAN_DEG * k), 0, FAN_PIVOT_Y, 0);
   return shifted(fanned, 0, 0, -0.08);
 });
-function hand(x, y, z) {
-  return Math.min(frontCard(x, y, z), ...CARDS_BEHIND.map(behind => behind(x, y, z)));
-}
-
 // a knight on a round base, facing -x, cut from a thick slab
 const KNIGHT = [
   0.27, 0.17, 0.3, 0.4, 0.29, 0.6, 0.22, 0.8, 0.14, 0.92, 0.1, 1, 0.03, 0.9, -0.04, 0.88, -0.2,
@@ -355,16 +440,24 @@ function knight(x, y, z) {
 }
 
 // a small planet with raised land, inside its ring
-const ringOf = rolled(
+const ring = rolled(
   tipped((x, y, z) => roundRect(Math.hypot(x, z) - 0.45, y, 0.05, 0.03, 0.012), 12),
   14,
 );
-function planet(x, y, z) {
+const ringUp = [Math.sin(-14 * DEG), Math.cos(14 * DEG) * Math.cos(12 * DEG), Math.sin(12 * DEG)];
+// a moon in the gap within the ring, which it runs round
+const moonAt = (() => {
+  const out = [-0.355, 0, 0];
+  const across = out[0] * ringUp[0] + out[1] * ringUp[1] + out[2] * ringUp[2];
+  return out.map((value, axis) => value - across * ringUp[axis]);
+})();
+const moon = (x, y, z) => Math.hypot(x - moonAt[0], y - moonAt[1], z - moonAt[2]) - 0.043;
+function globe(x, y, z) {
   const n =
     noise3(x * 7 + 3.1, y * 7 + 1.7, z * 7 + 4.3) * 0.75 +
     noise3(x * 16 + 1, y * 16 + 2, z * 16 + 3) * 0.25;
   const land = n > 0.5 ? 0.028 * (n - 0.5) : 0;
-  return Math.min(Math.hypot(x, y, z) - 0.29 - land, ringOf(x, y, z));
+  return Math.hypot(x, y, z) - 0.29 - land;
 }
 
 // one thick ribbon of signal leaning back: noisy on its left half, the same wave clean on its right
@@ -387,15 +480,9 @@ function ribbon(x, y, z) {
 
 // an autoencoder's layers: wide, narrowing to the code, wide again
 const LAYERS = [0.62, 0.42, 0.22, 0.42, 0.62];
-function hourglass(x, y, z) {
-  let d = Infinity;
-  LAYERS.forEach((half, k) => {
-    d = Math.min(d, box(x, y - 0.66 + 0.33 * k, z, half, 0.1, half, 0.03));
-  });
-  return d;
-}
+const layer = (half, k) => (x, y, z) => box(x, y - 0.66 + 0.33 * k, z, half, 0.1, half, 0.03);
 
-// a crossbuck on its post, square to the lens, over a short piece of track
+// a crossbuck on its post, square to the lens, over a pair of lamps and a short piece of track
 const BUCK = [33, -33].map(a => [Math.cos(a * DEG), Math.sin(a * DEG)]);
 function crossbuck(x, y, z) {
   const boards = BUCK.map(([c, s], k) => {
@@ -403,8 +490,18 @@ function crossbuck(x, y, z) {
     const board = roundRect(c * x + s * by, -s * x + c * by, 0.48, 0.1, 0.015);
     return beveled(board, z - 0.07 - 0.05 * k, 0.06, 0.055);
   });
-  return Math.min(...boards, box(x, y - 0.37, z, 0.075, 0.33, 0.06, 0.012));
+  return Math.min(
+    ...boards,
+    box(x, y - 0.37, z, 0.075, 0.33, 0.06, 0.012),
+    box(x, y - LAMP_AT[1], z, 0.2, 0.032, 0.04, 0.012),
+  );
 }
+const LAMP_AT = [0.215, 0.262];
+const lamp = side =>
+  tipped(
+    (x, y, z) => cylinder(x - side * LAMP_AT[0], z - 0.07, y - LAMP_AT[1], 0.1, 0.06, 0.02),
+    -15,
+  );
 // the sign leans back about the post's foot, past the lens's pitch, so its face catches the light
 const leaningBuck = tipped(crossbuck, -15);
 function crossing(x, y, z) {
@@ -416,6 +513,14 @@ function crossing(x, y, z) {
   );
 }
 
+// a limb from a to b in the plane of x and y, its radius ra at one end and rb at the other
+function limb(x, y, z, a, b, ra, rb) {
+  const ex = b[0] - a[0];
+  const ey = b[1] - a[1];
+  const t = clamp(((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey), 0, 1);
+  return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t, z) - ra - (rb - ra) * t;
+}
+
 // a cone along x from radius r0 at x0 to r1 at x1, r the distance from its axis
 function cone(x, r, x0, r0, x1, r1) {
   const t = clamp((x - x0) / (x1 - x0), 0, 1);
@@ -423,12 +528,11 @@ function cone(x, r, x0, r0, x1, r1) {
   return Math.max((r - (r0 + (r1 - r0) * t)) * slope, x0 - x, x - x1);
 }
 
-// a syringe along x, its needle toward +x: thumb pad, plunger, flange, barrel, hub and needle cone
+// a syringe along x, its needle toward +x: flange, barrel, hub and needle cone. The plunger is its
+// own part, and so is the drop at the needle's tip
 function syringe(x, y, z) {
   const r = Math.hypot(y, z);
   return Math.min(
-    cylinder(y, x + 0.45, z, 0.18, 0.05, 0.015),
-    cylinder(y, x + 0.3, z, 0.056, 0.12, 0.01),
     box(x + 0.19, y, z, 0.05, 0.23, 0.12, 0.03),
     cylinder(y, x - 0.05, z, 0.13, 0.2, 0.02),
     cone(x, r, 0.24, 0.13, 0.31, 0.065),
@@ -436,6 +540,14 @@ function syringe(x, y, z) {
     cone(x, r, 0.33, 0.055, 0.5, 0.014),
   );
 }
+const plunger = (x, y, z) =>
+  Math.min(
+    cylinder(y, x + 0.45, z, 0.18, 0.05, 0.015),
+    cylinder(y, x + 0.26, z, 0.056, 0.16, 0.01),
+  );
+const NEEDLE_TIP = [0.53, -0.012, 0];
+const drop = (x, y, z) =>
+  Math.hypot(x - NEEDLE_TIP[0], y - NEEDLE_TIP[1], z - NEEDLE_TIP[2]) - 0.05;
 
 // a power line's tower: four legs drawn in to the top, two pairs of arms, and the braces between
 const PYLON_BRACES = [
@@ -462,20 +574,81 @@ function pylon(x, y, z) {
     // the insulators its lines hang from
     d = Math.min(d, cylinder(ax - half + 0.035, y - height + 0.075, z, 0.032, 0.06, 0.01));
   }
-  return Math.min(d, box(x, y - 1.01, z, 0.05, 0.05, 0.05, 0.02));
+  return d;
 }
+const beacon = (x, y, z) => box(x, y - 1.02, z, 0.06, 0.055, 0.06, 0.03);
 
-// a camera on its wall bracket, its hood out over the lens toward +x
+// a camera, its hood out over the lens toward +x, and the wall bracket it looks about on
 function camera(x, y, z) {
   const r = Math.hypot(y, z);
   const body = box(x, y, z, 0.36, 0.15, 0.155, 0.05);
   const hood = box(x - 0.06, y - 0.175, z, 0.43, 0.025, 0.19, 0.015);
   const barrel = Math.max(cylinder(y, x - 0.4, z, 0.125, 0.08, 0.02), 0.085 - r - 2 * (0.42 - x));
   const glass = Math.hypot((x - 0.4) * 1.6, r) - 0.07;
-  const neck = bar(x, y, z, [-0.12, -0.1, 0], [-0.3, -0.38, 0], 0.09, 0.09);
-  const foot = cylinder(x + 0.34, y + 0.43, z, 0.15, 0.03, 0.012);
-  return Math.min(body, hood, barrel, glass, neck, foot);
+  return Math.min(body, hood, barrel, glass);
 }
+function bracket(x, y, z) {
+  const neck = bar(x, y, z, [-0.12, -0.1, 0], [-0.3, -0.38, 0], 0.09, 0.09);
+  return Math.min(neck, cylinder(x + 0.34, y + 0.43, z, 0.15, 0.03, 0.012));
+}
+
+// two cameras on one pole, the upper looking out to the right and the lower to the left, each with
+// its lens toward the lens the site sees it with
+const MAST_SCALE = 0.78;
+const MAST_CAMERAS = [
+  [0.02, 0.88, 0.05, -44],
+  [-0.02, 0.44, 0.05, -160],
+].map(([ax, ay, az, deg]) => ({
+  pivot: [ax, ay, az],
+  field: shifted(
+    turned(
+      rolled((x, y, z) => {
+        const seen = camera((x - 0.12) / MAST_SCALE, y / MAST_SCALE, z / MAST_SCALE);
+        return seen * MAST_SCALE;
+      }, -5),
+      deg,
+    ),
+    ax,
+    ay,
+    az,
+  ),
+}));
+const mast = (x, y, z) =>
+  Math.min(
+    cylinder(x, y - 0.54, z + 0.14, 0.055, 0.56, 0.02),
+    cylinder(x, y, z + 0.14, 0.2, 0.035, 0.015),
+  );
+
+// a wall of nine monitors on a stand, its sides drawn in toward the lens: the coordinator in the
+// middle, and round it, from the upper left, the feed each agent watches
+const WALL = [
+  [0, 0],
+  [-1, 1],
+  [0, 1],
+  [1, 1],
+  [1, 0],
+  [1, -1],
+  [0, -1],
+  [-1, -1],
+  [-1, 0],
+];
+const monitor = ([column, row]) =>
+  shifted(
+    turned((x, y, z) => {
+      const frame = box(x, y, z, 0.158, 0.122, 0.035, 0.02);
+      const screen = Math.max(roundRect(x, y, 0.134, 0.098, 0.01), 0.018 - z);
+      return Math.max(frame, -screen);
+    }, -24 * column),
+    0.338 * column,
+    0.272 * row,
+    0.075 * Math.abs(column),
+  );
+const stand = (x, y, z) =>
+  Math.min(
+    box(x, y + 0.08, z + 0.07, 0.05, 0.46, 0.03, 0.012),
+    box(x, y, z + 0.06, 0.34, 0.03, 0.02, 0.01),
+    cylinder(x, y + 0.53, z + 0.04, 0.24, 0.028, 0.012),
+  );
 
 // a graduate's cap: a square board on its corner over the cap, and a tassel off the front corner
 function mortarboard(x, y, z) {
@@ -483,18 +656,19 @@ function mortarboard(x, y, z) {
   const along = (x - z) * Math.SQRT1_2;
   const r = Math.hypot(x, z);
   const band = Math.max(r - 0.27 - 0.12 * (0.12 - y), Math.abs(y + 0.02) - 0.15);
-  const cord = Math.min(
-    bar(x, y, z, [0, 0.16, 0.0], [0.42, 0.14, 0.0], 0.035, 0.035),
-    box(x - 0.43, y + 0.02, z, 0.018, 0.16, 0.018, 0.008),
-  );
   return Math.min(
     box(across, y - 0.13, along, 0.4, 0.022, 0.4, 0.012),
     band * 0.9,
     cylinder(x, y - 0.165, z, 0.05, 0.025, 0.01),
-    cord,
-    cylinder(x - 0.43, y + 0.24, z, 0.05, 0.09, 0.02),
+    bar(x, y, z, [0, 0.16, 0.0], [0.42, 0.14, 0.0], 0.035, 0.035),
   );
 }
+const TASSEL_FROM = [0.43, 0.14, 0];
+const tassel = (x, y, z) =>
+  Math.min(
+    box(x - 0.43, y + 0.02, z, 0.018, 0.16, 0.018, 0.008),
+    cylinder(x - 0.43, y + 0.24, z, 0.05, 0.09, 0.02),
+  );
 
 // an open book, its pages curving up from the spine, over its cover
 function book(x, y, z) {
@@ -517,6 +691,25 @@ function book(x, y, z) {
   );
   return Math.min(Math.max(pages * 0.8, -text), cover * 0.9);
 }
+
+// the leaf that turns, lying on the right-hand page: two flat halves, hinged where the page swells
+const LEAF = [
+  [0, 0.062],
+  [0.25, 0.168],
+  [0.49, 0.11],
+];
+const leaf = k => {
+  const [a, b] = [LEAF[k], LEAF[k + 1]];
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [ex, ey] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  return (x, y, z) => {
+    const along = (x - a[0]) * ex + (y - a[1]) * ey - length / 2;
+    const across = (y - a[1]) * ex - (x - a[0]) * ey;
+    const line = Math.abs(((((z + 0.3) % 0.115) + 0.115) % 0.115) - 0.0575) - 0.017;
+    const text = Math.max(line, Math.abs(x - 0.27) - 0.15, Math.abs(z) - 0.27);
+    return Math.max(box(along, across, z, length / 2 + 0.004, 0.009, 0.33, 0.004), -text);
+  };
+};
 
 // a printed page, one corner folded, with a name and lines cut through it
 const PAGE = [-0.37, -0.5, 0.37, -0.5, 0.37, 0.3, 0.17, 0.5, -0.37, 0.5];
@@ -566,9 +759,9 @@ function chip(x, y, z) {
   };
   const body = box(x, y, z, 0.37, 0.37, 0.08, 0.035);
   const well = Math.max(roundRect(x, y, 0.25, 0.25, 0.02), 0.05 - z);
-  const die = box(x, y, z - 0.05, 0.16, 0.16, 0.06, 0.012);
-  return Math.min(Math.max(body, -well), die, legs(x, y), legs(y, x));
+  return Math.min(Math.max(body, -well), legs(x, y), legs(y, x));
 }
+const die = (x, y, z) => box(x, y, z - 0.05, 0.16, 0.16, 0.06, 0.012);
 
 // a disc, one sheet the lattice lights on both sides and a rim to be seen by edge on. Its shine is
 // drawn in its normals: two wedges turned to the light, and two between them turned away
@@ -593,19 +786,20 @@ function discNormal(r, deg) {
   }
   return n;
 }
-function disc() {
-  const positions = [];
-  const normals = [];
-  const triangles = [];
+// turned toward the light, then leaned back
+function faced([x, y, z]) {
   const cy = Math.cos(DISC_FACE.yawDeg * DEG);
   const sy = Math.sin(DISC_FACE.yawDeg * DEG);
   const cl = Math.cos(DISC_FACE.leanDeg * DEG);
   const sl = Math.sin(DISC_FACE.leanDeg * DEG);
-  // turned toward the light, then leaned back
-  const faced = ([x, y, z]) => {
-    const deep = -x * sy + z * cy;
-    return [x * cy + z * sy, y * cl + deep * sl, -y * sl + deep * cl];
-  };
+  const deep = z * cy - x * sy;
+  return [x * cy + z * sy, y * cl + deep * sl, deep * cl - y * sl];
+}
+const discAxis = faced([0, 0, 1]);
+function disc() {
+  const positions = [];
+  const normals = [];
+  const triangles = [];
   const add = (position, normal) => {
     const size = Math.hypot(...normal);
     positions.push(...faced(position));
@@ -748,47 +942,164 @@ function range() {
   };
 }
 
+// a point or a direction carried along by the same turns
+const CARRIED = new Map([
+  [turned, ([x, y, z], c, s) => [x * c + z * s, y, z * c - x * s]],
+  [tipped, ([x, y, z], c, s) => [x, y * c - z * s, y * s + z * c]],
+  [rolled, ([x, y, z], c, s) => [x * c - y * s, x * s + y * c, z]],
+]);
+const stood = (field, stands) => stands.reduce((f, [turn, deg]) => turn(f, deg), field);
+const carried = (v, stands) =>
+  stands.reduce(
+    (p, [turn, deg]) => CARRIED.get(turn)(p, Math.cos(deg * DEG), Math.sin(deg * DEG)),
+    v,
+  );
+
+// an object in parts, turned to its designed side by stands. The first part carries the others,
+// unless one names another it hangs on. Each turns about its axis at its pivot, or slides along it;
+// an upright axis keeps its way whatever the stands. most is a part's share of the triangles
+function kit(pitchDeg, stands, parts) {
+  return {
+    pitchDeg,
+    parts: parts.map(({ field, pivot = [0, 0, 0], axis = [0, 1, 0], upright, on = 0, most }) => ({
+      field: stood(field, stands),
+      joint: { on, pivot: carried(pivot, stands), axis: upright ? axis : carried(axis, stands) },
+      most,
+    })),
+  };
+}
+
 // each object turned to show its designed side to the lens at yaw 0, from its pitch
 const FIELDS = {
-  drone: { field: tipped(turned(drone, 8), 10), pitchDeg: 60 },
-  vlm: { field: turned(waypoint, -28), pitchDeg: 17 },
-  flowcount: { field: turned(car, -3), pitchDeg: 12 },
-  g1: { field: turned(humanoid, -120), pitchDeg: 10 },
+  drone: kit(
+    60,
+    [
+      [turned, 8],
+      [tipped, 10],
+    ],
+    [{ field: drone }, ...ROTORS],
+  ),
+  vlm: kit(
+    17,
+    [[turned, -28]],
+    [
+      { field: goal, most: 500 },
+      { field: leaningPin, most: 1000 },
+    ],
+  ),
+  g1: kit(10, [[turned, -122]], G1_PARTS),
   isaaclab: { field: turned(stairs, 15), pitchDeg: 12 },
-  poker: { field: tipped(hand, -22), pitchDeg: 12 },
-  chess: { field: turned(knight, -25), pitchDeg: 20 },
-  planet: { field: planet, pitchDeg: 15 },
+  multicam: kit(
+    10,
+    [[turned, 8]],
+    [{ field: mast, most: 260 }, ...MAST_CAMERAS.map(part => ({ ...part, most: 520 }))],
+  ),
   denoise: { field: turned(tipped(ribbon, -25), -20), pitchDeg: 15 },
-  compression: { field: turned(hourglass, -30), pitchDeg: 12 },
-  railway: { field: turned(crossing, -6), pitchDeg: 10 },
-  chemo: { field: turned(rolled(syringe, 15), -12), pitchDeg: 8 },
-  pylon: { field: turned(pylon, 24), pitchDeg: 8 },
-  camera: { field: turned(camera, -34), pitchDeg: 12 },
-  cap: { field: turned(mortarboard, 20), pitchDeg: 24 },
-  book: { field: turned(book, 18), pitchDeg: 42 },
+  compression: kit(
+    12,
+    [[turned, -30]],
+    LAYERS.map((half, k) => ({ field: layer(half, k), most: 260 })),
+  ),
+  railway: kit(
+    10,
+    [[turned, -6]],
+    [{ field: crossing }, { field: lamp(-1), most: 150 }, { field: lamp(1), most: 150 }],
+  ),
+  chemo: kit(
+    8,
+    [
+      [rolled, 15],
+      [turned, -12],
+    ],
+    [
+      { field: syringe, most: 1100 },
+      { field: plunger, axis: [1, 0, 0], most: 420 },
+      { field: drop, pivot: NEEDLE_TIP, axis: [0, -1, 0], upright: true, most: 80 },
+    ],
+  ),
+  flowcount: kit(
+    12,
+    [[turned, -3]],
+    [{ field: car }, { field: leaningBrackets, pivot: [0, 0.28, 0], most: 260 }],
+  ),
+  poker: kit(
+    12,
+    [[tipped, -22]],
+    [
+      { field: frontCard, most: 900 },
+      ...CARDS_BEHIND.map(field => ({
+        field,
+        pivot: [0, FAN_PIVOT_Y, -0.08],
+        axis: [0, 0, 1],
+        most: 300,
+      })),
+    ],
+  ),
+  chess: { field: turned(knight, -25), pitchDeg: 20 },
+  planet: kit(
+    15,
+    [],
+    [
+      { field: ring, most: 500 },
+      { field: globe, most: 1000 },
+      { field: moon, axis: ringUp, most: 100 },
+    ],
+  ),
+  pylon: kit(8, [[turned, 24]], [{ field: pylon }, { field: beacon, most: 60 }]),
+  camera: kit(
+    12,
+    [[turned, -34]],
+    [
+      { field: bracket, most: 260 },
+      { field: camera, pivot: [-0.12, -0.1, 0], most: 1300 },
+    ],
+  ),
+  swarm: kit(
+    8,
+    [[turned, -24]],
+    [{ field: stand, most: 180 }, ...WALL.map(at => ({ field: monitor(at), most: 170 }))],
+  ),
+  cap: kit(
+    24,
+    [[turned, 20]],
+    [
+      { field: mortarboard, most: 1200 },
+      { field: tassel, pivot: TASSEL_FROM, axis: [0, 0, 1], most: 160 },
+    ],
+  ),
+  book: kit(
+    42,
+    [[turned, 18]],
+    [
+      { field: book, most: 1500 },
+      { field: leaf(0), pivot: [...LEAF[0], 0], axis: [0, 0, 1], most: 150 },
+      { field: leaf(1), pivot: [...LEAF[1], 0], axis: [0, 0, 1], on: 1, most: 150 },
+    ],
+  ),
   page: { field: tipped(turned(page, -24), -8), pitchDeg: 8 },
   peak: { field: peak, pitchDeg: 16 },
-  chip: { field: tipped(turned(chip, -30), -8), pitchDeg: 14 },
+  chip: kit(
+    14,
+    [
+      [turned, -30],
+      [tipped, -8],
+    ],
+    [{ field: chip }, { field: die, most: 80 }],
+  ),
 };
 // drawn as a mesh, normals and all
 const MESHES = {
-  desktop: { mesh: disc, pitchDeg: 10 },
+  desktop: { mesh: disc, pitchDeg: 10, axis: discAxis },
   range: { mesh: range, pitchDeg: RANGE_PITCH_DEG, centered: true },
 };
 const SEAL = { field: seal, pitchDeg: 15 };
 
-// thigh and calf angles in radians: one diagonal pair planted and pushing back, one swinging
-const TROT = {
-  FR: { thigh: 0.7, calf: -2.1 },
-  RL: { thigh: 0.7, calf: -2.1 },
-  FL: { thigh: 1.15, calf: -1.75 },
-  RR: { thigh: 1.15, calf: -1.75 },
-};
-// each Go2's heading at yaw 0 from the lens toward +x, and how far its skin stands out in meters
+// each Go2's heading at yaw 0 from the lens toward +x, and how far its skin stands out in meters.
+// Both stand in mid-trot, one diagonal pair planted and pushing back and the other swinging
 const GO2 = {
-  'go2-stand': { headDeg: -60, pitchDeg: 8, skinOut: 0.004 },
+  'go2-stand': { pose: go2Pose(), headDeg: -60, pitchDeg: 8, skinOut: 0.004 },
   // which keeps the trot's legs two squares thick in Work's slot
-  go2: { pose: TROT, headDeg: 80, pitchDeg: 14, skinOut: 0.01 },
+  go2: { pose: go2Pose(), headDeg: 80, pitchDeg: 14, skinOut: 0.01 },
 };
 
 // the startup's two boxes

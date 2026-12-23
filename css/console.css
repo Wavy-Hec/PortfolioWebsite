@@ -93,8 +93,11 @@
 :is([data-object='planet'], [data-color='planet']) {
   --hue: 305;
 }
-:is([data-object='camera'], [data-color='camera']) {
-  --hue: 262;
+:is([data-object='camera'], [data-object='multicam'], [data-color='multicam']) {
+  --hue: 248;
+}
+:is([data-object='swarm'], [data-color='swarm']) {
+  --hue: 45;
 }
 :is([data-object='pylon'], [data-color='pylon']) {
   --hue: 100;
@@ -775,10 +778,9 @@ section.screen[data-route=''] {
 }
 .status {
   margin-top: clamp(0.375rem, 1.2vh, 0.75rem);
-  color: var(--ink);
-  font-size: var(--t-info);
+  color: var(--ink-hi);
+  font-weight: 600;
   line-height: 1.4;
-  letter-spacing: 0.02em;
 }
 .menu {
   margin-top: clamp(1.25rem, 4.4vh, 2.5rem);
@@ -1321,6 +1323,29 @@ section.screen[data-route^='work/'] {
     grid-column: 2;
     grid-row: 1;
     padding-top: clamp(0rem, (100vh - 40rem) * 0.16, 5rem);
+  }
+}
+
+/* on a narrower one footage takes its place too, right under the title and the line below it */
+@media (width < 1025px) {
+  section.screen:has(> :is(.reel, .clip)) {
+    padding-top: var(--pad);
+  }
+  section.screen:has(> :is(.reel, .clip)) > .save-art {
+    display: none;
+  }
+  section.screen:has(> :is(.reel, .clip)) > .save-text {
+    display: contents;
+  }
+  .save-text:has(~ :is(.reel, .clip)) > :is(.screen-h, .save-line) {
+    order: -2;
+  }
+  .save-show:is(.reel, .clip) {
+    order: -1;
+    margin-top: 1.25rem;
+  }
+  :root:has(section.screen:not([hidden]) > :is(.reel, .clip)) .count {
+    display: none;
   }
 }
 

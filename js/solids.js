@@ -1,6 +1,7 @@
 // The art's objects in media/solids.bin, written by tools/make-solids.js: SOLIDS.load() fetches it
 // once and resolves to { get(name) }, each mesh its largest side 1 and its designed side toward a
-// lens at yaw 0 from its pitchDeg. distance() and frame() fit that lens to a box.
+// lens at yaw 0 from its pitchDeg, in parts where js/motion.js moves it. distance() and frame() fit
+// that lens to a box.
 (() => {
   'use strict';
 
@@ -14,7 +15,10 @@
 
   let loading = null;
 
-  // u32 count; then u8 name length, name, i8 pitch, u32 counts, i16 xyz, i8 normals, u16 indices
+  // u32 count; then u8 name length, name, i8 pitch, u8 joints, u32 counts, then for each joint u8
+  // the one it hangs on, f32 its pivot and its axis; i16 xyz, i8 normals, u8 parts if there are
+  // joints, u16 indices
+  const JOINT_BYTES = 25;
   function read(buffer) {
     const bytes = new DataView(buffer);
     const utf8 = new TextDecoder();
@@ -26,13 +30,24 @@
       const nameLength = bytes.getUint8(at);
       const name = utf8.decode(new Uint8Array(buffer, at + 1, nameLength));
       const pitchDeg = bytes.getInt8(at + 1 + nameLength);
-      at += 2 + nameLength;
+      const jointCount = bytes.getUint8(at + 2 + nameLength);
+      at += 3 + nameLength;
       const vertexCount = bytes.getUint32(at, true);
       const indexCount = bytes.getUint32(at + 4, true);
       at += 8;
-      // a vertex takes 6 bytes of position and 3 of normal, an index 2
-      if (at + 9 * vertexCount + 2 * indexCount > buffer.byteLength) {
+      // a vertex takes 6 bytes of position, 3 of normal and 1 for its part, an index 2
+      const vertexBytes = jointCount ? 10 : 9;
+      if (
+        at + JOINT_BYTES * jointCount + vertexBytes * vertexCount + 2 * indexCount >
+        buffer.byteLength
+      ) {
         throw new Error(`media/solids.bin ends inside ${name}`);
+      }
+      const joints = [];
+      for (let j = 0; j < jointCount; j++) {
+        const three = from => [0, 4, 8].map(by => bytes.getFloat32(from + by, true));
+        joints.push({ on: bytes.getUint8(at), pivot: three(at + 1), axis: three(at + 13) });
+        at += JOINT_BYTES;
       }
       const positions = new Float32Array(3 * vertexCount);
       for (let i = 0; i < positions.length; i++) {
@@ -42,10 +57,12 @@
       const normals = new Float32Array(3 * vertexCount);
       for (let i = 0; i < normals.length; i++) normals[i] = bytes.getInt8(at + i) / 127;
       at += normals.length;
+      const parts = jointCount ? new Uint8Array(buffer.slice(at, at + vertexCount)) : null;
+      if (parts) at += vertexCount;
       const indices = new Uint16Array(indexCount);
       for (let i = 0; i < indexCount; i++) indices[i] = bytes.getUint16(at + 2 * i, true);
       at += 2 * indexCount;
-      meshes.set(name, { positions, normals, indices, pitchDeg });
+      meshes.set(name, { positions, normals, indices, parts, joints, pitchDeg });
     }
     if (at !== buffer.byteLength) {
       throw new Error(`media/solids.bin goes on ${buffer.byteLength - at} bytes past its meshes`);

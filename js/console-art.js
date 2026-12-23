@@ -46,7 +46,7 @@
   const PAUSED_KEY = 'ambient-paused';
   // the addresses js/solids.js and the gate in index.html ask for, so that nothing loads twice
   const SOLIDS_FILE = 'media/solids.bin?v=3';
-  const SCRIPTS = ['js/lattice.js?v=11', 'js/solids.js?v=4'];
+  const SCRIPTS = ['js/lattice.js?v=11', 'js/solids.js?v=4', 'js/motion.js?v=1'];
   // js/lattice.js must ask for the same
   const CONTEXT = {
     alpha: false,
@@ -273,6 +273,7 @@
       item.rect.w = box.w * (1 + grown);
       item.rect.h = box.h * (1 + grown);
       item.view.yawDeg = actor.turns ? heading : rockOf(actor) * actor.light;
+      window.MOTION.pose(item, actor.name, item.mesh, actor.awake, actor.light);
       item.gain = (REST_GAIN + (LIT_GAIN - REST_GAIN) * actor.light) * glow * actor.shown;
       item.ceiling = REST_CEILING + (1 - REST_CEILING) * actor.light;
       item.settled = lit === 1 && (S.REDUCED || !moves(actor));
@@ -416,6 +417,8 @@
     if (!lattice || !C.POOLED.matches) return false;
     const save = from === 'work' ? to : from;
     if ((from === 'work') === (to === 'work') || !save.startsWith('work/')) return false;
+    // a page that opens on its footage has no pool of its own
+    if (document.querySelector(`[data-route="${save}"] > :is(.reel, .clip)`)) return false;
     if (from === 'work') {
       const lit = actors.find(actor => actor.name === save.slice(5));
       return lit.target === 1 && lit.shown === 1 && !handed.has(save);
@@ -455,6 +458,7 @@
       lattice = null;
     }
     canvas.hidden = true;
+    document.dispatchEvent(new Event('artgone'));
     root.classList.add('stills');
     root.classList.remove('boot');
     stageStill = new Image();
@@ -532,6 +536,7 @@
     document.fonts.addEventListener('loadingdone', () => layout());
     lattice.ready.then(linked);
     window.SOLIDS.load().then(landing, toStills);
+    document.dispatchEvent(new Event('artready'));
   }
 
   function load() {
@@ -575,7 +580,10 @@
   // Pause stands only where something moves by itself
   function showPause() {
     const demo = document.querySelector(`[data-route="${C.route()}"] .save-art.demo`);
-    const art = lattice && scene && (pool || actors.some(actor => actor.box && lively(actor)));
+    const art =
+      lattice &&
+      scene &&
+      (pool || C.picturesMove(C.route()) || actors.some(actor => actor.box && lively(actor)));
     pause.hidden = S.REDUCED || !(art || demo);
   }
 
@@ -628,6 +636,7 @@
     tellDemos();
   }
 
+  C.artRuns = () => Boolean(lattice);
   C.paused = () => paused;
   C.still = still;
   C.setPaused = on => {

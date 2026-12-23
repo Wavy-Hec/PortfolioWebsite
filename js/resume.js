@@ -34,7 +34,15 @@
     const paper = entry.querySelector('.entry-links a');
     const link = linkTo(paper.getAttribute('href'), title.textContent);
     if (paper.rel) link.rel = paper.rel;
-    const head = make('div', 'entry-head', make('h4', '', link));
+    const name = make('h4', '', link);
+    const { code } = entry.dataset;
+    if (code) {
+      const also = linkTo(code, 'Code');
+      also.rel = 'noopener';
+      also.append(make('span', 'sr-only', ': ' + title.textContent));
+      name.append(' ', make('span', 'also', also));
+    }
+    const head = make('div', 'entry-head', name);
     head.append(make('span', 'when', entry.querySelector('.venue').textContent));
     return make('li', 'entry', make('div', 'entry-text', head));
   }

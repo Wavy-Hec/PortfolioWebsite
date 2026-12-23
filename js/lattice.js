@@ -66,6 +66,11 @@
   const ORIGIN = new Float32Array(4);
   // where an item's mesh stands, where it names no places
   const HERE = [{ at: [0, 0, 0], size: [1, 1, 1] }];
+  // an item's parts where js/motion.js moves none of them, each lit as the rest
+  const MOST_JOINTS = 12;
+  const UNMOVED = new Float32Array(16 * MOST_JOINTS).map((_, i) => ((i % 16) % 5 ? 0 : 1));
+  const EVENLY = new Float32Array(MOST_JOINTS).fill(1);
+  const NO_BAND = new Float32Array(4);
   // a field's fog that has cleared nowhere: round a point, out to a radius, over an edge
   const UNCLEARED = new Float32Array([0, 0, -1, 1]);
 
@@ -106,20 +111,29 @@
   const MESH_VERTEX = `#version 300 es
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
+layout(location = 2) in float part;
 uniform mat4 view;
 uniform mat4 projection;
 uniform vec3 at;
 uniform vec3 size;
+// where each part stands, and how brightly it is lit
+uniform mat4 joints[${MOST_JOINTS}];
+uniform float lights[${MOST_JOINTS}];
 out vec3 viewPosition;
 out vec3 viewNormal;
+// where the corner is while the object is at rest
+out vec3 atRest;
 // a normal shorter than 1 darkens its corner by as much; one stored in whole steps is near enough 1
 out float share;
 
 void main() {
-  share = min(1.02 * length(normal), 1.0);
-  vec4 placed = view * vec4(position * size + at, 1.0);
+  int k = int(part + 0.5);
+  share = min(1.02 * length(normal), 1.0) * lights[k];
+  atRest = position;
+  vec3 posed = (joints[k] * vec4(position, 1.0)).xyz;
+  vec4 placed = view * vec4(posed * size + at, 1.0);
   viewPosition = placed.xyz;
-  viewNormal = mat3(view) * (normal / size);
+  viewNormal = mat3(view) * ((mat3(joints[k]) * normal) / size);
   gl_Position = projection * placed;
 }`;
 
@@ -131,12 +145,17 @@ uniform float ceiling;
 uniform float focus;
 // the item's color, as its row in the palette over 255
 uniform float tint;
+// a band of light through the object: the way it runs, how far along it is, and its strength
+uniform vec4 band;
+uniform float bandGain;
 in vec3 viewPosition;
 in vec3 viewNormal;
+in vec3 atRest;
 in float share;
 out vec4 tone;
 
 const vec3 LIGHT = normalize(vec3(-0.55, 0.7, 0.45));
+const float BAND_WIDE = 0.1;
 
 void main() {
   vec3 toEye = normalize(-viewPosition);
@@ -144,6 +163,8 @@ void main() {
   if (dot(normal, toEye) < 0.0) normal = -normal;
   float rim = pow(1.0 - dot(normal, toEye), 3.0);
   float shade = 0.16 + 0.66 * max(dot(normal, LIGHT), 0.0) + 0.45 * rim;
+  float off = (dot(atRest, band.xyz) - band.w) / BAND_WIDE;
+  shade *= 1.0 + bandGain * exp(-off * off);
   // the fog's depth grows from 0.85 of the way to what the lens looks at
   float depth = clamp((length(viewPosition) / focus - 0.85) * 0.4, 0.0, 1.0);
   // never 0, which marks a sample no item covers
@@ -763,14 +784,17 @@ void main() {
       }
     }
 
-    function resize() {
-      const dpr = devicePixelRatio;
-      const box = canvas.getBoundingClientRect();
+    // a canvas off the page gives its size, at its own ratio of pixels, and the width of the page it
+    // is drawn for
+    function resize(given) {
+      const dpr = given ? given.dpr : devicePixelRatio;
+      const box = given || canvas.getBoundingClientRect();
+      const across = given ? given.across : box.width;
       const width = Math.max(1, Math.round(box.width * dpr));
       const height = Math.max(1, Math.round(box.height * dpr));
-      const sizes = table(dpr, box.width);
+      const sizes = table(dpr, across);
       const { dim, mid, bright } = sizes;
-      const narrow = box.width < NARROW_PX ? 1 : 0;
+      const narrow = across < NARROW_PX ? 1 : 0;
       const reach = (GLOW_REACH_CELLS * sizes.pitch) / GLOW_TEXEL_PX;
       const next = {
         ...sizes,
@@ -807,6 +831,13 @@ void main() {
         gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
         gl.enableVertexAttribArray(location);
         gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 0, 0);
+      }
+      // a mesh in one piece leaves this at 0, its first part
+      if (mesh.parts) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, mesh.parts, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 0, 0);
       }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
@@ -859,7 +890,8 @@ void main() {
           view[10] * (at[2] + size[2] * cz) +
           view[14]
         );
-        const reach = mesh.radius * Math.max(size[0], size[1], size[2]);
+        // a part that moves can stand out of the mesh's own sphere
+        const reach = (item.joints ? 1.6 : 1) * mesh.radius * Math.max(size[0], size[1], size[2]);
         near = Math.min(near, ahead - reach);
         far = Math.max(far, ahead + reach);
       }
@@ -872,6 +904,10 @@ void main() {
       gl.uniform1f(uniforms.ceiling, item.ceiling ?? 1);
       gl.uniform1f(uniforms.focus, focus);
       gl.uniform1f(uniforms.tint, (item.tint || 0) / 255);
+      gl.uniformMatrix4fv(uniforms.joints, false, item.joints || UNMOVED);
+      gl.uniform1fv(uniforms.lights, item.lights || EVENLY);
+      gl.uniform4fv(uniforms.band, item.band || NO_BAND);
+      gl.uniform1f(uniforms.bandGain, item.bandGain || 0);
       gl.bindVertexArray(mesh.vao);
       for (const place of places) {
         gl.uniform3fv(uniforms.at, place.at);

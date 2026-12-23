@@ -174,16 +174,20 @@
     };
   }
 
-  // the lead paper's robot turns beside it; the other entries' pictures never move, so they are
-  // stills, as the robot's is on a phone
+  // the lead paper's robot walks beside it, or over it on a phone; js/console-entries.js draws the
+  // other entries' pictures
   function entries(screen) {
-    const entry = C.POOLED.matches ? null : screen.querySelector('[data-live]');
+    const entry = screen.querySelector('[data-live]');
     const leads = Boolean(entry) && entry.matches('.lead');
     return {
       objects: entry ? [object(entry, { turns: leads })] : [],
       place() {
         const room = entry && boxOf(entry.querySelector('.entry-art'));
         if (!room) return { pool: null, boxes: [null] };
+        if (leads && C.PHONE.matches) {
+          const floor = { ...room, h: room.h - FLOOR_PX };
+          return { pool: poolAcross(room), boxes: [floor], foot: room.y + room.h };
+        }
         const pool = leads ? poolIn(room) : null;
         return { pool, boxes: [pool ? squareIn(pool) : room], foot: room.y + room.h };
       },

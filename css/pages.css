@@ -36,6 +36,11 @@
   font-style: italic;
   line-height: 1.45;
 }
+/* what the résumé puts beside a project's tools: its code */
+.also {
+  margin-left: 0.875rem;
+  font-style: normal;
+}
 .entry .points {
   margin-top: 0.625rem;
 }
@@ -92,7 +97,7 @@ section.screen > .part-h {
     padding-top: 0.75rem;
   }
 }
-/* a phone's entries are words; a small picture of the object stands at the head of each */
+/* a phone's entries are words; a picture of the object stands at the head of each */
 @media (width < 720px) {
   .entries > .entry + .entry,
   .entry + .entry {
@@ -100,9 +105,9 @@ section.screen > .part-h {
   }
   .entry-art {
     float: right;
-    width: 4.5rem;
+    width: 6.75rem;
     aspect-ratio: 29 / 24;
-    margin: -0.25rem -0.25rem 0.25rem 0.75rem;
+    margin: -0.5rem -0.375rem 0.25rem 0.75rem;
   }
   .entry-head {
     display: block;
@@ -231,15 +236,21 @@ section.screen[data-route='research'] > .entry p:not([class]) {
   --ctl-rest: var(--ink);
 }
 .resume-contact .ctl,
-.entry-head .ctl {
+.entry-head .ctl,
+.also .ctl,
+.points .ctl {
   text-decoration: underline color-mix(in oklab, var(--accent) 50%, transparent) 1px;
   text-underline-offset: 0.25em;
 }
 .resume-contact .ctl::before,
-.entry-head .ctl::before {
+.entry-head .ctl::before,
+.also .ctl::before,
+.points .ctl::before {
   content: none;
 }
-.entry-head .ctl {
+.entry-head .ctl,
+.also .ctl,
+.points .ctl {
   --ctl-rest: var(--ink-hi);
   padding: 0;
   margin: 0;

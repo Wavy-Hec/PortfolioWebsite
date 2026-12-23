@@ -2,7 +2,7 @@
 
 Live: [wavy-hec.github.io/PortfolioWebsite](https://wavy-hec.github.io/PortfolioWebsite/)
 
-The site of Hector Lugo III, M.S. Computer Science student at UTRGV (expected December 2026), who works on reinforcement
+The site of Hector Lugo III, M.S. in Computer Science from UTRGV (December 2026), who works on reinforcement
 learning and vision systems for robots. Plain HTML, CSS and JavaScript: no build step, no framework, no runtime
 dependencies.
 
@@ -34,7 +34,7 @@ dependencies.
 | `img/stills/`                                           | The art's stills, which `tools/make-stills.js` draws                                                                              |
 | `media/`                                                | The drone reel's four clips, the poker and planet clips, each with its poster, and the art's objects with the Go2 model's license |
 | `papers/`                                               | The ICMLA 2026 paper, the accepted version with IEEE's notice                                                                     |
-| `Hector_Lugo_III_Resume.pdf`                            | The résumé to download, linked from the résumé screen                                                                             |
+| `Hector_Lugo_Resume_Robotics.pdf`                         | The résumé to download, linked from the résumé screen                                                                             |
 | `resume.html`                                           | Sends old links to the résumé screen                                                                                              |
 | `404.html`                                              | Served by GitHub Pages at any missing path                                                                                        |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The seal, as the tab and home-screen icon                                                                                         |

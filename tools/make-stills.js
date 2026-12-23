@@ -269,20 +269,23 @@ const press = (page, key) => settle(page, () => page.keyboard.press(key));
 
 const menuStill = route => (route === 'work' ? 'menu' : 'menu-' + route);
 
-async function main() {
-  fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch();
-  let bytes = 0;
-
-  const desk = await open(browser, DESKTOP, false);
-  const { sections, slugs, pooled } = await desk.evaluate(() => ({
+// in the page: the menu's sections, the projects, and those shown by their object alone
+function namesOf() {
+  return {
     sections: [...document.querySelectorAll('.item')].map(item => item.hash.slice(1)),
     slugs: [...document.querySelectorAll('.slot')].map(slot => slot.dataset.slug),
     // the projects with footage or a figure in the large picture's place go without one
     pooled: [...document.querySelectorAll('.slot')]
       .map(slot => slot.dataset.slug)
       .filter(slug => !document.querySelector(`[data-route="work/${slug}"] > .save-show`)),
-  }));
+  };
+}
+
+async function desktopStills() {
+  const browser = await chromium.launch();
+  let bytes = 0;
+  const desk = await open(browser, DESKTOP, false);
+  const { sections, slugs, pooled } = await desk.evaluate(namesOf);
   // the menu's pool reaches past its box: from the window's edge to the type, between the bands
   const menu = await desk.evaluate(() => {
     const area = document.querySelector('main').getBoundingClientRect();
@@ -336,9 +339,16 @@ async function main() {
   await go(desk, 'about');
   const strip = await desk.evaluate(boxOf, '.range');
   bytes += await save(desk, 'range', strip, RANGE_COLORS);
+  await browser.close();
+  return bytes;
+}
 
-  // on a phone the shelves' pool shows each project as its lit row does, and that is its page's head
+// on a phone the shelves' pool shows each project as its lit row does, and that is its page's head
+async function phoneStills() {
+  const browser = await chromium.launch();
+  let bytes = 0;
   const phone = await open(browser, PHONE, true);
+  const { sections, slugs } = await phone.evaluate(namesOf);
   const band = selector => phone.evaluate(bandOf, [selector, FADE_REM]);
   for (const [k, route] of sections.entries()) {
     if (k) await press(phone, 'ArrowDown');
@@ -360,7 +370,13 @@ async function main() {
   bytes += await save(phone, 'lead-phone', await band('.pool'));
 
   await browser.close();
-  console.log(`${bytes} bytes in all`);
+  return bytes;
+}
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const [desk, phone] = await Promise.all([desktopStills(), phoneStills()]);
+  console.log(`${desk + phone} bytes in all`);
 }
 
 main();

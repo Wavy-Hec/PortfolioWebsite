@@ -1,6 +1,7 @@
 // Builds media/solids.bin from the drawings in solids-shapes.js: the saves' objects, the seal and
 // the startup's boxes by marching cubes, and the Go2 from go2-home.json.gz (MuJoCo Menagerie's
-// unitree_go2 meshes posed in its home keyframe, vertices clustered at 4 mm), each in one skin.
+// unitree_go2 meshes posed in its home keyframe, vertices clustered at 4 mm). An object in parts
+// keeps, for each, the point and the axis js/motion.js moves it about.
 //
 //   node tools/make-solids.js              every object, some at a time
 //   node tools/make-solids.js desktop page    those alone; the others stay as the file has them
@@ -45,7 +46,8 @@ const POOL_VIEWS = {
 const GRID = 96;
 // these keep the file under 600 KB
 const MOST_GO2_TRIANGLES = 4500;
-const MOST_FIELD_TRIANGLES = 1800;
+const MOST_FIELD_TRIANGLES = 1700;
+const MOST_PART_TRIANGLES = 100;
 // faces meeting past this angle keep their own normals
 const CREASE_DEG = 55;
 
@@ -492,7 +494,7 @@ function decimate(mesh, most) {
 // normals split at creases; a face counts the same either way, as the lattice lights both sides
 function withNormals(mesh, creaseDeg) {
   const creaseCos = Math.cos(creaseDeg * DEG);
-  const { positions, triangles } = mesh;
+  const { positions, triangles, groups } = mesh;
   const faceCount = triangles.length / 3;
   const facesOf = Array.from({ length: positions.length / 3 }, () => []);
   const units = [];
@@ -503,6 +505,7 @@ function withNormals(mesh, creaseDeg) {
   }
   const outPositions = [];
   const outNormals = [];
+  const outGroups = [];
   const outTriangles = new Int32Array(triangles.length);
   facesOf.forEach((faces, v) => {
     const sets = [];
@@ -533,6 +536,7 @@ function withNormals(mesh, creaseDeg) {
       const size = Math.hypot(...set.sum) || 1;
       outPositions.push(positions[3 * v], positions[3 * v + 1], positions[3 * v + 2]);
       outNormals.push(...set.sum.map(value => value / size));
+      if (groups) outGroups.push(groups[v]);
       for (const f of set.faces) {
         for (let k = 0; k < 3; k++) {
           if (triangles[3 * f + k] === v) outTriangles[3 * f + k] = index;
@@ -546,6 +550,8 @@ function withNormals(mesh, creaseDeg) {
     if (Math.hypot(...units[f])) kept.push(...outTriangles.subarray(3 * f, 3 * f + 3));
   }
   return {
+    ...mesh,
+    groups: groups && Int32Array.from(outGroups),
     positions: Float64Array.from(outPositions),
     normals: Float64Array.from(outNormals),
     triangles: Int32Array.from(kept),
@@ -566,9 +572,6 @@ const LEGS = [
 ];
 // the thigh links and the calves hang outboard of the hip motors
 const LEG_OUT = 0.118;
-const KNEE_REACH = 0.03;
-// go2.json's materials are white, metal, gray and black
-const METAL = 1;
 // meters between the samples of the Go2's skin
 const SKIN_STEP = 0.004;
 
@@ -600,53 +603,6 @@ function toSegment(px, pz, a, b) {
   return Math.hypot(px - a[0] - ex * t, pz - a[2] - ez * t);
 }
 
-// each face's part: 0 the body, then a thigh and a calf for each leg, the knee decided by material
-function partsOf(positions, triangles, materials) {
-  const parts = new Int32Array(triangles.length / 3);
-  for (let f = 0; f < parts.length; f++) {
-    const c = [0, 1, 2].map(
-      axis =>
-        (positions[3 * triangles[3 * f] + axis] +
-          positions[3 * triangles[3 * f + 1] + axis] +
-          positions[3 * triangles[3 * f + 2] + axis]) /
-        3,
-    );
-    LEGS.forEach((leg, k) => {
-      if (c[0] * leg.fore <= 0 || c[1] * leg.side < LEG_OUT) return;
-      const { hip, knee, foot } = legJoints(leg, HOME);
-      const toThigh = toSegment(c[0], c[2], hip, knee);
-      const toCalf = toSegment(c[0], c[2], knee, foot);
-      const nearKnee = Math.hypot(c[0] - knee[0], c[2] - knee[2]) < KNEE_REACH;
-      const calf = nearKnee ? materials[f] !== METAL : toCalf < toThigh;
-      parts[f] = 1 + 2 * k + (calf ? 1 : 0);
-    });
-  }
-  return parts;
-}
-
-// a copy of every vertex for each part its faces belong to, so the parts can move apart
-function splitByPart(positions, triangles, parts) {
-  const copies = new Map();
-  const split = [];
-  const groups = [];
-  const faces = new Int32Array(triangles.length);
-  for (let f = 0; f < parts.length; f++) {
-    for (let k = 0; k < 3; k++) {
-      const v = triangles[3 * f + k];
-      const key = v * 16 + parts[f];
-      let copy = copies.get(key);
-      if (copy === undefined) {
-        copy = split.length / 3;
-        split.push(positions[3 * v], positions[3 * v + 1], positions[3 * v + 2]);
-        groups.push(parts[f]);
-        copies.set(key, copy);
-      }
-      faces[3 * f + k] = copy;
-    }
-  }
-  return { positions: Float64Array.from(split), triangles: faces, groups: Int32Array.from(groups) };
-}
-
 // a thigh turns about its hip; a calf about its hip, then its knee
 function posed(mesh, pose) {
   const positions = Float64Array.from(mesh.positions);
@@ -666,6 +622,31 @@ function posed(mesh, pose) {
     positions.set(aboutY(p, knee, to.calf - HOME.calf), 3 * v);
   }
   return { ...mesh, positions };
+}
+
+// each vertex of the skin back to its part, by the leg's link it stands nearest
+function groupsOf(positions) {
+  const joints = LEGS.map(leg => legJoints(leg, HOME));
+  return Int32Array.from({ length: positions.length / 3 }, (_, v) => {
+    const [x, y, z] = positions.subarray(3 * v, 3 * v + 3);
+    const k = LEGS.findIndex(leg => x * leg.fore > 0 && y * leg.side >= LEG_OUT - 0.004);
+    if (k < 0) return 0;
+    const { hip, knee, foot } = joints[k];
+    return 1 + 2 * k + (toSegment(x, z, knee, foot) < toSegment(x, z, hip, knee) ? 1 : 0);
+  });
+}
+
+// the body, then for each leg the hip its thigh turns about and the knee its calf does
+function go2Joints(pose) {
+  const parts = [{ on: 0, pivot: [0, 0, 0], axis: [0, 0, 1] }];
+  LEGS.forEach((leg, k) => {
+    const { hip, knee } = legJoints(leg, pose[leg.name]);
+    parts.push(
+      { on: 0, pivot: hip, axis: [0, 1, 0] },
+      { on: 1 + 2 * k, pivot: knee, axis: [0, 1, 0] },
+    );
+  });
+  return parts;
 }
 
 // one closed skin out meters outside loose triangles where the outside reaches, so nothing within
@@ -747,11 +728,16 @@ function yUp(mesh, deg) {
   const positions = new Float64Array(mesh.positions.length);
   const c = Math.cos(deg * DEG);
   const s = Math.sin(deg * DEG);
+  const up = ([x, y, z]) => [y * c + x * s, z, x * c - y * s];
   for (let v = 0; v < positions.length; v += 3) {
-    const [x, y, z] = mesh.positions.subarray(v, v + 3);
-    positions.set([y * c + x * s, z, -y * s + x * c], v);
+    positions.set(up(mesh.positions.subarray(v, v + 3)), v);
   }
-  return { ...mesh, positions };
+  const joints = mesh.joints.map(({ on, pivot, axis }) => ({
+    on,
+    pivot: up(pivot),
+    axis: up(axis),
+  }));
+  return { ...mesh, positions, joints };
 }
 
 // go2.json's v: x forward, y left, z up in tenths of a mm; f its triangles; m their materials
@@ -759,24 +745,43 @@ function go2Source() {
   try {
     const { v, f, m } = JSON.parse(zlib.gunzipSync(fs.readFileSync(GO2_FILE)));
     if (!(v.length && f.length && f.length === 3 * m.length)) throw new Error('no mesh in it');
-    return { v, f, m };
+    return { v, f };
   } catch (error) {
     throw new Error(`tools/go2-home.json.gz: ${error.message}`);
   }
 }
 
-// each Go2 posed, skinned and thinned
-function go2Meshes() {
-  const { v, f, m } = go2Source();
+// a Go2 posed, skinned and thinned
+function go2Mesh(name) {
+  const { v, f } = go2Source();
   const positions = Float64Array.from(v, value => value / 10000);
   const triangles = Int32Array.from(f);
-  const loose = splitByPart(positions, triangles, partsOf(positions, triangles, m));
-  const meshes = {};
-  for (const [name, { pose, skinOut }] of Object.entries(GO2)) {
-    const skin = skinOf(pose ? posed(loose, pose) : loose, skinOut);
-    meshes[name] = decimate(skin, MOST_GO2_TRIANGLES);
-  }
-  return meshes;
+  const { pose, skinOut } = GO2[name];
+  // skinned with its legs open, so that no thigh is joined to its calf, then posed
+  const mesh = decimate(skinOf({ positions, triangles }, skinOut), MOST_GO2_TRIANGLES);
+  return { ...posed({ ...mesh, groups: groupsOf(mesh.positions) }, pose), joints: go2Joints(pose) };
+}
+
+// an object's parts, each made on a grid of its own, as one mesh
+function joined(parts) {
+  const spare = parts.reduce((sum, { most }, k) => sum + (k ? most || MOST_PART_TRIANGLES : 0), 0);
+  const positions = [];
+  const triangles = [];
+  const groups = [];
+  parts.forEach(({ field, most }, k) => {
+    const limit = most || (k ? MOST_PART_TRIANGLES : MOST_FIELD_TRIANGLES - spare);
+    const made = decimate(polygonize(field), limit);
+    const first = positions.length / 3;
+    for (const value of made.positions) positions.push(value);
+    for (const index of made.triangles) triangles.push(first + index);
+    for (let v = 0; v < made.positions.length; v += 3) groups.push(k);
+  });
+  return {
+    positions: Float64Array.from(positions),
+    triangles: Int32Array.from(triangles),
+    groups: Int32Array.from(groups),
+    joints: parts.map(({ joint }) => joint),
+  };
 }
 
 // a box of unit size, a flat normal on each face
@@ -843,10 +848,10 @@ function sidesOf(positions, pitchDeg, [w, h], yaws, shift) {
 function fitted(mesh, pitchDeg, views) {
   const { low, high } = boxOf(mesh.positions);
   const scale = 1 / Math.max(...high.map((value, axis) => value - low[axis]));
-  const positions = mesh.positions.map(
-    (value, i) => (value - (low[i % 3] + high[i % 3]) / 2) * scale,
-  );
-  if (!views) return { ...mesh, positions };
+  const scaled = (value, i) => (value - (low[i % 3] + high[i % 3]) / 2) * scale;
+  const positions = mesh.positions.map(scaled);
+  const joints = (mesh.joints || []).map(joint => ({ ...joint, pivot: joint.pivot.map(scaled) }));
+  if (!views) return { ...mesh, positions, joints };
   const farness = shift =>
     views.boxes.reduce((sum, box) => sum + sidesOf(positions, pitchDeg, box, views.yaws, shift), 0);
   let shift = [0, 0, 0];
@@ -869,28 +874,43 @@ function fitted(mesh, pitchDeg, views) {
       }
     }
   }
-  return { ...mesh, positions: positions.map((value, i) => value + shift[i % 3]) };
+  const moved = (value, i) => value + shift[i % 3];
+  return {
+    ...mesh,
+    positions: positions.map(moved),
+    joints: joints.map(joint => ({ ...joint, pivot: joint.pivot.map(moved) })),
+  };
 }
 
-// u32 count; then u8 name length, name, i8 pitch, u32 counts, i16 xyz, i8 normals, u16 indices
+// u32 count; then u8 name length, name, i8 pitch, u8 joints, u32 counts, then for each joint u8 the
+// one it hangs on, f32 its pivot and its axis; i16 xyz, i8 normals, u8 parts if there are joints,
+// u16 indices
+const JOINT_BYTES = 25;
 function write(meshes) {
   const names = Object.keys(meshes);
   let bytes = 4;
   for (const name of names) {
-    const { positions, triangles } = meshes[name];
-    bytes += 2 + Buffer.byteLength(name) + 8 + positions.length * 3 + triangles.length * 2;
+    const { positions, triangles, joints } = meshes[name];
+    bytes += 3 + Buffer.byteLength(name) + 8 + positions.length * 3 + triangles.length * 2;
+    if (joints.length) bytes += JOINT_BYTES * joints.length + positions.length / 3;
   }
   const out = Buffer.alloc(bytes);
   let at = out.writeUInt32LE(names.length, 0);
   for (const name of names) {
-    const { positions, normals, triangles, pitchDeg } = meshes[name];
+    const { positions, normals, triangles, pitchDeg, joints, groups } = meshes[name];
     at = out.writeUInt8(Buffer.byteLength(name), at);
     at += out.write(name, at);
     at = out.writeInt8(pitchDeg, at);
+    at = out.writeUInt8(joints.length, at);
     at = out.writeUInt32LE(positions.length / 3, at);
     at = out.writeUInt32LE(triangles.length, at);
+    for (const { on, pivot, axis } of joints) {
+      at = out.writeUInt8(on, at);
+      for (const value of [...pivot, ...axis]) at = out.writeFloatLE(value, at);
+    }
     for (const value of positions) at = out.writeInt16LE(Math.round(value * 32767), at);
     for (const value of normals) at = out.writeInt8(Math.round(value * 127), at);
+    if (joints.length) for (const part of groups) at = out.writeUInt8(part, at);
     for (const index of triangles) at = out.writeUInt16LE(index, at);
   }
   fs.writeFileSync(OUT, out);
@@ -907,25 +927,30 @@ function build(name) {
   if (GO2[name]) {
     const { headDeg, pitchDeg } = GO2[name];
     const views = name === 'go2-stand' ? POOL_VIEWS : SAVE_VIEWS;
-    return finished(yUp(go2Meshes()[name], headDeg), pitchDeg, views);
+    return finished(yUp(go2Mesh(name), headDeg), pitchDeg, views);
   }
   if (FIELDS[name]) {
-    const { field, pitchDeg } = FIELDS[name];
+    const { field, parts, pitchDeg } = FIELDS[name];
     return finished(
-      decimate(polygonize(field), MOST_FIELD_TRIANGLES),
+      parts ? joined(parts) : decimate(polygonize(field), MOST_FIELD_TRIANGLES),
       pitchDeg,
       name === 'peak' || name === 'page' ? null : SAVE_VIEWS,
     );
   }
   if (MESHES[name]) {
-    const { mesh, pitchDeg, centered } = MESHES[name];
-    return { ...fitted(mesh(), pitchDeg, centered ? null : SAVE_VIEWS), pitchDeg };
+    const { mesh, pitchDeg, centered, axis } = MESHES[name];
+    const made = mesh();
+    if (axis) {
+      made.joints = [{ on: 0, pivot: [0, 0, 0], axis }];
+      made.groups = new Int32Array(made.positions.length / 3);
+    }
+    return { ...fitted(made, pitchDeg, centered ? null : SAVE_VIEWS), pitchDeg };
   }
   if (name === 'seal') {
     // the startup docks the seal by the middle of its box
     return finished(decimate(polygonize(SEAL.field), MOST_FIELD_TRIANGLES), SEAL.pitchDeg, null);
   }
-  return { ...unitBox(), pitchDeg: BOX_PITCH_DEG };
+  return { ...unitBox(), joints: [], pitchDeg: BOX_PITCH_DEG };
 }
 
 // the meshes the file holds now, as write() lays them out
@@ -936,18 +961,28 @@ function read() {
   for (let k = file.readUInt32LE(0); k > 0; k--) {
     const nameEnds = at + 1 + file.readUInt8(at);
     const name = file.toString('utf8', at + 1, nameEnds);
-    const vertices = file.readUInt32LE(nameEnds + 1);
-    const corners = file.readUInt32LE(nameEnds + 5);
-    at = nameEnds + 9;
+    const jointCount = file.readUInt8(nameEnds + 1);
+    const vertices = file.readUInt32LE(nameEnds + 2);
+    const corners = file.readUInt32LE(nameEnds + 6);
+    at = nameEnds + 10;
     const values = (count, bytes, get) =>
       Array.from({ length: count }, (_, i) => get(at + bytes * i));
+    const joints = values(jointCount, JOINT_BYTES, from => ({
+      on: file.readUInt8(from),
+      pivot: [0, 1, 2].map(axis => file.readFloatLE(from + 1 + 4 * axis)),
+      axis: [3, 4, 5].map(axis => file.readFloatLE(from + 1 + 4 * axis)),
+    }));
+    at += JOINT_BYTES * jointCount;
     const positions = values(3 * vertices, 2, from => file.readInt16LE(from) / 32767);
     at += 6 * vertices;
     const normals = values(3 * vertices, 1, from => file.readInt8(from) / 127);
     at += 3 * vertices;
+    const groups = jointCount ? values(vertices, 1, from => file.readUInt8(from)) : null;
+    if (jointCount) at += vertices;
     const triangles = values(corners, 2, from => file.readUInt16LE(from));
     at += 2 * corners;
-    meshes[name] = { positions, normals, triangles, pitchDeg: file.readInt8(nameEnds) };
+    const pitchDeg = file.readInt8(nameEnds);
+    meshes[name] = { positions, normals, triangles, groups, joints, pitchDeg };
   }
   return meshes;
 }
