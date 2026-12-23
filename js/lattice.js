@@ -254,7 +254,7 @@ void main() {
     // of the field's fog and a pool's the thicker stands; the field's clears thin cloud first
     if (fieldAmount > 0.0) {
       float cloud = bankAt(p / CLOUD_PX, drift);
-      float away = length(p - cleared.xy) + cleared.w * (cloud - 0.5);
+      float away = length(p - cleared.xy) + 0.2 * cleared.w * (cloud - 0.5);
       float left = covered ? 1.0 : smoothstep(cleared.z - cleared.w, cleared.z, away);
       // a ray near the horizon crosses the most haze
       float thinned = horizon.y / max(abs(p.y - horizon.x), cellPx);

@@ -120,8 +120,8 @@
   const GROWING_GAIN = 0.6;
   // the fog's clearing has an edge this share of its radius wide, up to this many px, and runs
   // out slowly at first: its share of the way is raised to this power
-  const EDGE_SHARE = 0.15;
-  const MOST_EDGE_PX = 80;
+  const EDGE_SHARE = 0.5;
+  const MOST_EDGE_PX = 240;
   const CLEAR_EASE = 1.6;
 
   // the seal is held this wide, in the middle of the window and this far down it

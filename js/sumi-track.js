@@ -52,9 +52,7 @@
   const DECK = [176, 240];
   const SHADOW = [240, 262];
   const COUNT_X = 472;
-  // brush widths, and how far the count line runs past the road's edges
-  const ROAD_EDGE = 3;
-  const DECK_EDGE = 3;
+  // how far the count line runs past the road's edges
   const COUNT_REACH = 16;
   const LANES = [
     { y: 108, heading: -1, speed: 4.6, trucks: 0.35 },
@@ -599,46 +597,6 @@
     }
   }
 
-  // a dry-brush stroke, in plate units, stamped in whole-pixel squares
-  function brush(g, random, x1, y1, x2, y2, width, dry) {
-    const length = Math.hypot(x2 - x1, y2 - y1);
-    const ux = (x2 - x1) / length;
-    const uy = (y2 - y1) / length;
-    const flat = Math.abs(ux) >= Math.abs(uy);
-    const bristles = Math.max(2, Math.round(width / 1.4));
-    const nib = Math.max(1, Math.round((width / bristles) * 1.7 * scale));
-    const half = Math.floor(nib / 2);
-    const stamps = Math.max(1, Math.round(length));
-    const fill = row =>
-      g.fillRect(
-        Math.min(row[0], row[2]) - half,
-        Math.min(row[1], row[3]) - half,
-        Math.abs(row[2] - row[0]) + nib,
-        Math.abs(row[3] - row[1]) + nib,
-      );
-    for (let b = 0; b < bristles; b++) {
-      const across = ((b + 0.5) / bristles - 0.5) * width;
-      let drift = 0;
-      let row = null;
-      for (let k = 0; k <= stamps; k++) {
-        const along = (k / stamps) * length;
-        drift = drift * 0.95 + (random() - 0.5) * 0.18;
-        const end = along / length - (1 - dry);
-        const gap = end > 0 && random() < (end / dry) * 0.55;
-        const x = at(x1 + ux * along - uy * (across + drift));
-        const y = at(y1 + uy * along + ux * (across + drift));
-        if (row && !gap && (flat ? y === row[1] : x === row[0])) {
-          row[2] = x;
-          row[3] = y;
-        } else {
-          if (row) fill(row);
-          row = gap ? null : [x, y, x, y];
-        }
-      }
-      if (row) fill(row);
-    }
-  }
-
   function offscreen(width, height) {
     const g = document.createElement('canvas').getContext('2d', IN_MEMORY);
     g.canvas.width = width;
@@ -646,45 +604,48 @@
     return g;
   }
 
+  // a straight line, in plate units, as a row or a column of squares on the plate's lattice
+  function dotted(g, x1, y1, x2, y2, side) {
+    const [pitch] = squareSizes();
+    const cell = v => Math.round(at(v) / pitch);
+    const inset = Math.floor((pitch - side) / 2);
+    for (let i = cell(x1); i <= cell(x2); i++) {
+      for (let j = cell(y1); j <= cell(y2); j++) {
+        g.fillRect(i * pitch + inset, j * pitch + inset, side, side);
+      }
+    }
+  }
+
   function paintRoad() {
     const g = offscreen(canvas.width, canvas.height);
-    const random = mulberry32(3);
+    const [pitch, dim, mid] = squareSizes();
     g.fillStyle = tone.field;
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.fillStyle = tone.fogLit;
-    brush(g, random, -6, ROAD_TOP - 4, PLATE_W + 6, ROAD_TOP - 4, ROAD_EDGE, 0.45);
-    brush(g, random, PLATE_W + 6, ROAD_BOTTOM + 4, -6, ROAD_BOTTOM + 4, ROAD_EDGE, 0.45);
+    for (const y of [ROAD_TOP - 4, ROAD_BOTTOM + 4]) dotted(g, 0, y, PLATE_W, y, mid);
     for (const y of LANE_LINES) {
-      for (let x = 4; x < PLATE_W; x += 36) brush(g, random, x, y, x + 15, y, 2, 0.3);
+      for (let x = 4; x < PLATE_W; x += 36) dotted(g, x, y, x + 13, y, dim);
     }
     g.fillStyle = tone.fog;
-    for (const y of [MEDIAN_Y - 5, MEDIAN_Y + 5]) brush(g, random, -6, y, PLATE_W + 6, y, 1.6, 0.3);
+    dotted(g, 0, MEDIAN_Y, PLATE_W, MEDIAN_Y, mid);
 
-    g.save();
-    g.beginPath();
-    g.rect(
-      at(SHADOW[0]),
-      at(ROAD_TOP),
-      at(SHADOW[1]) - at(SHADOW[0]),
-      at(ROAD_BOTTOM) - at(ROAD_TOP),
-    );
-    g.clip();
-    const rise = ROAD_BOTTOM - ROAD_TOP;
-    for (let foot = SHADOW[0] - rise; foot < SHADOW[1]; foot += 6.5) {
-      const from = Math.max(0, SHADOW[0] - 1 - foot);
-      const to = Math.min(rise, SHADOW[1] + 1 - foot);
-      brush(g, random, foot + from, ROAD_BOTTOM - from, foot + to, ROAD_BOTTOM - to, 1, 0.3);
+    // the deck's shadow on the road, thinning out away from it
+    const random = mulberry32(3);
+    const [near, far] = SHADOW.map(at);
+    const inset = Math.floor((pitch - dim) / 2);
+    for (let x = Math.ceil(near / pitch) * pitch; x < far; x += pitch) {
+      for (let y = Math.ceil(at(ROAD_TOP) / pitch) * pitch; y < at(ROAD_BOTTOM); y += pitch) {
+        if (random() > (x - near) / (far - near)) g.fillRect(x + inset, y + inset, dim, dim);
+      }
     }
-    g.restore();
 
     g.fillStyle = tone.field;
     g.fillRect(at(DECK[0]), 0, at(DECK[1]) - at(DECK[0]), canvas.height);
     g.fillStyle = tone.fog;
     const centre = (DECK[0] + DECK[1]) / 2;
-    for (let y = 6; y < PLATE_H; y += 36) brush(g, random, centre, y, centre, y + 15, 1.8, 0.3);
+    for (let y = 6; y < PLATE_H; y += 36) dotted(g, centre, y, centre, y + 13, dim);
     g.fillStyle = tone.fogLit;
-    brush(g, mulberry32(5), DECK[0], -6, DECK[0], PLATE_H + 6, DECK_EDGE, 0.35);
-    brush(g, mulberry32(6), DECK[1], PLATE_H + 6, DECK[1], -6, DECK_EDGE, 0.35);
+    for (const x of DECK) dotted(g, x, 0, x, PLATE_H, mid);
     background = g.canvas;
   }
 
