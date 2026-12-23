@@ -64,7 +64,9 @@
   const parentOf = route => route.slice(0, Math.max(0, route.lastIndexOf('/')));
   const headingOf = route => screens.get(route).querySelector('.screen-h');
   const textOf = el => el.textContent.replace(/\s+/g, ' ').trim();
-  const titleOf = route => (route ? textOf(headingOf(route)) + ' · ' + NAME : NAME);
+  // the résumé is headed by the name itself
+  const titleOf = route =>
+    route ? (route === 'resume' ? 'Résumé' : textOf(headingOf(route))) + ' · ' + NAME : NAME;
   const savedY = () => (history.state && history.state.y) || 0;
 
   function notify(event, route, value = route) {

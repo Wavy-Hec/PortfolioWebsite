@@ -648,6 +648,16 @@ a.skip:focus-visible {
     display: none;
   }
 }
+/* on the menu, where there is nowhere to go back to, the way out to the rest */
+.band-out {
+  display: none;
+  gap: 1.5rem;
+}
+@media (width >= 1025px) {
+  body:has(section.screen[data-route='']:not([hidden])) .band-out {
+    display: flex;
+  }
+}
 /* a box two digits wide, so the words round the number stay put */
 .number {
   display: inline-block;
@@ -724,7 +734,7 @@ a.skip:focus-visible {
 section.screen[data-route=''] {
   display: grid;
   align-content: center;
-  --step: clamp(2.75rem, 20vh - 5.8rem, 4rem);
+  --step: clamp(2.625rem, 20vh - 6.8rem, 4rem);
   --letters: min(var(--t-item), var(--step) / 1.3);
 }
 .pool {
@@ -783,13 +793,16 @@ section.screen[data-route=''] {
 .value-name {
   display: none;
 }
-/* wide enough to leave the Go2 forty cells across, and not so tall that the pool belongs over
-   the type */
+/* wider than tall: the pool has half the window, from band to band, and the type the other half */
 @media (width >= 900px) and (height >= 420px) and (aspect-ratio > 3 / 4) {
   section.screen[data-route=''] {
-    grid-template-columns:
-      minmax(0, 1fr)
-      max(calc(100% - (100% - var(--column-gap)) * 7 / 12), calc(var(--t-title) * 20.2));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  section.screen[data-route=''] > .screen-h {
+    font-size: clamp(var(--t-title), 6vh, 3.5rem);
+  }
+  .screen-h .l {
+    display: block;
   }
   section.screen[data-route=''] > :not(.pool) {
     grid-column: 2;
@@ -799,6 +812,11 @@ section.screen[data-route=''] {
     grid-column: 1;
     grid-row: 1 / span 4;
     height: auto;
+  }
+}
+@media (height < 690px) {
+  .sub .more {
+    display: none;
   }
 }
 /* with a fine pointer the selected item's value line has one fixed place, under the list */
