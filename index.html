@@ -51,10 +51,10 @@
       root.classList.add('boot');
       // the art it plays in loads at once, at the addresses js/console-art.js asks for
       for (const [href, as] of [
-        ['js/lattice.js?v=11', 'script'],
-        ['js/solids.js?v=6', 'script'],
-        ['js/motion.js?v=3', 'script'],
-        ['media/solids.bin?v=5', 'fetch'],
+        ['js/lattice.js?v=12', 'script'],
+        ['js/solids.js?v=7', 'script'],
+        ['js/motion.js?v=4', 'script'],
+        ['media/solids.bin?v=6', 'fetch'],
       ]) {
         const art = document.createElement('link');
         art.rel = 'preload';
@@ -104,16 +104,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap"></noscript>
-  <link rel="stylesheet" href="css/console.css?v=39">
-  <link rel="stylesheet" href="css/pages.css?v=1">
-  <link rel="stylesheet" href="css/demos.css?v=10">
+  <link rel="stylesheet" href="css/console.css?v=40">
+  <link rel="stylesheet" href="css/pages.css?v=2">
+  <link rel="stylesheet" href="css/demos.css?v=11">
   <link rel="stylesheet" href="css/stills.css?v=4">
   <link rel="preload" as="script" href="js/startup.js?v=3">
   <script src="js/resume.js?v=1" defer></script>
-  <script src="js/console.js?v=30" defer></script>
-  <script src="js/sumi.js?v=34" defer></script>
-  <script src="js/console-scenes.js?v=15" defer></script>
-  <script src="js/console-art.js?v=23" defer></script>
+  <script src="js/console.js?v=31" defer></script>
+  <script src="js/sumi.js?v=35" defer></script>
+  <script src="js/console-scenes.js?v=16" defer></script>
+  <script src="js/console-art.js?v=24" defer></script>
   <script src="js/console-entries.js?v=1" defer></script>
   <script src="js/startup.js?v=3" defer></script>
   <script type="application/ld+json">
@@ -244,12 +244,12 @@
               <span class="slot-title">Go2 Walking Policies</span>
               <span class="slot-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</span>
             </a>
-            <a class="slot" href="#work/g1" data-slug="g1" data-object="g1" data-close="g1-face">
+            <a class="slot" href="#work/g1" data-slug="g1" data-object="g1" data-close="g1-small">
               <span class="slot-art"><img class="still" src="img/stills/work-g1.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="slot-title">G1 Humanoid Walking</span>
+              <span class="slot-title">G1 Humanoid</span>
               <span class="slot-line">Walking policies for the Unitree G1 humanoid, learned by imitating motion-capture data.</span>
             </a>
-            <a class="slot" href="#work/microduck" data-slug="microduck" data-object="microduck" data-close="microduck-face">
+            <a class="slot" href="#work/microduck" data-slug="microduck" data-object="microduck" data-close="microduck-small">
               <span class="slot-art"><img class="still" src="img/stills/work-microduck.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="slot-title">Microduck Walking</span>
               <span class="slot-line">Teaching a 25&nbsp;cm robot duck to walk on two legs.</span>
@@ -451,7 +451,7 @@
         </p>
         <ul class="points">
           <li>The vision-language navigator commands these policies, at a new speed and heading every <b>0.2</b> or <b>0.5&nbsp;s</b>.</li>
-          <li>State autoencoders cut the compute cost and sped up training.</li>
+          <li>Trained with state autoencoders, which shrink what a policy has to read.</li>
           <li>The sketch takes the same two commands. Drive it.</li>
         </ul>
         <dl class="save-meta">
@@ -471,7 +471,7 @@
           <!-- the sketch -->
           <div class="xray">
             <div class="sketch"><canvas aria-hidden="true"></canvas></div>
-            <p class="sr-only">A Unitree Go2 quadruped robot drawn as a kinematic sketch: its twelve joints and legs inside a dotted silhouette, trotting in place over a ground line whose distance ticks pass at its speed. The gait is an illustration, not the trained policy’s own. The tags name its hardware: a 4D LiDAR L2 and a wide-angle camera at the head; an IMU at the trunk’s center; a thigh and a calf of 0.213 meters each; twelve joint motors: hip, thigh, and calf on each of the four legs. It weighs about 15 kilograms and stands about 70 by 31 by 40 centimeters (unitree.com). Two sliders give it the two commands the policy takes, a forward speed from 0 to 1.5 meters per second and a heading, which a dial shows from above; a change reaches the robot at the navigator’s next tick, every 20 or 50 control steps (0.2 or 0.5 seconds), and holds until the one after.</p>
+            <p class="sr-only">A Unitree Go2 quadruped robot drawn as a kinematic sketch: its twelve joints and legs inside its body, trotting in place over a ground line whose distance ticks pass at its speed. The gait is an illustration, not the trained policy’s own. The tags name its hardware: a 4D LiDAR L2 and a wide-angle camera at the head; an IMU at the trunk’s center; a thigh and a calf of 0.213 meters each; twelve joint motors: hip, thigh, and calf on each of the four legs. It weighs about 15 kilograms and stands about 70 by 31 by 40 centimeters (unitree.com). Two sliders give it the two commands the policy takes, a forward speed from 0 to 1.5 meters per second and a heading, which a dial shows from above; a change reaches the robot at the navigator’s next tick, every 20 or 50 control steps (0.2 or 0.5 seconds), and holds until the one after.</p>
             <button type="button" class="drive-pause act ctl"><span>Pause</span><span class="sr-only"> the sketch</span></button>
             <ul class="tags" aria-label="Hardware">
               <li><button type="button" class="tag" aria-pressed="false">4D LiDAR L2, wide-angle camera</button></li>
@@ -517,7 +517,7 @@
 
           <div class="drive-cap">
             <p>You are the navigator. Your command takes effect at the next tick, as in the ICMLA paper.</p>
-            <p>Unitree Go2: a kinematic sketch, not the trained policy’s gait. Leg lengths from the go2_description URDF.</p>
+            <p>Unitree Go2: a kinematic sketch, not the trained policy’s gait. Leg lengths and sensor positions from the go2_description URDF.</p>
           </div>
           <p class="sr-only" role="status"></p>
         </div>
@@ -527,10 +527,10 @@
     <!-- g1 -->
     <section class="screen" data-route="work/g1" data-object="g1" aria-labelledby="work/g1">
       <div class="save-text">
-        <h2 class="screen-h" id="work/g1" tabindex="-1">G1 Humanoid Walking</h2>
+        <h2 class="screen-h" id="work/g1" tabindex="-1">G1 Humanoid</h2>
         <p class="save-line">Walking policies for the Unitree G1 humanoid, learned by imitating motion-capture data.</p>
         <p class="save-links">
-          <a class="act main ctl" href="https://github.com/Wavy-Hec/VLM/tree/main/vlmrl/rl" rel="noopener">Code<span class="sr-only">: G1 humanoid walking</span></a>
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/VLM/tree/main/vlmrl/rl" rel="noopener">Code<span class="sr-only">: G1 humanoid</span></a>
         </p>
         <ul class="points">
           <li>Trained with imitation learning from recorded human motion.</li>
@@ -540,6 +540,7 @@
         <dl class="save-meta">
           <div><dt>Where</dt><dd>In simulation</dd></div>
           <div><dt>Built with</dt><dd>loco-mujoco, JAX</dd></div>
+          <div><dt>The picture</dt><dd>Recordings of people from the <a href="http://mocap.cs.cmu.edu/">CMU motion capture library</a>, played on the G1’s own 3D model</dd></div>
         </dl>
       </div>
       <div class="save-art">
@@ -547,6 +548,12 @@
           <source media="(width < 720px)" srcset="img/stills/g1-phone.png" width="390" height="196">
           <img class="still" src="img/stills/g1.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
+        <div class="moves" role="group" aria-label="The robot’s moves">
+          <button type="button"><span>Kick</span></button>
+          <button type="button"><span>Dance</span></button>
+          <button type="button"><span>Flip</span></button>
+          <button type="button"><span>Walk</span></button>
+        </div>
       </div>
     </section>
 
@@ -556,7 +563,7 @@
         <h2 class="screen-h" id="work/microduck" tabindex="-1">Microduck Walking</h2>
         <p class="save-line">Teaching a 25&nbsp;cm robot duck to walk on two legs.</p>
         <p class="save-links">
-          <a class="act main ctl" href="https://github.com/pollen-robotics/microduck" rel="noopener">About the robot</a>
+          <a class="act ctl" href="https://github.com/pollen-robotics/microduck" rel="noopener">About the robot</a>
         </p>
         <ul class="points">
           <li>Microduck is a small robot from Hugging Face and Pollen Robotics. Its walking policy reads <b>61</b> numbers and sets <b>14</b> joints, <b>50</b> times a second.</li>
@@ -601,10 +608,26 @@
       </div>
       <div class="save-art">
         <picture>
-          <source media="(width < 720px)" srcset="img/stills/multicam-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/multicam.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+          <source media="(width < 1025px)" srcset="img/stills/multicam-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/multicam-phone.png" width="390" height="196" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
+      <figure class="save-show hundred">
+        <h3 class="fig-h">Finding the right moment is the bottleneck</h3>
+        <div class="hundred-in">
+          <svg viewBox="0 0 10 10" role="img" aria-label="Of a hundred questions, the model answers about 44 right. Shown the correct frames, it answers about 62 right.">
+            <defs><pattern id="mark-right" class="right" width="1" height="1" patternUnits="userSpaceOnUse"><rect x="0.150" y="0.150" width="0.2" height="0.2"/><rect x="0.400" y="0.150" width="0.2" height="0.2"/><rect x="0.650" y="0.150" width="0.2" height="0.2"/><rect x="0.150" y="0.400" width="0.2" height="0.2"/><rect x="0.400" y="0.400" width="0.2" height="0.2"/><rect x="0.650" y="0.400" width="0.2" height="0.2"/><rect x="0.150" y="0.650" width="0.2" height="0.2"/><rect x="0.400" y="0.650" width="0.2" height="0.2"/><rect x="0.650" y="0.650" width="0.2" height="0.2"/></pattern><pattern id="mark-more" class="more" width="1" height="1" patternUnits="userSpaceOnUse"><rect x="0.150" y="0.150" width="0.2" height="0.2"/><rect x="0.400" y="0.150" width="0.2" height="0.2"/><rect x="0.650" y="0.150" width="0.2" height="0.2"/><rect x="0.150" y="0.400" width="0.2" height="0.2"/><rect x="0.400" y="0.400" width="0.2" height="0.2"/><rect x="0.650" y="0.400" width="0.2" height="0.2"/><rect x="0.150" y="0.650" width="0.2" height="0.2"/><rect x="0.400" y="0.650" width="0.2" height="0.2"/><rect x="0.650" y="0.650" width="0.2" height="0.2"/></pattern><pattern id="mark-wrong" class="wrong" width="1" height="1" patternUnits="userSpaceOnUse"><rect x="0.215" y="0.215" width="0.07" height="0.07"/><rect x="0.465" y="0.215" width="0.07" height="0.07"/><rect x="0.715" y="0.215" width="0.07" height="0.07"/><rect x="0.215" y="0.465" width="0.07" height="0.07"/><rect x="0.465" y="0.465" width="0.07" height="0.07"/><rect x="0.715" y="0.465" width="0.07" height="0.07"/><rect x="0.215" y="0.715" width="0.07" height="0.07"/><rect x="0.465" y="0.715" width="0.07" height="0.07"/><rect x="0.715" y="0.715" width="0.07" height="0.07"/></pattern></defs>
+            <path fill="url(#mark-right)" d="M0 0h10v1h-10zM0 1h10v1h-10zM0 2h10v1h-10zM0 3h10v1h-10zM0 4h4v1h-4z"/>
+            <path fill="url(#mark-more)" d="M4 4h6v1h-6zM0 5h10v1h-10zM0 6h2v1h-2z"/>
+            <path fill="url(#mark-wrong)" d="M2 6h8v1h-8zM0 7h10v1h-10zM0 8h10v1h-10zM0 9h10v1h-10z"/>
+          </svg>
+          <dl>
+            <div class="right"><dt>43.9%</dt><dd>answered right</dd></div>
+            <div class="more"><dt>61.6%</dt><dd>answered right when the model is shown the correct frames</dd></div>
+          </dl>
+        </div>
+        <figcaption>Each mark is one question in a hundred.</figcaption>
+      </figure>
     </section>
 
     <!-- flowcount -->
@@ -729,7 +752,7 @@
           <g><path d="M421 346L481 387M421 346L495 354M421 346L479 390M421 346L478 393M421 346L490 367M421 346L495 354"/><rect class="hub" x="418" y="343" width="6" height="6"/><rect class="gap" x="473" y="379" width="16" height="16"/><rect x="475" y="381" width="5" height="5"/><rect x="482" y="381" width="5" height="5"/><rect x="475" y="388" width="5" height="5"/><rect x="482" y="388" width="5" height="5"/><rect class="gap" x="487" y="346" width="16" height="16"/><rect x="489" y="348" width="5" height="5"/><rect x="496" y="348" width="5" height="5"/><rect x="489" y="355" width="5" height="5"/><rect x="496" y="355" width="5" height="5"/><rect class="gap" x="471" y="382" width="16" height="16"/><rect x="473" y="384" width="5" height="5"/><rect x="480" y="384" width="5" height="5"/><rect x="473" y="391" width="5" height="5"/><rect x="480" y="391" width="5" height="5"/><rect class="gap" x="470" y="385" width="16" height="16"/><rect x="472" y="387" width="5" height="5"/><rect x="478" y="387" width="5" height="5"/><rect x="472" y="394" width="5" height="5"/><rect x="478" y="394" width="5" height="5"/><rect class="gap" x="482" y="359" width="16" height="16"/><rect x="484" y="361" width="5" height="5"/><rect x="491" y="361" width="5" height="5"/><rect x="484" y="368" width="5" height="5"/><rect x="491" y="368" width="5" height="5"/><rect class="gap" x="487" y="346" width="16" height="16"/><rect x="489" y="348" width="5" height="5"/><rect x="496" y="348" width="5" height="5"/><rect x="489" y="354" width="5" height="5"/><rect x="496" y="354" width="5" height="5"/></g>
           <g><path d="M351 414L393 472M351 414L367 483"/><rect class="hub" x="348" y="411" width="6" height="6"/><rect class="gap" x="385" y="464" width="16" height="16"/><rect x="387" y="466" width="5" height="5"/><rect x="394" y="466" width="5" height="5"/><rect x="387" y="473" width="5" height="5"/><rect x="394" y="473" width="5" height="5"/><rect class="gap" x="359" y="475" width="16" height="16"/><rect x="361" y="477" width="5" height="5"/><rect x="368" y="477" width="5" height="5"/><rect x="361" y="484" width="5" height="5"/><rect x="368" y="484" width="5" height="5"/></g>
         </svg>
-        <figcaption>Each mark is one of the 31 companies: the closer two stand, the more alike their accidents. Lines join a group. Read off the project’s own plot.</figcaption>
+        <figcaption>Each mark is one of the 31 companies: the closer two stand, the more alike their accidents. Lines join a group. The positions come from the project’s own plot.</figcaption>
       </figure>
     </section>
 
@@ -770,7 +793,7 @@
         <h2 class="screen-h" id="work/desktop" tabindex="-1">A Console-Style Linux Desktop</h2>
         <p class="save-line">The desktop on my two Linux machines, set up like an old game console, from the boot menu to the shutdown.</p>
         <p class="save-links">
-          <a class="act main ctl" href="https://github.com/43PR/dotfiles" rel="noopener">The dotfiles it started from<span class="sr-only">, by 43PR</span></a>
+          <a class="act ctl" href="https://github.com/43PR/dotfiles" rel="noopener">The dotfiles it started from<span class="sr-only">, by 43PR</span></a>
         </p>
         <ul class="points">
           <li>A disc browser in the terminal: the arrow keys walk the shelves, the chosen disc spins, and Enter loads it. The sketch is a small copy.</li>
@@ -799,7 +822,7 @@
               <li><a class="disc" href="#work/drone" data-color="drone"><span class="face"><img src="img/stills/work-drone.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Drone Search and Rescue</span></a></li>
               <li><a class="disc" href="#work/vlm" data-color="vlm"><span class="face"><img src="img/stills/work-vlm.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">VLM-Guided Navigation</span></a></li>
               <li><a class="disc" href="#work/go2" data-color="go2"><span class="face"><img src="img/stills/work-go2.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Go2 Walking Policies</span></a></li>
-              <li><a class="disc" href="#work/g1" data-color="g1"><span class="face"><img src="img/stills/work-g1.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">G1 Humanoid Walking</span></a></li>
+              <li><a class="disc" href="#work/g1" data-color="g1"><span class="face"><img src="img/stills/work-g1.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">G1 Humanoid</span></a></li>
               <li><a class="disc" href="#work/microduck" data-color="microduck"><span class="face"><img src="img/stills/work-microduck.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Microduck Walking</span></a></li>
             </ul>
             <p class="rack-h" id="rack-2">Vision and data</p>
@@ -819,7 +842,7 @@
           </div>
           <div class="tray" aria-hidden="true"><p class="tray-title"></p><p class="tray-line"></p><p class="tray-keys"><kbd>Arrows</kbd> move <kbd>Enter</kbd> loads</p></div>
         </div>
-        <figcaption>A small copy, with this site’s projects for discs. Point at one, or use the arrow keys.</figcaption>
+        <figcaption>A small copy, with this site’s projects for discs. <span class="for-mouse">Point at one, or use the arrow keys.</span><span class="for-touch">Tap one to open its project.</span></figcaption>
       </figure>
     </section>
 
@@ -833,7 +856,7 @@
         </p>
         <ul class="points">
           <li>Games are played in batches on the GPU, compiled just in time, with Monte Carlo tree search choosing the moves.</li>
-          <li>A second trainer takes on the full <b>8&nbsp;×&nbsp;8</b> board, with a browser board to play the agent on.</li>
+          <li>A second trainer takes on the full <b>8&nbsp;×&nbsp;8</b> board, and you can play the agent in the browser.</li>
         </ul>
         <dl class="save-meta">
           <div><dt>Built with</dt><dd>JAX, Pgx, Gumbel MuZero</dd></div>

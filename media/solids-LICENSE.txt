@@ -3,7 +3,7 @@ model into its moving parts and snaps its vertices to a grid, and tools/make-sol
 parts, wraps each in a skin of its own, thins and scales it.
 
 go2-stand, go2 and go2-side in media/solids.bin come from unitree_go2, kept in
-tools/go2-home.json.gz, and g1 and g1-face from unitree_g1, kept in tools/g1-home.json.gz. Both are
+tools/go2-home.json.gz, and g1 and g1-small from unitree_g1, kept in tools/g1-home.json.gz. Both are
 from MuJoCo Menagerie (https://github.com/google-deepmind/mujoco_menagerie). The Go2's license
 follows; the G1's is the same, its copyright 2016-2023.
 
@@ -39,7 +39,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ---
 
-microduck and microduck-face in media/solids.bin come from the Microduck model in
+The G1's kick, dance, flip and walk are recordings of people, put on the robot by
+tools/robot-moves.py and kept in tools/g1-moves.json.gz: 135_07, 93_03, 88_01 and 07_01 of the CMU
+Graphics Lab Motion Capture Database, in the .bvh files converted by Bruce Hahne. The data used in
+this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
+EIA-0196217.
+
+---
+
+microduck and microduck-small in media/solids.bin come from the Microduck model in
 https://github.com/pollen-robotics/microduck_rl, kept in tools/microduck-home.json.gz. The model is
 copyright Pollen Robotics and licensed under CC BY-NC-SA 4.0
 (https://creativecommons.org/licenses/by-nc-sa/4.0/). What is made from it, changed as above, is

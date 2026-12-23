@@ -30,8 +30,15 @@
   const NAMES = [
     ...new Set([...document.querySelectorAll('[data-object]')].map(el => el.dataset.object)),
   ];
-  // seen edge-on these are a line, so they rock where the others turn
+  // seen edge-on these are a line, so they rock where the others turn, and from its front or its back
+  // a robot is hard to make out, so it swings between its sides
   const FLAT = ['book', 'page'];
+  const ROBOTS = ['go2-stand', 'g1'];
+  const how = name => ({
+    swings: ROBOTS.includes(name),
+    rocks: FLAT.includes(name),
+    turns: !ROBOTS.includes(name) && !FLAT.includes(name),
+  });
 
   // an object wears its element's color, a hue and a share of the art's chroma in css/console.css,
   // or the art's own where the element names none
@@ -41,17 +48,18 @@
     return hue && { hue: Number(hue), chroma: Number(style.getPropertyValue('--tint') || 1) };
   }
 
-  const object = (el, how) => ({
+  const object = (el, more) => ({
     name: el.dataset.object,
     key: null,
     color: colorOf(el),
     place: CLOUD_STEP.map(step => step * NAMES.indexOf(el.dataset.object)),
     turns: false,
+    swings: false,
     rocks: false,
     grows: 0,
     chosen: true,
     framed: false,
-    ...how,
+    ...more,
   });
 
   function boxOf(el) {
@@ -105,8 +113,7 @@
     return {
       objects: items.map(item => {
         const key = item.getAttribute('href').slice(1);
-        const flat = FLAT.includes(item.dataset.object);
-        return object(item, { key, turns: !flat, rocks: flat, chosen: key === selected });
+        return object(item, { key, ...how(item.dataset.object), chosen: key === selected });
       }),
       solo: true,
       place(area) {
@@ -168,6 +175,7 @@
           chosen: slot.dataset.slug === selected,
         }),
       ),
+      fine: true,
       place: () => ({
         pool: null,
         boxes: slots.map(slot => boxOf(slot.querySelector('.slot-art'))),
@@ -181,7 +189,7 @@
     const entry = screen.querySelector('[data-live]');
     const leads = Boolean(entry) && entry.matches('.lead');
     return {
-      objects: entry ? [object(entry, { turns: leads })] : [],
+      objects: entry ? [object(entry, { swings: leads })] : [],
       place() {
         const room = entry && boxOf(entry.querySelector('.entry-art'));
         if (!room) return { pool: null, boxes: [null] };
@@ -208,6 +216,9 @@
       sticky: art,
       place() {
         const box = boxOf(art);
+        // the art stands over its row of buttons
+        const row = art.querySelector('.moves');
+        if (box && row) box.h = row.getBoundingClientRect().top - box.y;
         if (box && C.POOLED.matches) {
           const head = { ...box, h: Math.min(box.h, parseFloat(getComputedStyle(stage).height)) };
           return { pool: poolAcross(head), boxes: [objectIn(head)], foot: head.y + head.h };

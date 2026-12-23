@@ -19,6 +19,8 @@
   // the one it hangs on, f32 its pivot and its axis; i16 xyz, i8 normals, u8 parts if there are
   // joints, u16 indices
   const JOINT_BYTES = 25;
+  // a count of frames that stands for the moves of the mesh before
+  const SAME = 65535;
   function read(buffer) {
     const bytes = new DataView(buffer);
     const utf8 = new TextDecoder();
@@ -26,6 +28,7 @@
     const count = bytes.getUint32(0, true);
     if (!count) throw new Error('media/solids.bin holds no meshes');
     let at = 4;
+    let moves = null;
     for (let k = 0; k < count; k++) {
       const nameLength = bytes.getUint8(at);
       const name = utf8.decode(new Uint8Array(buffer, at + 1, nameLength));
@@ -34,7 +37,9 @@
       at += 3 + nameLength;
       const vertexCount = bytes.getUint32(at, true);
       const indexCount = bytes.getUint32(at + 4, true);
-      at += 8;
+      const frameCount = bytes.getUint16(at + 8, true);
+      const fps = bytes.getUint8(at + 10);
+      at += 11;
       // a vertex takes 6 bytes of position, 3 of normal and 1 for its part, an index 2
       const vertexBytes = jointCount ? 10 : 9;
       if (
@@ -49,6 +54,19 @@
         joints.push({ on: bytes.getUint8(at), pivot: three(at + 1), axis: three(at + 13) });
         at += JOINT_BYTES;
       }
+      if (frameCount && frameCount !== SAME) {
+        const starts = [];
+        const keys = [];
+        for (let left = bytes.getUint8(at++); left > 0; left--) {
+          starts.push(bytes.getUint16(at, true));
+          keys.push(bytes.getUint16(at + 2, true));
+          at += 4;
+        }
+        const numbers = new Int16Array(frameCount * (3 + 4 * jointCount));
+        for (let i = 0; i < numbers.length; i++) numbers[i] = bytes.getInt16(at + 2 * i, true);
+        at += 2 * numbers.length;
+        moves = { fps, frameCount, starts, keys, numbers };
+      }
       const positions = new Float32Array(3 * vertexCount);
       for (let i = 0; i < positions.length; i++) {
         positions[i] = bytes.getInt16(at + 2 * i, true) / 32767;
@@ -62,7 +80,8 @@
       const indices = new Uint16Array(indexCount);
       for (let i = 0; i < indexCount; i++) indices[i] = bytes.getUint16(at + 2 * i, true);
       at += 2 * indexCount;
-      meshes.set(name, { positions, normals, indices, parts, joints, pitchDeg });
+      const own = frameCount ? moves : null;
+      meshes.set(name, { positions, normals, indices, parts, joints, pitchDeg, moves: own });
     }
     if (at !== buffer.byteLength) {
       throw new Error(`media/solids.bin goes on ${buffer.byteLength - at} bytes past its meshes`);
@@ -70,11 +89,10 @@
     return { get: name => meshes.get(name) };
   }
 
-  // the yaws a solid is drawn at as it rocks, or through a whole turn
+  // the yaws a solid is drawn at as it rocks or swings, or through a whole turn
   function yawsOf(around) {
-    return around
-      ? Array.from({ length: 24 }, (_, k) => 15 * k)
-      : [-1, -0.5, 0, 0.5, 1].map(share => share * ROCK_DEG);
+    if (around === true) return Array.from({ length: 24 }, (_, k) => 15 * k);
+    return [-1, -0.5, 0, 0.5, 1].map(share => share * (around || ROCK_DEG));
   }
 
   // each vertex at each yaw as the orbit lens sees it from the solid's pitch, z toward the lens
@@ -95,7 +113,8 @@
     }
   }
 
-  // the lens distance at which the solid fills at most FILL of a w x h box as it rocks or turns
+  // the lens distance at which the solid fills at most FILL of a w x h box as it rocks, swings around
+  // so many degrees to either side, or turns, where around is true
   function distance(mesh, w, h, around = false, fovDeg = FOV_DEG) {
     if (!(w > 0 && h > 0)) throw new RangeError(`no solid fits a ${w} x ${h} box`);
     const reach = FILL * Math.tan((fovDeg / 2) * DEG);
@@ -138,7 +157,7 @@
       if (loading) return loading;
       // Safari before 16 has no AbortSignal.timeout, and waits as long as the response does
       const signal = AbortSignal.timeout ? AbortSignal.timeout(GIVE_UP_MS) : null;
-      loading = fetch('media/solids.bin?v=5', { signal })
+      loading = fetch('media/solids.bin?v=6', { signal })
         .then(response => {
           if (!response.ok) throw new Error(`media/solids.bin: ${response.status}`);
           return response.arrayBuffer();

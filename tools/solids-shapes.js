@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const MOTION_FILE = path.join(__dirname, '..', 'js', 'motion.js');
-const { ROBOT_LIGHT, go2Pose, go2Stance, g1Pose, duckPose } = (() => {
+const { ROBOT_LIGHT, go2Pose, go2Stance, duckPose } = (() => {
   const window = {};
   vm.runInNewContext(fs.readFileSync(MOTION_FILE, 'utf8'), { window }, { filename: MOTION_FILE });
   return window.MOTION;
@@ -963,16 +963,28 @@ const ROBOTS = {
     skinOut: 0.008,
     most: go2Most(1000, 140),
   },
+  // it kicks, dances, flips and walks. One that turns every way has no dark side for a second light,
+  // so it is only lit more, by its light
   g1: {
     file: 'g1-home.json.gz',
-    leans: [undefined, ...legsOf(g1Pose())].concat(
-      [g1Pose().right, g1Pose().left].flatMap(({ upper, fore }) => [upper, fore]),
-    ),
-    headDeg: 44,
+    moves: 'g1-moves.json.gz',
+    light: 1.3,
+    headDeg: 40,
     pitchDeg: 7,
     step: 0.0065,
     skinOut: 0.007,
-    most: [1100, 420, 380, 220, 420, 380, 220, 300, 420, 300, 420, 600],
+    most: [420, 1500, 420, 380, 220, 420, 380, 220, 300, 420, 300, 420],
+  },
+  // the same for Work's shelf, where it is 30 squares tall, its limbs thick enough to be seen
+  'g1-small': {
+    file: 'g1-home.json.gz',
+    moves: 'g1-moves.json.gz',
+    light: 1.65,
+    headDeg: 40,
+    pitchDeg: 7,
+    step: 0.012,
+    skinOut: 0.03,
+    most: [140, 400, 120, 120, 90, 120, 120, 90, 90, 110, 90, 110],
   },
   microduck: {
     file: 'microduck-home.json.gz',
@@ -983,26 +995,15 @@ const ROBOTS = {
     skinOut: 0.0015,
     most: [900, 300, 1300, 240, 260, 420, 340, 360, 420, 340, 360],
   },
-  // their heads alone, for Work's shelf, where a whole robot is 20 squares tall
-  'g1-face': {
-    file: 'g1-home.json.gz',
-    only: [11],
-    // the helmet, without its neck
-    above: 1.158,
-    headDeg: 30,
-    pitchDeg: 4,
-    step: 0.0025,
-    skinOut: 0.0025,
-    most: [1500],
-  },
-  'microduck-face': {
+  // for Work's shelf
+  'microduck-small': {
     file: 'microduck-home.json.gz',
-    only: [2, 3, 4],
-    headDeg: 40,
-    pitchDeg: 6,
-    step: 0.0012,
-    skinOut: 0.0015,
-    most: [1300, 260, 260],
+    leans: [undefined, undefined, undefined, undefined, undefined, ...legsOf(duckPose())],
+    headDeg: 25,
+    pitchDeg: 7,
+    step: 0.002,
+    skinOut: 0.004,
+    most: [240, 120, 420, 120, 140, 140, 120, 120, 140, 120, 120],
   },
 };
 

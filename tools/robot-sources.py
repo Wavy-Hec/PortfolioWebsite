@@ -24,28 +24,29 @@ ROLL = [1, 0, 0]
 UP = [0, 0, 1]
 
 
-def part(on, joint, side, bodies, tip=None):
-    return {"on": on, "joint": joint, "bodies": [f"{side}_{body}" for body in bodies], "tip": tip}
-
-
-def g1_limbs():
-    legs, arms = [], []
-    for side in ("right", "left"):
-        first = 1 + len(legs)
-        legs += [
-            part(0, f"{side}_hip_pitch_joint", side, ["hip_pitch_link", "hip_roll_link", "hip_yaw_link"]),
-            part(first, f"{side}_knee_joint", side, ["knee_link"]),
-            part(first + 1, f"{side}_ankle_pitch_joint", side, ["ankle_pitch_link", "ankle_roll_link"]),
-        ]
-    for side in ("right", "left"):
-        first = 7 + len(arms)
-        shoulder = ["shoulder_pitch_link", "shoulder_roll_link", "shoulder_yaw_link"]
-        wrist = ["elbow_link", "wrist_roll_link", "wrist_pitch_link", "wrist_yaw_link"]
-        arms += [
-            part(0, f"{side}_shoulder_pitch_joint", side, shoulder),
-            part(first, f"{side}_elbow_joint", side, wrist, tip=f"{side}_wrist_yaw_joint"),
-        ]
-    return legs + arms
+def g1_parts():
+    """Its hips, its chest and head, then each leg and each arm from the body out."""
+    hips = {"on": 0, "bodies": ["left_hip_pitch_link", "right_hip_pitch_link"]}
+    chest = ["waist_yaw_link", "waist_roll_link", "torso_link"]
+    chest += ["left_shoulder_pitch_link", "right_shoulder_pitch_link"]
+    parts = [hips, {"on": 0, "joint": "waist_yaw_joint", "bodies": chest}]
+    leg = [
+        ("hip_roll_joint", ["hip_roll_link", "hip_yaw_link"]),
+        ("knee_joint", ["knee_link"]),
+        ("ankle_pitch_joint", ["ankle_pitch_link", "ankle_roll_link"]),
+    ]
+    arm = [
+        ("shoulder_roll_joint", ["shoulder_roll_link", "shoulder_yaw_link"]),
+        ("elbow_joint", ["elbow_link", "wrist_roll_link", "wrist_pitch_link", "wrist_yaw_link"]),
+    ]
+    for on, limb in ((0, leg), (1, arm)):
+        for side in ("right", "left"):
+            hangs = on
+            for joint, bodies in limb:
+                bodies = [f"{side}_{body}" for body in bodies]
+                parts.append({"on": hangs, "joint": f"{side}_{joint}", "bodies": bodies})
+                hangs = len(parts) - 1
+    return parts
 
 
 def duck_leg(first, side):
@@ -113,16 +114,16 @@ ROBOTS = {
     },
     "g1": {
         "file": "unitree_g1/scene.xml",
-        # its arms hang a little out from its sides, the forearms straight down
+        # a T-pose, its arms straight out
         "pose": {
-            "left_shoulder_roll_joint": 0.17,
-            "right_shoulder_roll_joint": -0.17,
+            "left_shoulder_roll_joint": 1.56,
+            "right_shoulder_roll_joint": -1.56,
             "left_elbow_joint": 1.42,
             "right_elbow_joint": 1.42,
         },
         "grid": 0.005,
         "tone": g1_tone,
-        "parts": [{"on": 0, "axis": UP}] + g1_limbs() + [{"on": 0, "meshes": ["head_link"]}],
+        "parts": g1_parts(),
     },
     "microduck": {
         "file": "src/mjlab_microduck/robot/microduck/robot_walk.xml",
@@ -213,7 +214,7 @@ def source(path, robot):
     for k, p in enumerate(parts):
         at = pivot(p["joint"]) if "joint" in p else np.zeros(3)
         after = next((q for q in parts[k + 1 :] if q["on"] == k and q.get("bodies")), None)
-        tip = p.get("tip") or (after and after["joint"])
+        tip = after and after["joint"]
         end = None
         if "foot" in p:
             body = data.body(p["bodies"][0])

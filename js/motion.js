@@ -55,36 +55,6 @@
     GO2_LEGS.map(({ name }) => [name, go2Reach(name.endsWith('L') ? 0.055 : -0.015, -0.3)]),
   );
 
-  // the G1's walk: how far each part leans from hanging straight down, forward being positive. A
-  // leg's cycle starts as its heel lands, and an arm swings with the leg across from it
-  const G1 = { rest: 0.46, period: 1.24, thigh: 0.254, shin: 0.227 };
-  function g1Leg(phase) {
-    const p = wrapped(phase);
-    const thigh = (4 + 23 * Math.cos(TAU * p)) * DEG;
-    const bend = (6 + 11 * bump(0.13, 0.07, p) + 54 * bump(0.73, 0.11, p)) * DEG;
-    const heel = 14 * (bump(0, 0.06, p) + bump(1, 0.06, p)) - 34 * bump(0.61, 0.09, p);
-    return { thigh, shin: thigh - bend, foot: heel * DEG };
-  }
-  function g1Arm(phase) {
-    const swing = Math.cos(TAU * phase);
-    const upper = (22 * swing - 4) * DEG;
-    return { upper, fore: upper + (34 + 12 * swing) * DEG };
-  }
-  const g1Pose = (on = 0) => {
-    const at = G1.rest + on;
-    return {
-      right: { ...g1Leg(at), ...g1Arm(at + 0.5) },
-      left: { ...g1Leg(at + 0.5), ...g1Arm(at) },
-    };
-  };
-  // how far under the hips the lower foot stands, which the body rises and falls to keep on the floor
-  const g1Reach = pose =>
-    Math.max(
-      ...[pose.right, pose.left].map(
-        leg => G1.thigh * Math.cos(leg.thigh) + G1.shin * Math.cos(leg.shin),
-      ),
-    );
-
   // the Microduck's waddle: a foot runs back along the floor and swings forward over it, on a leg
   // whose two links bend backward
   const DUCK = { link: 0.1544, height: 0.277, step: 0.13, lift: 0.055, rest: 0.72, period: 0.8 };
@@ -127,37 +97,25 @@
     into.band.gain = gain * smoothstep(0, 0.4, t);
   }
 
+  // the Go2's legs, by share from the leans it rests in to others
+  function legsTurn(into, from, to, share) {
+    GO2_LEGS.forEach(({ name }, k) => {
+      const lean = part => share * (to[name][part] - from[name][part]);
+      into.turn[1 + 2 * k] = lean('thigh');
+      into.turn[2 + 2 * k] = lean('shin') - lean('thigh');
+    });
+  }
+
   // on says how far along the cycle it rests, so that the leg nearer the lens is the one that stands
   const trot =
     (on, from = go2Pose(on)) =>
     (into, t) => {
       const to = go2Pose(on + t / GO2.period);
       // out of a stance it steps off by degrees
-      const up = from === go2Stance ? smoothstep(0, 0.5, t) : 1;
-      GO2_LEGS.forEach(({ name }, k) => {
-        const lean = part => up * (to[name][part] - from[name][part]);
-        into.turn[1 + 2 * k] = lean('thigh');
-        into.turn[2 + 2 * k] = lean('shin') - lean('thigh');
-      });
+      legsTurn(into, from, to, from === go2Stance ? smoothstep(0, 0.5, t) : 1);
       into.slide[0] = 0.006 * (1 - Math.cos((2 * TAU * t) / GO2.period));
       into.light.fill(ROBOT_LIGHT);
     };
-
-  // a part of the G1 turns with what carries it, and by the rest of its lean on its own
-  function walk(into, t) {
-    const from = g1Pose();
-    const to = g1Pose(t / G1.period);
-    ['right', 'left'].forEach((side, k) => {
-      const lean = part => to[side][part] - from[side][part];
-      into.turn[1 + 3 * k] = lean('thigh');
-      into.turn[2 + 3 * k] = lean('shin') - lean('thigh');
-      into.turn[3 + 3 * k] = lean('foot') - lean('shin');
-      into.turn[7 + 2 * k] = lean('upper');
-      into.turn[8 + 2 * k] = lean('fore') - lean('upper');
-    });
-    into.slide[0] = g1Reach(to) - g1Reach(from);
-    into.light.fill(ROBOT_LIGHT);
-  }
 
   // the Microduck's beak opens twice, now and then
   const EYE_LIGHT = 2.4 * ROBOT_LIGHT;
@@ -198,14 +156,8 @@
     'go2-stand': trot(0),
     go2: trot(0.5),
     'go2-side': trot(0.5, go2Stance),
-    g1: walk,
     microduck: waddle,
-    'g1-face': into => into.light.fill(ROBOT_LIGHT),
-    'microduck-face'(into, t) {
-      into.turn[1] = beak(t);
-      into.light.fill(ROBOT_LIGHT);
-      into.light[2] = EYE_LIGHT;
-    },
+    'microduck-small': waddle,
     // the rotors spin, and it hovers
     drone(into, t) {
       for (let k = 1; k <= 4; k++) into.turn[k] = (k % 2 ? 1 : -1) * TAU * 1.35 * t;
@@ -321,24 +273,36 @@
 
   // a part's matrix, column-major: sized and turned about its pivot and slid along its axis, then
   // carried by the part it hangs from
-  function set(out, k, joint, turn, slide, size) {
-    const [x, y, z] = joint.axis;
-    const [px, py, pz] = joint.pivot;
+  // a turn about an axis, as the columns of its matrix, grown by size
+  function aboutAxis([x, y, z], turn, size) {
     const c = Math.cos(turn);
     const s = Math.sin(turn);
     const d = 1 - c;
     // prettier-ignore
-    const own = [
+    return [
       size * (c + x * x * d), size * (y * x * d + z * s), size * (z * x * d - y * s),
       size * (x * y * d - z * s), size * (c + y * y * d), size * (z * y * d + x * s),
       size * (x * z * d + y * s), size * (y * z * d - x * s), size * (c + z * z * d),
     ];
-    const to = [px + x * slide, py + y * slide, pz + z * slide].map(
-      (value, i) => value - own[i] * px - own[3 + i] * py - own[6 + i] * pz,
-    );
-    own.push(...to);
+  }
+
+  function ofQuaternion(w, x, y, z) {
+    // prettier-ignore
+    return [
+      1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y),
+      2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x),
+      2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y),
+    ];
+  }
+
+  // part k, turned about its joint and gone by there, on the part it hangs on
+  function hang(out, k, { on, pivot }, own, gone) {
+    const [px, py, pz] = pivot;
+    for (let i = 0; i < 3; i++) {
+      own.push(pivot[i] + gone[i] - own[i] * px - own[3 + i] * py - own[6 + i] * pz);
+    }
     const at = 16 * k;
-    const by = 16 * joint.on;
+    const by = 16 * on;
     for (let column = 0; column < 4; column++) {
       for (let row = 0; row < 3; row++) {
         let value = own[3 * column + row];
@@ -352,27 +316,105 @@
     }
   }
 
+  // the moves a robot was recorded in, media/solids.bin's, over and over: between two frames, and by
+  // share between the first, which it rests in, and there. item.move is the one it is at
+  const SLIDE_STEPS = 16384;
+  const STILL = [0, 0, 0];
+  const CROSS_S = 0.3;
+  const unit = q => {
+    const size = Math.hypot(...q) || 1;
+    return q.map(value => value / size);
+  };
+  function play(item, { moves, joints }, t, share) {
+    const { fps, frameCount, starts, numbers } = moves;
+    const at = wrapped((t * fps) / frameCount) * frameCount;
+    const one = Math.floor(at) % frameCount;
+    const u = at - Math.floor(at);
+    const width = 3 + 4 * joints.length;
+    const [a, b] = [one * width, ((one + 1) % frameCount) * width];
+    const mix = i => numbers[a + i] * (1 - u) + numbers[b + i] * u;
+    const since = start => (one - start + frameCount) % frameCount;
+    item.move = starts.reduce(
+      (last, start, k) => (since(start) < since(starts[last]) ? k : last),
+      0,
+    );
+    // called to another move, it goes there from the pose it was in
+    const { crossing } = item;
+    const over = crossing ? smoothstep(0, CROSS_S, t - crossing.t) : 1;
+    if (over === 1) item.crossing = null;
+    const gone = STILL.map((_, axis) => {
+      const to = (share * mix(axis)) / SLIDE_STEPS;
+      return over < 1 ? crossing.gone[axis] * (1 - over) + to * over : to;
+    });
+    const turns = joints.map((_, k) => {
+      const q = unit([0, 1, 2, 3].map(i => mix(3 + 4 * k + i)));
+      const side = q[0] < 0 ? -1 : 1;
+      const turn = unit(q.map((value, i) => share * side * value + (i ? 0 : 1 - share)));
+      if (over === 1) return turn;
+      const from = crossing.turns[k];
+      const near = from.reduce((sum, value, i) => sum + value * turn[i], 0) < 0 ? -1 : 1;
+      return unit(turn.map((value, i) => from[i] * near * (1 - over) + value * over));
+    });
+    item.shown = { gone, turns };
+    joints.forEach((joint, k) => {
+      hang(item.joints, k, joint, ofQuaternion(...turns[k]), k ? STILL : gone);
+      item.lights[k] = ROBOT_LIGHT;
+    });
+  }
+
+  // calls a robot to its kth move and gives the seconds of motion to go on from: where the move
+  // starts, or for a still where it shows best
+  function call(item, { moves }, k, still) {
+    const t = (still ? moves.keys : moves.starts)[k] / moves.fps;
+    item.crossing = still || !item.shown ? null : { ...item.shown, t };
+    return t + SPEED_UP_S / 2;
+  }
+
+  // where an item's parts stand, from what a move wrote
+  function place(item, mesh, from) {
+    const joints = mesh.joints.length ? mesh.joints : HERE;
+    joints.forEach((joint, k) => {
+      const own = aboutAxis(joint.axis, from('turn', k), from('size', k));
+      const gone = joint.axis.map(value => value * from('slide', k));
+      hang(item.joints, k, joint, own, gone);
+      item.lights[k] = from('light', k);
+    });
+  }
+
+  function ready(item) {
+    item.joints = item.joints || new Float32Array(16 * MOST_JOINTS);
+    item.lights = item.lights || new Float32Array(MOST_JOINTS);
+  }
+
   function pose(item, name, mesh, seconds, share = 1) {
     const move = MOVES[name];
-    if (!move) return;
+    if (!move && !mesh.moves) return;
+    ready(item);
+    const t = seconds < SPEED_UP_S ? seconds ** 2 / (2 * SPEED_UP_S) : seconds - SPEED_UP_S / 2;
+    if (mesh.moves) {
+      play(item, mesh, t, share);
+      return;
+    }
     clear(now);
     clear(atRest);
     move(atRest, 0);
-    const t = seconds < SPEED_UP_S ? seconds ** 2 / (2 * SPEED_UP_S) : seconds - SPEED_UP_S / 2;
     move(now, t);
-    const from = (part, k) => atRest[part][k] + (now[part][k] - atRest[part][k]) * share;
-    const joints = mesh.joints.length ? mesh.joints : HERE;
-    item.joints = item.joints || new Float32Array(16 * MOST_JOINTS);
-    item.lights = item.lights || new Float32Array(MOST_JOINTS);
-    joints.forEach((joint, k) => {
-      set(item.joints, k, joint, from('turn', k), from('slide', k), from('size', k));
-      item.lights[k] = from('light', k);
-    });
+    place(item, mesh, (part, k) => atRest[part][k] + (now[part][k] - atRest[part][k]) * share);
     item.band = item.band || new Float32Array(4);
     item.band.set(now.band.along);
     item.band[3] = now.band.at;
     item.bandGain = now.band.gain * share;
   }
 
-  window.MOTION = { MOST_JOINTS, ROBOT_LIGHT, pose, go2Pose, go2Stance, g1Pose, duckPose };
+  // the Go2 on legs that lean as given, by name, its trunk raised by so much of its mesh
+  function stand(item, mesh, legs, raised) {
+    ready(item);
+    clear(now);
+    legsTurn(now, go2Stance, legs, 1);
+    now.slide[0] = raised;
+    now.light.fill(ROBOT_LIGHT);
+    place(item, mesh, (part, k) => now[part][k]);
+  }
+
+  window.MOTION = { MOST_JOINTS, ROBOT_LIGHT, pose, call, stand, go2Pose, go2Stance, duckPose };
 })();

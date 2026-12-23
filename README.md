@@ -21,16 +21,17 @@ dependencies.
 | `js/console-entries.js`                                 | The moving pictures beside Experience's entries and Research's papers                                                              |
 | `js/lattice.js`                                         | The art itself: meshes under one light, drawn as squares of light on whole device pixels (WebGL2)                                  |
 | `js/solids.js`                                          | Loads the art's objects, and the parts they move by, from `media/solids.bin`                                                       |
-| `js/motion.js`                                          | How each object moves: the robots walk, the crossing's lamps flash, the book's page turns                                          |
+| `js/motion.js`                                          | How each object moves: the robot dog trots, the G1 plays recorded moves, the crossing's lamps flash                                |
 | `js/startup.js`                                         | The startup: five seconds of the art on a first visit to the home address, which the script in the page's head lets play           |
 | `js/resume.js`                                          | The résumé screen: the PDF's sections in its order, most of them copied from the screens that hold their words                     |
 | `js/sumi.js`                                            | The page's frame loop, the scripts that load as their demo nears, and the dial that opens the hidden game                          |
 | `js/sumi-clips.js`                                      | The drone reel, and the clips of one project each: the Go2's camera, the poker table and the planet                                |
 | `js/sumi-track.js`                                      | FlowCount's tracker, running live on its project's page                                                                            |
-| `js/sumi-xray.js`                                       | The Go2 sketch you can drive                                                                                                       |
+| `js/sumi-xray.js`                                       | The Go2 you can drive, its skeleton drawn over it                                                                                  |
 | `js/sumi-results.js`                                    | The ICMLA paper's results                                                                                                          |
 | `js/sumi-search.js`                                     | The search toy: one room, three memories                                                                                           |
 | `js/discs.js`                                           | The small disc browser on the desktop project's page                                                                               |
+| `js/moves.js`                                           | The buttons under the G1, one for each of its moves                                                                                |
 | `js/game.js`                                            | A hidden game, fetched only when someone finds it                                                                                  |
 | `img/`                                                  | The About photograph, the hidden game's codec portrait, the link-preview card, the old project plates                              |
 | `img/stills/`                                           | The art's stills, which `tools/make-stills.js` draws                                                                               |
@@ -63,6 +64,8 @@ Each one says at the top how to run it.
   drawn as distance fields, in parts where `js/motion.js` moves them; the robots are made from their own 3D models.
 - `robot-sources.py`: cuts those models into moving parts for `make-solids.js`: the Go2 and the G1 from MuJoCo Menagerie
   into `go2-home.json.gz` and `g1-home.json.gz`, and Pollen Robotics' Microduck into `microduck-home.json.gz`.
+- `robot-moves.py`: the G1's kick, dance, flip and walk for `make-solids.js`, from CMU's motion capture database into
+  `g1-moves.json.gz`.
 - `make-night.py`: Raiden for the hidden game's codec portrait, `img/raiden-night.png`, cut from Yoji Shinkawa's ink.
 - `make-plate.py`: the G1, RL in Isaac Lab and planet.txt project plates.
 - `make-stills.js`: the stills in `img/stills/`, drawn by the art itself at rest, at a desktop's width and a phone's: the

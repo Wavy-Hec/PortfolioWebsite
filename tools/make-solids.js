@@ -632,21 +632,111 @@ function skinOf({ positions, triangles }, out, step) {
   return surfaceOf(values, counts, from, step);
 }
 
+// a robot that plays recordings, tools/robot-moves.py's: as robotMesh makes it in its T-pose, put in the
+// first frame, with its moves. Those are, for each frame, how far its hips have gone from the first and
+// how each part is turned from there, in the part it hangs on
+function movingRobot(robot) {
+  const mesh = robotMesh(robot);
+  const file = path.join(__dirname, robot.moves);
+  const { fps, turn, at, lift, starts, keys } = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)));
+  const { positions, groups, joints } = mesh;
+  // the hips turn about the middle of the legs' joints
+  const legs = joints.filter(({ on }, k) => k > 1 && on === 0);
+  joints[0].pivot = [0, 1, 2].map(axis => (legs[0].pivot[axis] + legs[1].pivot[axis]) / 2);
+  const feet = joints.map((_, k) => k).filter(k => [k, joints[k].on].every(p => joints[p].on > 1));
+
+  const turned = (q, [x, y, z]) => {
+    const [w, a, b, c] = q;
+    const [tx, ty, tz] = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
+    return [
+      x + w * tx + b * tz - c * ty,
+      y + w * ty + c * tx - a * tz,
+      z + w * tz + a * ty - b * tx,
+    ];
+  };
+  const times = ([a, b, c, d], [e, f, g, h]) => [
+    a * e - b * f - c * g - d * h,
+    a * f + b * e + c * h - d * g,
+    a * g - b * h + c * e + d * f,
+    a * h + b * g - c * f + d * e,
+  ];
+  const back = ([w, x, y, z]) => [w, -x, -y, -z];
+  const from = (a, b) => a.map((value, axis) => value - b[axis]);
+  const plus = (a, b) => a.map((value, axis) => value + b[axis]);
+
+  const vertex = v => Array.from(positions.subarray(3 * v, 3 * v + 3));
+  const soles = Array.from(groups.keys()).filter(v => feet.includes(groups[v]));
+  // where each part's joint is in a frame, the lower foot as high off the floor as it was
+  const placesIn = frame => {
+    const places = [];
+    joints.forEach(({ on, pivot }, k) => {
+      places.push(
+        k
+          ? plus(places[on], turned(turn[frame][on], from(pivot, joints[on].pivot)))
+          : [...at[frame], 0],
+      );
+    });
+    const heights = soles.map(v => {
+      const k = groups[v];
+      return places[k][2] + turned(turn[frame][k], from(vertex(v), joints[k].pivot))[2];
+    });
+    const up = lift[frame] - heights.reduce((low, height) => Math.min(low, height), Infinity);
+    return places.map(([x, y, z]) => [x, y, z + up]);
+  };
+  const inFrame = (places, frame, v) => {
+    const k = groups[v];
+    return plus(places[k], turned(turn[frame][k], from(vertex(v), joints[k].pivot)));
+  };
+
+  const first = placesIn(0);
+  // where it reaches in all its moves, a corner in 7 of a frame in 3. In a jump, and just before and
+  // after, it may go past its box
+  const jumps = frame => lift.slice(Math.max(0, frame - 8), frame + 9).some(up => up > 0.05);
+  const room = [];
+  const moves = turn.map((parts, frame) => {
+    const places = placesIn(frame);
+    if (frame % 3 === 0 && !jumps(frame)) {
+      for (let v = frame % 7; v < groups.length; v += 7) room.push(...inFrame(places, frame, v));
+    }
+    const since = parts.map((q, k) => times(q, back(turn[0][k])));
+    return {
+      slide: from(places[0], first[0]),
+      turns: since.map((q, k) => (k ? times(back(since[joints[k].on]), q) : q)),
+    };
+  });
+  const placed = new Float64Array(positions.length);
+  for (let v = 0; v < groups.length; v++) placed.set(inFrame(first, 0, v), 3 * v);
+  return {
+    ...mesh,
+    positions: placed,
+    joints: joints.map((joint, k) => ({ ...joint, pivot: first[k] })),
+    moves: { fps, starts, keys, frames: moves },
+    room: Float64Array.from(room),
+  };
+}
+
 // MuJoCo's x forward, y left, z up turned to y up, the head toward +z turned deg toward +x
 function yUp(mesh, deg) {
-  const positions = new Float64Array(mesh.positions.length);
   const c = Math.cos(deg * DEG);
   const s = Math.sin(deg * DEG);
   const up = ([x, y, z]) => [y * c + x * s, z, x * c - y * s];
-  for (let v = 0; v < positions.length; v += 3) {
-    positions.set(up(mesh.positions.subarray(v, v + 3)), v);
-  }
+  const all = points => {
+    const out = new Float64Array(points.length);
+    for (let v = 0; v < out.length; v += 3) out.set(up(points.subarray(v, v + 3)), v);
+    return out;
+  };
   const joints = mesh.joints.map(({ on, pivot, axis }) => ({
     on,
     pivot: up(pivot),
     axis: up(axis),
   }));
-  return { ...mesh, positions, joints };
+  if (!mesh.moves) return { ...mesh, positions: all(mesh.positions), joints };
+  const frames = mesh.moves.frames.map(({ slide, turns }) => ({
+    slide: up(slide),
+    turns: turns.map(([w, ...axis]) => [w, ...up(axis)]),
+  }));
+  const moves = { ...mesh.moves, frames };
+  return { ...mesh, positions: all(mesh.positions), room: all(mesh.room), joints, moves };
 }
 
 // how light a skin is at each corner: as the face whose corner or middle stands nearest under it
@@ -849,16 +939,38 @@ function sidesOf(positions, pitchDeg, [w, h], yaws, shift) {
   return across + up;
 }
 
+// the points that stand furthest out, in directions all round
+function outermost(points) {
+  const found = new Set();
+  const COUNT = 160;
+  for (let k = 0; k < COUNT; k++) {
+    const y = 1 - (2 * k + 1) / COUNT;
+    const angle = k * Math.PI * (3 - Math.sqrt(5));
+    const [x, z] = [Math.cos(angle), Math.sin(angle)].map(value => value * Math.sqrt(1 - y * y));
+    let furthest = 0;
+    let most = -Infinity;
+    for (let i = 0; i < points.length; i += 3) {
+      const out = points[i] * x + points[i + 1] * y + points[i + 2] * z;
+      if (out > most) [most, furthest] = [out, i];
+    }
+    found.add(furthest);
+  }
+  return Float64Array.from([...found].flatMap(i => Array.from(points.subarray(i, i + 3))));
+}
+
 // its largest side 1, then moved axis by axis until its picture sits in the middle of its boxes
 function fitted(mesh, pitchDeg, views) {
-  const { low, high } = boxOf(mesh.positions);
+  // one that moves has to fit in all its moves
+  const reach = mesh.room || mesh.positions;
+  const { low, high } = boxOf(reach);
   const scale = 1 / Math.max(...high.map((value, axis) => value - low[axis]));
   const scaled = (value, i) => (value - (low[i % 3] + high[i % 3]) / 2) * scale;
   const positions = mesh.positions.map(scaled);
   const joints = (mesh.joints || []).map(joint => ({ ...joint, pivot: joint.pivot.map(scaled) }));
   if (!views) return { ...mesh, positions, joints };
+  const room = mesh.room ? outermost(mesh.room.map(scaled)) : positions;
   const farness = shift =>
-    views.boxes.reduce((sum, box) => sum + sidesOf(positions, pitchDeg, box, views.yaws, shift), 0);
+    views.boxes.reduce((sum, box) => sum + sidesOf(room, pitchDeg, box, views.yaws, shift), 0);
   let shift = [0, 0, 0];
   let least = farness(shift);
   for (let step = 0.08; step > 0.0005; step /= 2) {
@@ -880,38 +992,79 @@ function fitted(mesh, pitchDeg, views) {
     }
   }
   const moved = (value, i) => value + shift[i % 3];
+  const frames = mesh.moves && mesh.moves.frames;
   return {
     ...mesh,
+    ...(frames && {
+      room: room.map(moved),
+      moves: {
+        ...mesh.moves,
+        frames: frames.map(frame => ({ ...frame, slide: frame.slide.map(value => value * scale) })),
+      },
+    }),
     positions: positions.map(moved),
     joints: joints.map(joint => ({ ...joint, pivot: joint.pivot.map(moved) })),
   };
 }
 
-// u32 count; then u8 name length, name, i8 pitch, u8 joints, u32 counts, then for each joint u8 the
+// u32 count; then u8 name length, name, i8 pitch, u8 joints, u32 counts, u16 the frames of its moves
+// and u8 how many a second, then for each joint u8 the
 // one it hangs on, f32 its pivot and its axis; i16 xyz, i8 normals, u8 parts if there are joints,
 // u16 indices
 const JOINT_BYTES = 25;
+// a mesh's moves come after its joints: u8 how many, for each u16 the frame it starts at and the one
+// that shows it best, then for each frame i16 the hips' slide and each part's turn, w x y z. A mesh
+// with the same moves as the one before it has SAME for its count of frames
+const SAME = 65535;
+const SLIDE_STEPS = 16384;
+const TURN_STEPS = 32000;
+const movesBytes = ({ starts, frames }, joints) =>
+  1 + 4 * starts.length + frames.length * 2 * (3 + 4 * joints.length);
 function write(meshes) {
   const names = Object.keys(meshes);
+  const sameMoves = name => {
+    const before = names
+      .slice(0, names.indexOf(name))
+      .reverse()
+      .find(other => meshes[other].moves);
+    return (
+      Boolean(before) && meshes[before].moves.frames.length === meshes[name].moves.frames.length
+    );
+  };
   let bytes = 4;
   for (const name of names) {
     const { positions, triangles, joints } = meshes[name];
-    bytes += 3 + Buffer.byteLength(name) + 8 + positions.length * 3 + triangles.length * 2;
+    bytes += 3 + Buffer.byteLength(name) + 11 + positions.length * 3 + triangles.length * 2;
     if (joints.length) bytes += JOINT_BYTES * joints.length + positions.length / 3;
+    if (meshes[name].moves && !sameMoves(name)) bytes += movesBytes(meshes[name].moves, joints);
   }
   const out = Buffer.alloc(bytes);
   let at = out.writeUInt32LE(names.length, 0);
   for (const name of names) {
-    const { positions, normals, triangles, pitchDeg, joints, groups } = meshes[name];
+    const { positions, normals, triangles, pitchDeg, joints, groups, moves } = meshes[name];
     at = out.writeUInt8(Buffer.byteLength(name), at);
     at += out.write(name, at);
     at = out.writeInt8(pitchDeg, at);
     at = out.writeUInt8(joints.length, at);
     at = out.writeUInt32LE(positions.length / 3, at);
     at = out.writeUInt32LE(triangles.length, at);
+    at = out.writeUInt16LE(!moves ? 0 : sameMoves(name) ? SAME : moves.frames.length, at);
+    at = out.writeUInt8(moves ? moves.fps : 0, at);
     for (const { on, pivot, axis } of joints) {
       at = out.writeUInt8(on, at);
       for (const value of [...pivot, ...axis]) at = out.writeFloatLE(value, at);
+    }
+    const own = moves && !sameMoves(name);
+    if (own) {
+      at = out.writeUInt8(moves.starts.length, at);
+      moves.starts.forEach((start, k) => {
+        at = out.writeUInt16LE(start, at);
+        at = out.writeUInt16LE(moves.keys[k], at);
+      });
+    }
+    for (const { slide, turns } of own ? moves.frames : []) {
+      for (const value of slide) at = out.writeInt16LE(Math.round(value * SLIDE_STEPS), at);
+      for (const value of turns.flat()) at = out.writeInt16LE(Math.round(value * TURN_STEPS), at);
     }
     for (const value of positions) at = out.writeInt16LE(Math.round(value * 32767), at);
     for (const value of normals) at = out.writeInt8(Math.round(value * 127), at);
@@ -945,6 +1098,21 @@ function filled(mesh) {
   return { ...mesh, normals };
 }
 
+// a robot with moves, lit by its own light. The corners of the room it needs come with it, part of no
+// triangle, for the lens to leave space for
+function roomy(mesh, light) {
+  const corners = mesh.room.length / 3;
+  return {
+    ...mesh,
+    positions: Float64Array.from([...mesh.positions, ...mesh.room]),
+    normals: Float64Array.from([
+      ...mesh.normals.map(value => (value * light) / ROBOT_LIGHT),
+      ...new Float64Array(3 * corners),
+    ]),
+    groups: Int32Array.from([...mesh.groups, ...new Int32Array(corners)]),
+  };
+}
+
 // fitted, with its normals and the pitch its lens looks down from
 function finished(mesh, pitchDeg, views) {
   return { ...withNormals(fitted(mesh, pitchDeg, views), CREASE_DEG), pitchDeg };
@@ -953,9 +1121,11 @@ function finished(mesh, pitchDeg, views) {
 // one object, by its name in the file
 function build(name) {
   if (ROBOTS[name]) {
-    const { headDeg, pitchDeg } = ROBOTS[name];
+    const { headDeg, pitchDeg, moves, light } = ROBOTS[name];
     const views = name === 'go2-stand' ? POOL_VIEWS : SAVE_VIEWS;
-    return filled(finished(yUp(robotMesh(ROBOTS[name]), headDeg), pitchDeg, views));
+    const made = (moves ? movingRobot : robotMesh)(ROBOTS[name]);
+    const mesh = finished(yUp(made, headDeg), pitchDeg, views);
+    return moves ? roomy(mesh, light) : filled(mesh);
   }
   if (FIELDS[name]) {
     const { field, parts, pitchDeg } = FIELDS[name];
@@ -985,6 +1155,7 @@ function build(name) {
 function read() {
   const file = fs.readFileSync(OUT);
   const meshes = {};
+  let last = null;
   let at = 4;
   for (let k = file.readUInt32LE(0); k > 0; k--) {
     const nameEnds = at + 1 + file.readUInt8(at);
@@ -992,7 +1163,9 @@ function read() {
     const jointCount = file.readUInt8(nameEnds + 1);
     const vertices = file.readUInt32LE(nameEnds + 2);
     const corners = file.readUInt32LE(nameEnds + 6);
-    at = nameEnds + 10;
+    const frameCount = file.readUInt16LE(nameEnds + 10);
+    const fps = file.readUInt8(nameEnds + 12);
+    at = nameEnds + 13;
     const values = (count, bytes, get) =>
       Array.from({ length: count }, (_, i) => get(at + bytes * i));
     const joints = values(jointCount, JOINT_BYTES, from => ({
@@ -1001,6 +1174,26 @@ function read() {
       axis: [3, 4, 5].map(axis => file.readFloatLE(from + 1 + 4 * axis)),
     }));
     at += JOINT_BYTES * jointCount;
+    if (frameCount && frameCount !== SAME) {
+      const marks = values(2 * file.readUInt8(at), 2, from => file.readUInt16LE(from + 1));
+      at += 1 + 2 * marks.length;
+      const perFrame = 3 + 4 * jointCount;
+      const numbers = values(frameCount * perFrame, 2, from => file.readInt16LE(from));
+      at += 2 * numbers.length;
+      last = {
+        fps,
+        starts: marks.filter((_, k) => k % 2 === 0),
+        keys: marks.filter((_, k) => k % 2),
+        frames: Array.from({ length: frameCount }, (_, f) => {
+          const own = numbers.slice(f * perFrame, (f + 1) * perFrame);
+          const turns = joints.map((_, j) =>
+            own.slice(3 + 4 * j, 7 + 4 * j).map(v => v / TURN_STEPS),
+          );
+          return { slide: own.slice(0, 3).map(value => value / SLIDE_STEPS), turns };
+        }),
+      };
+    }
+    const moves = frameCount ? last : null;
     const positions = values(3 * vertices, 2, from => file.readInt16LE(from) / 32767);
     at += 6 * vertices;
     const normals = values(3 * vertices, 1, from => file.readInt8(from) / 127);
@@ -1010,7 +1203,7 @@ function read() {
     const triangles = values(corners, 2, from => file.readUInt16LE(from));
     at += 2 * corners;
     const pitchDeg = file.readInt8(nameEnds);
-    meshes[name] = { positions, normals, triangles, groups, joints, pitchDeg };
+    meshes[name] = { positions, normals, triangles, groups, joints, pitchDeg, moves };
   }
   return meshes;
 }

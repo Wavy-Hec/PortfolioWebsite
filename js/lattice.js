@@ -4,14 +4,14 @@
   'use strict';
 
   // device px at each pixel ratio: [pitch, dim, mid, bright]. The CSS pitch is 4 from 720 px wide
-  // and 3 below, which only ratio 2 needs a second row for
+  // and 3 below, which only ratio 2 needs a second row for. Fine is for small pictures
   const RATIOS = [
-    { dpr: 1, wide: [5, 2, 3, 4] },
-    { dpr: 1.25, wide: [5, 2, 3, 4] },
-    { dpr: 1.5, wide: [6, 2, 4, 5] },
-    { dpr: 2, wide: [8, 3, 5, 7], narrow: [6, 3, 4, 5] },
-    { dpr: 2.625, wide: [8, 3, 5, 7] },
-    { dpr: 3, wide: [9, 3, 6, 8] },
+    { dpr: 1, wide: [5, 2, 3, 4], fine: [3, 1, 2, 2] },
+    { dpr: 1.25, wide: [5, 2, 3, 4], fine: [4, 2, 3, 3] },
+    { dpr: 1.5, wide: [6, 2, 4, 5], fine: [4, 2, 3, 3] },
+    { dpr: 2, wide: [8, 3, 5, 7], narrow: [6, 3, 4, 5], fine: [5, 2, 3, 4] },
+    { dpr: 2.625, wide: [8, 3, 5, 7], fine: [7, 3, 5, 6] },
+    { dpr: 3, wide: [9, 3, 6, 8], fine: [8, 3, 5, 7] },
   ];
   const NARROW_PX = 720;
 
@@ -460,12 +460,13 @@ void main() {
 }`;
 
   // the nearest row of the pixel-ratio table, a tie going to the higher ratio
-  function table(dpr, cssWidth) {
+  function table(dpr, cssWidth, fine = false) {
     let row = RATIOS[0];
     for (const candidate of RATIOS) {
       if (Math.abs(candidate.dpr - dpr) <= Math.abs(row.dpr - dpr)) row = candidate;
     }
-    const [pitch, dim, mid, bright] = cssWidth < NARROW_PX && row.narrow ? row.narrow : row.wide;
+    const sizes = cssWidth < NARROW_PX && row.narrow ? row.narrow : row.wide;
+    const [pitch, dim, mid, bright] = fine ? row.fine : sizes;
     return { pitch, dim, mid, bright };
   }
 
@@ -786,13 +787,13 @@ void main() {
 
     // a canvas off the page gives its size, at its own ratio of pixels, and the width of the page it
     // is drawn for
-    function resize(given) {
+    function resize(given, fine) {
       const dpr = given ? given.dpr : devicePixelRatio;
       const box = given || canvas.getBoundingClientRect();
       const across = given ? given.across : box.width;
       const width = Math.max(1, Math.round(box.width * dpr));
       const height = Math.max(1, Math.round(box.height * dpr));
-      const sizes = table(dpr, across);
+      const sizes = table(dpr, across, fine);
       const { dim, mid, bright } = sizes;
       const narrow = across < NARROW_PX ? 1 : 0;
       const reach = (GLOW_REACH_CELLS * sizes.pitch) / GLOW_TEXEL_PX;

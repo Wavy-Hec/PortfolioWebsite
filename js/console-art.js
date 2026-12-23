@@ -14,6 +14,11 @@
   const REST_CEILING = 0.56;
   const TURN_DEG_PER_S = 10;
   const ROCK_S = 12;
+  const SWING_DEG = 36;
+  const SWING_S = 26;
+  const DEG = Math.PI / 180;
+  // a robot that leaps goes past its box, so it is drawn on this much more, at the same size
+  const LEAP_ROOM = 1.3;
   // the turn and the rock ease in from rest, the turn more slowly as the startup's film ends
   const EASE_IN_S = 0.6;
   const FILM_EASE_S = 1.2;
@@ -45,8 +50,8 @@
     '.pool .still, .slot-art .still, .entry-art .still, .save-art > picture .still, .stage .still';
   const PAUSED_KEY = 'ambient-paused';
   // the addresses js/solids.js and the gate in index.html ask for, so that nothing loads twice
-  const SOLIDS_FILE = 'media/solids.bin?v=5';
-  const SCRIPTS = ['js/lattice.js?v=11', 'js/solids.js?v=6', 'js/motion.js?v=3'];
+  const SOLIDS_FILE = 'media/solids.bin?v=6';
+  const SCRIPTS = ['js/lattice.js?v=12', 'js/solids.js?v=7', 'js/motion.js?v=4'];
   // js/lattice.js must ask for the same
   const CONTEXT = {
     alpha: false,
@@ -89,6 +94,7 @@
   let lostTimer = 0;
   let trial = null;
   let stageStill = null;
+  let atMove;
   const picture = {
     items: [],
     fog: { amount: 0, pool: null, t: 0, well: 0, place: new Float32Array(4), swap: 0 },
@@ -143,6 +149,7 @@
       target: object.chosen ? 1 : 0,
       awake: 0,
       fitted: '',
+      room: 1,
       item: {
         mesh: null,
         rect: { x: 0, y: 0, w: 0, h: 0 },
@@ -163,14 +170,16 @@
     actor.fitted = fit;
     item.mesh = actor.mesh;
     item.view.pitchDeg = actor.mesh.pitchDeg;
-    item.view.fovDeg = actor.fovDeg || window.SOLIDS.FOV_DEG;
+    const fov = actor.fovDeg || window.SOLIDS.FOV_DEG;
+    actor.room = actor.mesh.moves ? LEAP_ROOM : 1;
+    item.view.fovDeg = (2 / DEG) * Math.atan(Math.tan((fov / 2) * DEG) * actor.room);
     if (actor.framed) {
-      const framed = window.SOLIDS.frame(actor.mesh, box.w, box.h, actor.turns);
+      const framed = window.SOLIDS.frame(actor.mesh, box.w, box.h, wayOf(actor));
       item.view.distance = framed.distance;
       actor.shift = { x: -framed.dx, y: -framed.dy };
     } else {
       const { distance } = window.SOLIDS;
-      item.view.distance = distance(actor.mesh, box.w, box.h, actor.turns, item.view.fovDeg);
+      item.view.distance = distance(actor.mesh, box.w, box.h, wayOf(actor), fov);
     }
   }
 
@@ -208,7 +217,7 @@
       height = whole((below - inset) * dpr);
     }
     // whole cells above the screens' own, so that no square moves when the menu's takes its place
-    const { pitch } = window.LATTICE.table(dpr, width / dpr);
+    const { pitch } = window.LATTICE.table(dpr, width / dpr, scene.fine);
     const lead = film ? Math.ceil(top / pitch) * pitch : 0;
     height += lead;
     picture.above = lead / pitch;
@@ -229,7 +238,7 @@
     });
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    lattice.resize();
+    lattice.resize(null, scene.fine);
     draw(now);
   }
 
@@ -237,13 +246,16 @@
   const shownGoal = actor => (scene.solo ? actor.target : 1);
   const arriving = actor => actor.light !== lightGoal(actor) || actor.shown !== shownGoal(actor);
 
-  const lively = actor => (actor.turns || actor.rocks) && actor.target === 1;
+  const lively = actor => (actor.turns || actor.swings || actor.rocks) && actor.target === 1;
   const moves = actor => lively(actor) || arriving(actor);
 
-  const rockOf = actor =>
-    window.SOLIDS.ROCK_DEG *
-    smoothstep(0, EASE_IN_S, actor.awake) *
-    Math.sin((2 * Math.PI * actor.awake) / ROCK_S);
+  function yawOf(actor) {
+    if (actor.turns) return heading;
+    const [most, period] = actor.swings ? [SWING_DEG, SWING_S] : [window.SOLIDS.ROCK_DEG, ROCK_S];
+    const ease = smoothstep(0, actor.swings ? turnEase : EASE_IN_S, actor.awake);
+    return most * ease * actor.light * Math.sin((2 * Math.PI * actor.awake) / period);
+  }
+  const wayOf = actor => (actor.swings ? SWING_DEG : actor.turns);
 
   function placeFog(fog) {
     const coming = (scene.solo && actors.find(actor => actor.target === 1)) || actors[0];
@@ -267,18 +279,22 @@
     for (const actor of up ? actors : []) {
       const { box, item } = actor;
       if (!item.mesh || !box || !actor.shown) continue;
-      const grown = actor.grows * actor.light;
-      item.rect.x = box.x - (grown * box.w) / 2 + actor.shift.x;
-      item.rect.y = box.y - (grown * box.h) / 2 + actor.shift.y;
-      item.rect.w = box.w * (1 + grown);
-      item.rect.h = box.h * (1 + grown);
-      item.view.yawDeg = actor.turns ? heading : rockOf(actor) * actor.light;
+      const size = (1 + actor.grows * actor.light) * actor.room;
+      item.rect.x = box.x - ((size - 1) * box.w) / 2 + actor.shift.x;
+      item.rect.y = box.y - ((size - 1) * box.h) / 2 + actor.shift.y;
+      item.rect.w = box.w * size;
+      item.rect.h = box.h * size;
+      item.view.yawDeg = yawOf(actor);
       window.MOTION.pose(item, actor.name, item.mesh, actor.awake, actor.light);
       item.gain = (REST_GAIN + (LIT_GAIN - REST_GAIN) * actor.light) * glow * actor.shown;
       item.ceiling = REST_CEILING + (1 - REST_CEILING) * actor.light;
       item.settled = lit === 1 && (S.REDUCED || !moves(actor));
       items.push(item);
       if (!scene.misty) fog.well = Math.max(fog.well, glow * actor.shown);
+      if (actor.target === 1 && item.move !== atMove) {
+        atMove = item.move;
+        document.dispatchEvent(new CustomEvent('robotmove', { detail: atMove }));
+      }
     }
     fog.pool = pool;
     fog.amount = pool ? FOG_AMOUNT * smoothstep(0, FOG_WHOLE_AT, up) : 0;
@@ -636,6 +652,14 @@
     tellDemos();
   }
 
+  // the lit robot does its kth move now, or stands in the middle of it where nothing moves by itself
+  C.perform = k => {
+    const actor = actors.find(({ target, item }) => target === 1 && item.mesh && item.mesh.moves);
+    if (!actor) return;
+    actor.awake = window.MOTION.call(actor.item, actor.item.mesh, k, paused || S.REDUCED);
+    refresh();
+  };
+  C.atMove = () => atMove;
   C.artRuns = () => Boolean(lattice);
   C.paused = () => paused;
   C.still = still;
