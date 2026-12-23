@@ -626,6 +626,10 @@ a.skip:focus-visible {
   color: var(--ink-dim);
   white-space: nowrap;
 }
+/* the keys work by the script */
+html:not(.js) :is(.band-keys, .tray-keys) {
+  display: none;
+}
 .band-keys kbd {
   display: inline-block;
   padding: 0.05em 0.45em 0.1em;
@@ -1195,7 +1199,7 @@ section.screen[data-route=''] {
     min-height: 0;
     padding-block: 0.375rem;
   }
-  .slot-art {
+  html.js .slot-art {
     flex: 1;
     height: auto;
     min-height: 0;

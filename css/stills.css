@@ -1,7 +1,7 @@
 /* Pictures of the art (tools/make-stills.js): the entries of Experience and Research always have
    theirs, and the rest show where the art cannot run (html.stills) or without scripting */
 html.js:not(.stills) :is(.pool, .slot-art, .lead .entry-art, .stage, .save-art > picture) .still,
-html.js .pool > picture:not(.on),
+.pool > picture:not(.on),
 html.js .save-art.demo > picture {
   display: none;
 }
