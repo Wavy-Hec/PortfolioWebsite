@@ -121,7 +121,7 @@
       if (loading) return loading;
       // Safari before 16 has no AbortSignal.timeout, and waits as long as the response does
       const signal = AbortSignal.timeout ? AbortSignal.timeout(GIVE_UP_MS) : null;
-      loading = fetch('media/solids.bin?v=2', { signal })
+      loading = fetch('media/solids.bin?v=3', { signal })
         .then(response => {
           if (!response.ok) throw new Error(`media/solids.bin: ${response.status}`);
           return response.arrayBuffer();

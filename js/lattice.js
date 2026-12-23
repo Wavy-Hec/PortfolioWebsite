@@ -1,5 +1,5 @@
-// The art: meshes under one light, drawn as squares on one lattice of whole device pixels, with fog
-// and a soft glow (WebGL2). LATTICE.create(canvas) gives null where there is no usable GPU.
+// The art: meshes under one light, drawn as squares on one lattice of whole device pixels, each in
+// its own color, with fog and a soft glow (WebGL2). LATTICE.create(canvas) gives null where there is no usable GPU.
 (() => {
   'use strict';
 
@@ -43,6 +43,25 @@
   // the startup's light has a glow round each of its six footprints
   const FEET = 6;
 
+  // the lightness and chroma of a color's squares, by code: an item's three, the fog's three, the
+  // startup's two; then the glow's. LATTICE.create().tint() turns them to each hue
+  const TINT = [
+    null,
+    null,
+    [0.43, 0.095],
+    [0.745, 0.15],
+    [0.955, 0.05],
+    [0.27, 0.035],
+    [0.35, 0.05],
+    [0.45, 0.07],
+    [0.43, 0.095],
+    [0.745, 0.15],
+    [0.78, 0.15],
+  ];
+  const HALO = TINT.length - 1;
+  // a scene's colors at most, and the one with no hue of its own, the palette above
+  const MOST_TINTS = 32;
+
   // a pool's place in the cloud and the place it goes over to, where a scene names none
   const ORIGIN = new Float32Array(4);
   // where an item's mesh stands, where it names no places
@@ -53,6 +72,36 @@
   const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const vec3Of = hex => `vec3(${rgbOf(hex).join(', ')}) / 255.0`;
   const FIELD_RGB = rgbOf(PALETTE.field).map(level => level / 255);
+  const PLAIN = ['field', 'field', 'dim', 'mid', 'bright', 'fogLow', 'fog', 'fogLit', 'dim', 'mid']
+    .concat('halo')
+    .map(name => rgbOf(PALETTE[name]));
+
+  // OKLCH to sRGB in 0 to 255, its chroma drawn in until it fits
+  function rgbOfOklch(lightness, chroma, hueDeg) {
+    for (let c = chroma; ; c -= 0.005) {
+      const a = c * Math.cos(hueDeg * DEG);
+      const b = c * Math.sin(hueDeg * DEG);
+      const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+      const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+      const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+      const linear = [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+      ];
+      if (c > 0 && linear.some(v => v < -0.0005 || v > 1.0005)) continue;
+      return linear.map(v => {
+        const level = Math.min(1, Math.max(0, v));
+        return Math.round(
+          255 * (level <= 0.0031308 ? 12.92 * level : 1.055 * level ** (1 / 2.4) - 0.055),
+        );
+      });
+    }
+  }
+
+  // the colors of each code, then of the glow, for a hue in degrees and a share of the chroma
+  const tinted = ({ hue, chroma }) =>
+    TINT.map((tone, code) => (tone ? rgbOfOklch(tone[0], tone[1] * chroma, hue) : PLAIN[code]));
 
   const MESH_VERTEX = `#version 300 es
 layout(location = 0) in vec3 position;
@@ -77,6 +126,8 @@ precision highp float;
 uniform float gain;
 uniform float ceiling;
 uniform float focus;
+// the item's color, as its row in the palette over 255
+uniform float tint;
 in vec3 viewPosition;
 in vec3 viewNormal;
 out vec4 tone;
@@ -92,7 +143,8 @@ void main() {
   // the fog's depth grows from 0.85 of the way to what the lens looks at
   float depth = clamp((length(viewPosition) / focus - 0.85) * 0.4, 0.0, 1.0);
   // never 0, which marks a sample no item covers
-  tone = vec4(max(min(shade * gain * pow(1.0 - depth, 3.0), ceiling), 1.0 / 255.0));
+  float lit = max(min(shade * gain * pow(1.0 - depth, 3.0), ceiling), 1.0 / 255.0);
+  tone = vec4(lit, tint, 0.0, 1.0);
 }`;
 
   // one triangle over the whole target
@@ -101,8 +153,8 @@ void main() {
   gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
 }`;
 
-  // a code for each cell: 0 nothing; 1 to 4 an item with no square, a dim, a mid or a bright one;
-  // 5 to 7 fog; 8 and 9 the startup's light. A tier is dithered with a 4 x 4 Bayer matrix, and
+  // a code for each cell and its color: 0 nothing; 1 to 4 an item with no square, a dim, a mid or a
+  // bright one; 5 to 7 fog; 8 and 9 the startup's light. A tier is dithered with a 4 x 4 Bayer matrix, and
   // where an item showed last frame it moves only past a margin
   const TIER_FRAGMENT = `#version 300 es
 precision highp float;
@@ -122,6 +174,8 @@ uniform float poolWell;
 // read half the texture away, is under poolSwap stand there already
 uniform vec4 poolPlace;
 uniform float poolSwap;
+// the pool's color at each of its two places
+uniform vec2 poolTint;
 // the startup's fog, in CSS px: how much stands, the horizon, the lamp behind the field, the glow
 // round each footprint, and the circle that has cleared, with its edge
 uniform float fieldAmount;
@@ -190,10 +244,12 @@ void main() {
   // a sample no item covers counts as 0 in the mean, and one that any item covers covers the cell
   float tone = 0.0;
   bool covered = false;
+  float tint = 0.0;
   for (int k = 0; k < SAMPLES * SAMPLES; k++) {
-    float value = texelFetch(tones, cell * SAMPLES + ivec2(k % SAMPLES, k / SAMPLES), 0).r;
-    tone += value / float(SAMPLES * SAMPLES);
-    covered = covered || value > 0.5 / 255.0;
+    vec2 value = texelFetch(tones, cell * SAMPLES + ivec2(k % SAMPLES, k / SAMPLES), 0).rg;
+    tone += value.r / float(SAMPLES * SAMPLES);
+    covered = covered || value.r > 0.5 / 255.0;
+    tint = max(tint, value.g);
   }
   int result = 0;
   if (covered) {
@@ -208,6 +264,7 @@ void main() {
   // fog stands where no square does, and in an item's dark cells only while the well round it is
   // closed, so that an unlit object cuts no hole in its cloud
   float through = covered ? 1.0 - poolWell : 1.0;
+  float fogTint = poolTint.x;
   if (result <= 1 && counted.y >= 0 && (fogAmount + fieldAmount) * through > 0.0) {
     vec2 p = (vec2(cell) + 0.5) * cellPx;
     float drift = time / DRIFT_S;
@@ -226,6 +283,7 @@ void main() {
       if (r < RIM_FAR) {
         float order = texelFetch(blue, (counted + ${BLUE_SIZE / 2}) & ${BLUE_SIZE - 1}, 0).r;
         vec2 place = order < poolSwap ? poolPlace.zw : poolPlace.xy;
+        fogTint = order < poolSwap ? poolTint.y : poolTint.x;
         bank = bankAt(from / (POOL_CLOUD * radius * sqrt(poolStretch)) + place, drift);
         // the edge's radius follows noise read round a circle, and reaches out under a bank
         vec2 toward = inPool / max(length(inPool), 0.001);
@@ -273,7 +331,7 @@ void main() {
       result = 5 + int(light > 0.3) + int(light > 0.7);
     }
   }
-  code = vec4(float(result) / 255.0);
+  code = vec4(float(result) / 255.0, result > 4 ? fogTint : tint, 0.0, 1.0);
 }`;
 
   // how much of each 4 x 4 block of device px the bright squares cover, the mid ones at 0.22. The
@@ -283,6 +341,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 uniform sampler2D tiers;
+uniform sampler2D palette;
 uniform int pitch;
 uniform int sideOf[10];
 uniform float fogGlow;
@@ -297,19 +356,21 @@ const int BLOCK = ${GLOW_TEXEL_PX};
 void main() {
   ivec2 block = ivec2(gl_FragCoord.xy) * BLOCK;
   ivec2 cells = textureSize(tiers, 0);
-  float lit = 0.0;
+  vec3 lit = vec3(0.0);
   for (int k = 0; k < 4; k++) {
     ivec2 cell = block / pitch + ivec2(k & 1, k >> 1);
     if (cell.x >= cells.x || cell.y >= cells.y) continue;
-    int code = int(texelFetch(tiers, cell, 0).r * 255.0 + 0.5);
+    ivec2 found = ivec2(texelFetch(tiers, cell, 0).rg * 255.0 + 0.5);
+    int code = found.x;
     int side = sideOf[code];
     ivec2 from = cell * pitch + (pitch - side) / 2;
     ivec2 overlap = clamp(min(from + side, block + BLOCK) - max(from, block), 0, BLOCK);
     float weight = WEIGHT[code];
     if (code >= 5) weight *= fogGlow * FOG_COVER * float(pitch * pitch) / float(side * side);
-    lit += weight * float(overlap.x * overlap.y);
+    vec3 halo = texelFetch(palette, ivec2(${HALO}, found.y), 0).rgb;
+    lit += weight * float(overlap.x * overlap.y) * halo;
   }
-  glow = vec4(lit / float(BLOCK * BLOCK));
+  glow = vec4(lit / float(BLOCK * BLOCK), 1.0);
 }`;
 
   // half of a separable gaussian; each tap reads between two texels
@@ -325,13 +386,13 @@ out vec4 glow;
 
 void main() {
   vec2 uv = gl_FragCoord.xy / vec2(textureSize(source, 0));
-  float sum = texture(source, uv).r * center;
+  vec3 sum = texture(source, uv).rgb * center;
   for (int k = 0; k < ${MOST_TAPS}; k++) {
     if (k == tapCount) break;
     vec2 offset = direction * taps[k].x;
-    sum += (texture(source, uv + offset).r + texture(source, uv - offset).r) * taps[k].y;
+    sum += (texture(source, uv + offset).rgb + texture(source, uv - offset).rgb) * taps[k].y;
   }
-  glow = vec4(sum);
+  glow = vec4(sum, 1.0);
 }`;
 
   // each device px: its cell's square or the field, plus the near glow at 0.55 and the wide at
@@ -343,6 +404,7 @@ precision highp sampler2D;
 uniform sampler2D tiers;
 uniform sampler2D near;
 uniform sampler2D wide;
+uniform sampler2D palette;
 uniform int pitch;
 uniform int sideOf[10];
 uniform int above;
@@ -351,30 +413,25 @@ uniform vec2 glowSpan;
 out vec4 color;
 
 const vec3 FIELD = ${vec3Of(PALETTE.field)};
-const vec3 BRIGHT = ${vec3Of(PALETTE.bright)};
-const vec3 HALO = ${vec3Of(PALETTE.halo)};
-const vec3 DIM = ${vec3Of(PALETTE.dim)};
-const vec3 MID = ${vec3Of(PALETTE.mid)};
-const vec3 COLORS[10] = vec3[10](FIELD, FIELD, DIM, MID, BRIGHT, ${vec3Of(PALETTE.fogLow)},
-  ${vec3Of(PALETTE.fog)}, ${vec3Of(PALETTE.fogLit)}, DIM, MID);
 
 void main() {
   vec2 fromTop = vec2(gl_FragCoord.x, height - gl_FragCoord.y);
   ivec2 pixel = ivec2(fromTop);
   ivec2 cell = pixel / pitch;
   ivec2 within = pixel - cell * pitch;
-  int code = int(texelFetch(tiers, cell, 0).r * 255.0 + 0.5);
-  int side = sideOf[code];
+  ivec2 found = ivec2(texelFetch(tiers, cell, 0).rg * 255.0 + 0.5);
+  int side = sideOf[found.x];
   int inset = (pitch - side) / 2;
   bool inside = all(greaterThanEqual(within, ivec2(inset)))
     && all(lessThan(within, ivec2(inset + side)));
+  vec3 square = texelFetch(palette, found, 0).rgb;
   if (cell.y < above) {
-    color = vec4(inside ? COLORS[code] : vec3(0.0), 1.0);
+    color = vec4(inside ? square : vec3(0.0), 1.0);
     return;
   }
   vec2 uv = fromTop / glowSpan;
-  vec3 glow = 0.55 * texture(near, uv).r * BRIGHT + 0.85 * texture(wide, uv).r * HALO;
-  color = vec4((inside ? COLORS[code] : FIELD) + glow, 1.0);
+  vec3 glow = 0.6 * texture(near, uv).rgb + 0.85 * texture(wide, uv).rgb;
+  color = vec4((inside ? square : FIELD) + glow, 1.0);
 }`;
 
   // the nearest row of the pixel-ratio table, a tie going to the higher ratio
@@ -543,6 +600,19 @@ void main() {
     let current = 0;
     let isReady = null;
     const ready = new Promise(resolve => (isReady = resolve));
+    // a row of colors for each tint, the first of them the plain one
+    const palette = new Uint8Array(4 * TINT.length * MOST_TINTS);
+    tint([]);
+
+    // tints 1 and up, each { hue, chroma } or null for the plain colors; an item or a pool names its
+    // own by number
+    function tint(list) {
+      const rows = [PLAIN, ...list.slice(0, MOST_TINTS - 1).map(color => (color ? tinted(color) : PLAIN))];
+      rows.forEach((row, y) =>
+        row.forEach((rgb, x) => palette.set([...rgb, 255], 4 * (y * TINT.length + x))),
+      );
+      if (gpu) store(gpu.palette, TINT.length, MOST_TINTS, palette);
+    }
 
     function compile(vertexSource, fragmentSource) {
       const linked = gl.createProgram();
@@ -634,19 +704,23 @@ void main() {
       const floats =
         gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
       const toneFormat = floats
-        ? [gl.R16F, gl.RED, gl.HALF_FLOAT]
-        : [gl.R8, gl.RED, gl.UNSIGNED_BYTE];
-      const codeFormat = [gl.R8, gl.RED, gl.UNSIGNED_BYTE];
+        ? [gl.RG16F, gl.RG, gl.HALF_FLOAT]
+        : [gl.RG8, gl.RG, gl.UNSIGNED_BYTE];
+      const glowFormat = floats
+        ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT]
+        : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+      const codeFormat = [gl.RG8, gl.RG, gl.UNSIGNED_BYTE];
       const resources = {
         programs,
         tones: target(toneFormat, gl.NEAREST),
         depth: gl.createRenderbuffer(),
         tiers: [target(codeFormat, gl.NEAREST), target(codeFormat, gl.NEAREST)],
-        glow: target(toneFormat, gl.LINEAR),
-        across: target(toneFormat, gl.LINEAR),
-        near: target(toneFormat, gl.LINEAR),
-        wide: target(toneFormat, gl.LINEAR),
-        blue: texture(codeFormat, gl.NEAREST),
+        glow: target(glowFormat, gl.LINEAR),
+        across: target(glowFormat, gl.LINEAR),
+        near: target(glowFormat, gl.LINEAR),
+        wide: target(glowFormat, gl.LINEAR),
+        blue: texture([gl.R8, gl.RED, gl.UNSIGNED_BYTE], gl.NEAREST),
+        palette: texture([gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], gl.NEAREST),
       };
       gl.bindFramebuffer(gl.FRAMEBUFFER, resources.tones.framebuffer);
       gl.bindRenderbuffer(gl.RENDERBUFFER, resources.depth);
@@ -657,12 +731,16 @@ void main() {
         resources.depth,
       );
       store(resources.blue, BLUE_SIZE, BLUE_SIZE, thresholds);
+      store(resources.palette, TINT.length, MOST_TINTS, palette);
       gl.useProgram(programs.tiers.linked);
       gl.uniform1i(programs.tiers.uniforms.previous, 1);
       gl.uniform1i(programs.tiers.uniforms.blue, 2);
       gl.useProgram(programs.squares.linked);
       gl.uniform1i(programs.squares.uniforms.near, 1);
       gl.uniform1i(programs.squares.uniforms.wide, 2);
+      gl.uniform1i(programs.squares.uniforms.palette, 3);
+      gl.useProgram(programs.glow.linked);
+      gl.uniform1i(programs.glow.uniforms.palette, 1);
       return resources;
     }
 
@@ -786,6 +864,7 @@ void main() {
       gl.uniformMatrix4fv(uniforms.projection, false, projection(lens.fovDeg, near, far, ...cells));
       gl.uniform1f(uniforms.ceiling, item.ceiling ?? 1);
       gl.uniform1f(uniforms.focus, focus);
+      gl.uniform1f(uniforms.tint, (item.tint || 0) / 255);
       gl.bindVertexArray(mesh.vao);
       for (const place of places) {
         gl.uniform3fv(uniforms.at, place.at);
@@ -855,6 +934,7 @@ void main() {
       gl.uniform1f(tiers.uniforms.poolWell, fog.well ?? 1);
       gl.uniform4fv(tiers.uniforms.poolPlace, fog.place || ORIGIN);
       gl.uniform1f(tiers.uniforms.poolSwap, fog.swap || 0);
+      gl.uniform2f(tiers.uniforms.poolTint, (fog.from || 0) / 255, (fog.to || 0) / 255);
       gl.uniform1f(tiers.uniforms.fieldAmount, fog.field || 0);
       if (fog.field) {
         gl.uniform3fv(tiers.uniforms.horizon, fog.horizon);
@@ -870,7 +950,7 @@ void main() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.glow.framebuffer);
       gl.viewport(0, 0, layout.glowWidth, layout.glowHeight);
       gl.useProgram(glow.linked);
-      bindTextures(codes);
+      bindTextures(codes, gpu.palette);
       gl.uniform1i(glow.uniforms.pitch, layout.pitch);
       gl.uniform1iv(glow.uniforms.sideOf, layout.sideOf);
       gl.uniform1f(glow.uniforms.fogGlow, fog.glow || 0);
@@ -881,7 +961,7 @@ void main() {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, layout.width, layout.height);
       gl.useProgram(squares.linked);
-      bindTextures(codes, gpu.near, gpu.wide);
+      bindTextures(codes, gpu.near, gpu.wide, gpu.palette);
       gl.uniform1i(squares.uniforms.pitch, layout.pitch);
       gl.uniform1iv(squares.uniforms.sideOf, layout.sideOf);
       gl.uniform1i(squares.uniforms.above, scene.above || 0);
@@ -957,6 +1037,7 @@ void main() {
     return {
       // true once the programs have linked, false where they cannot
       ready,
+      tint,
       resize,
       frame,
       onLost(listener) {

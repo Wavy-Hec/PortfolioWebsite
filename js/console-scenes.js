@@ -1,5 +1,7 @@
-// What the art shows on each screen: the Go2 on the menu, Work's saves in their slots, an opened
-// save's object in its box. SCENES.of(route) measures the boxes from the page, in CSS px.
+// What the art shows on each screen: the selected section's object on the menu, the projects in
+// their slots, an object beside each entry of Experience and Research, and an opened project's in
+// its box. An element names its object in data-object. SCENES.of(route) measures the boxes from
+// the page, in CSS px.
 (() => {
   'use strict';
 
@@ -24,13 +26,24 @@
   // each pool stands at its own place in the cloud, so that no two draw the same banks and gaps
   const CLOUD_STEP = [6, 10.9];
   const NAMES = [
-    'go2-stand',
-    ...[...document.querySelectorAll('.saves .slot')].map(slot => slot.dataset.slug),
+    ...new Set([...document.querySelectorAll('[data-object]')].map(el => el.dataset.object)),
   ];
+  // seen edge-on these are a line, so they rock where the others turn
+  const FLAT = ['book', 'page'];
 
-  const object = (name, how) => ({
-    name,
-    place: CLOUD_STEP.map(step => step * NAMES.indexOf(name)),
+  // an object wears its element's color, a hue and a share of the art's chroma in css/console.css,
+  // or the art's own where the element names none
+  function colorOf(el) {
+    const style = getComputedStyle(el);
+    const hue = style.getPropertyValue('--hue');
+    return hue && { hue: Number(hue), chroma: Number(style.getPropertyValue('--tint') || 1) };
+  }
+
+  const object = (el, how) => ({
+    name: el.dataset.object,
+    key: null,
+    color: colorOf(el),
+    place: CLOUD_STEP.map(step => step * NAMES.indexOf(el.dataset.object)),
     turns: false,
     rocks: false,
     grows: 0,
@@ -82,15 +95,23 @@
   function menu(screen) {
     const room = screen.querySelector('.pool');
     const type = screen.querySelector('.screen-h');
+    const items = [...screen.querySelectorAll('.item')];
+    const selected = C.selected();
     return {
-      objects: [object('go2-stand', { turns: true })],
+      objects: items.map(item => {
+        const key = item.getAttribute('href').slice(1);
+        const flat = FLAT.includes(item.dataset.object);
+        return object(item, { key, turns: !flat, rocks: flat, chosen: key === selected });
+      }),
+      solo: true,
       place(area) {
         const box = boxOf(room);
         const left = type.getBoundingClientRect().left;
         let pool = null;
         if (box && C.PHONE.matches) {
           pool = poolAcross(box);
-          return { pool, boxes: [pool && { ...box, h: box.h - FLOOR_PX }], foot: box.y + box.h };
+          const floor = pool && { ...box, h: box.h - FLOOR_PX };
+          return { pool, boxes: items.map(() => floor), foot: box.y + box.h };
         }
         if (box && box.x + box.w > left + 1) {
           pool = poolIn(box);
@@ -99,7 +120,8 @@
           const y = screen.getBoundingClientRect().top + area.height / 2;
           pool = poolAt(x, y, Math.min(left - TYPE_CLEAR_PX - x, area.height / 2 - EDGE_CLEAR_PX));
         }
-        return { pool, boxes: [pool && squareIn(pool)] };
+        const square = pool && squareIn(pool);
+        return { pool, boxes: items.map(() => square) };
       },
     };
   }
@@ -111,7 +133,8 @@
     if (C.POOLED.matches) {
       return {
         objects: slots.map(slot =>
-          object(slot.dataset.slug, {
+          object(slot, {
+            key: slot.dataset.slug,
             rocks: true,
             framed: true,
             chosen: slot.dataset.slug === selected,
@@ -132,7 +155,8 @@
     }
     return {
       objects: slots.map(slot =>
-        object(slot.dataset.slug, {
+        object(slot, {
+          key: slot.dataset.slug,
           rocks: true,
           grows: CHOSEN_GROWTH,
           chosen: slot.dataset.slug === selected,
@@ -145,12 +169,28 @@
     };
   }
 
-  function save(screen, route) {
+  // a phone shows the entries' stills, since its page is longer than one canvas can be
+  function entries(screen) {
+    const held = C.POOLED.matches ? [] : [...screen.querySelectorAll('[data-object]')];
+    const lead = held.find(el => el.matches('.lead'));
+    const boxIn = el => boxOf(el.querySelector('.entry-art'));
+    return {
+      objects: held.map(el => object(el, { turns: el === lead })),
+      place() {
+        const room = lead && boxIn(lead);
+        const pool = room && poolIn(room);
+        const square = pool && squareIn(pool);
+        return { pool, boxes: held.map(el => (el === lead ? square : boxIn(el))) };
+      },
+    };
+  }
+
+  function save(screen) {
     const art = screen.querySelector('.save-art');
     const stage = document.querySelector('[data-route="work"] .stage');
     return {
       objects: [
-        object(route.slice(5), {
+        object(screen, {
           rocks: !art.classList.contains('demo'),
           framed: true,
         }),
@@ -171,6 +211,7 @@
   function sceneOf(route) {
     if (route === '') return menu;
     if (route === 'work') return work;
+    if (route === 'experience' || route === 'research') return entries;
     if (route.startsWith('work/')) return save;
     return null;
   }
@@ -181,7 +222,7 @@
       const screen = document.querySelector(`section.screen[data-route="${route}"]`);
       const scene = sceneOf(route);
       const made = scene
-        ? scene(screen, route)
+        ? scene(screen)
         : { objects: [], place: () => ({ pool: null, boxes: [] }) };
       return { ...made, route, screen };
     },

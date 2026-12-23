@@ -7,7 +7,6 @@
   const root = document.querySelector('.search');
   if (!root) return;
 
-  const PAPER = '#e9e7e2';
   const DPR = Math.min(2, devicePixelRatio || 1);
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const forcedColors = matchMedia('(forced-colors: active)');
@@ -587,7 +586,7 @@
   let height = 0;
   let pitch = 0;
   let scale = 0;
-  let ink = PAPER;
+  let ink = getComputedStyle(root).color;
   const xPx = x => x * scale;
   const yPx = y => (y * height) / ROOM_H_M;
   // a dot on a device pixel's centre stays round at any size
@@ -1105,7 +1104,7 @@
 
   function size() {
     // forced colours repaint the page but not a canvas: the drawing takes the system's text colour
-    ink = forcedColors.matches ? getComputedStyle(root).color : PAPER;
+    ink = getComputedStyle(root).color;
     width = rooms[0].canvas.clientWidth;
     height = rooms[0].canvas.clientHeight;
     scale = width / ROOM_W_M;

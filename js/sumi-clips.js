@@ -1,4 +1,4 @@
-// Project footage: the drone reel (four clips that play in turn) and the rows' "watch" clips.
+// Project footage: the drone's reel, four clips that play in turn, and the projects of one clip.
 (() => {
   'use strict';
 
@@ -88,35 +88,43 @@
     reel.classList.add('live');
   }
 
-  // a clip opened on request plays even under reduced motion: the reader asked for it
-  function setUpWatch(button) {
-    const clip = document.getElementById(button.getAttribute('aria-controls'));
+  // one clip plays while it is on the screen, until a hand stops it
+  function setUpClip(clip) {
     const video = clip.querySelector('video');
+    const hold = clip.querySelector('.hold');
+    let held = !autoplay;
+    let onScreen = false;
 
-    function play() {
-      if (!video.src) {
-        video.poster = video.dataset.poster;
-        video.src = video.dataset.src;
+    function sync() {
+      hold.firstElementChild.textContent = held ? 'Play' : 'Pause';
+      if (!onScreen || held) {
+        video.pause();
+        return;
       }
-      video.play().catch(() => {});
+      if (!video.src) video.src = video.dataset.src;
+      video.play().catch(error => {
+        if (error.name !== 'NotAllowedError') return;
+        held = true;
+        sync();
+      });
     }
 
-    button.hidden = false;
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true';
-      button.setAttribute('aria-expanded', String(open));
-      clip.hidden = !open;
-      if (open) play();
-      else video.pause();
+    hold.addEventListener('click', () => {
+      held = !held;
+      sync();
     });
-
-    new IntersectionObserver(entries => {
-      if (!entries[entries.length - 1].isIntersecting) video.pause();
-      else if (!clip.hidden) play();
-    }).observe(clip);
+    new IntersectionObserver(
+      entries => {
+        onScreen = entries[entries.length - 1].isIntersecting;
+        sync();
+      },
+      { threshold: 0.35 },
+    ).observe(video);
+    clip.classList.add('live');
+    sync();
   }
 
   const reel = document.querySelector('.reel');
   if (reel) setUpReel(reel);
-  document.querySelectorAll('.watch').forEach(setUpWatch);
+  document.querySelectorAll('.clip').forEach(setUpClip);
 })();

@@ -1,4 +1,4 @@
-/* The Go2 band: a Unitree Go2 in side elevation, walking at the speed a visitor commands, and a
+/* The Go2 sketch: a Unitree Go2 in side elevation, walking at the speed a visitor commands, and a
    dial for its heading. A command reaches the robot at the navigator's next tick and holds until
    the one after. */
 (() => {
@@ -6,7 +6,7 @@
   const S = window.SUMI;
   const wrap = document.querySelector('.xray');
   if (!wrap) return;
-  const band = wrap.closest('.band');
+  const band = wrap.closest('.drive');
   const sketch = wrap.querySelector('.sketch');
   const canvas = sketch.querySelector('canvas');
   const ctx = canvas.getContext('2d');
@@ -17,13 +17,12 @@
   const [speedHeld, headingHeld] = band.querySelectorAll('.held');
   const [speedNext, headingNext] = band.querySelectorAll('.next');
   const tickButtons = [...band.querySelectorAll('.interval button')];
-  const pauseButton = band.querySelector('.pause');
+  const pauseButton = band.querySelector('.drive-pause');
   const lamp = band.querySelector('.lamp');
   const lampCtx = lamp.getContext('2d');
   const rateText = lamp.nextSibling;
   const status = band.querySelector('[role="status"]');
 
-  const PAPER = '#e9e7e2';
   const DOTTED = [1.5, 3.5];
   const DPR = Math.min(2, devicePixelRatio || 1);
   const HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -123,7 +122,7 @@
   let cx = 0;
   let cy = 0;
   let groundHalf = 0;
-  let ink = PAPER;
+  let ink = '';
   let groundInk = null;
   let inked = null;
   let dialSize = 0;
@@ -146,7 +145,7 @@
   function layout() {
     phone = matchMedia('(max-width: 720px)').matches;
     // forced colors repaint the page but not a canvas: the drawing takes the system's text color
-    ink = forcedColors.matches ? getComputedStyle(band).color : PAPER;
+    ink = getComputedStyle(sketch).color;
     const box = sketch.getBoundingClientRect();
     W = Math.round(box.width);
     H = Math.round(box.height);
@@ -215,10 +214,10 @@
     ctx.lineJoin = 'round';
     ctx.fillStyle = ink;
     groundInk = ctx.createLinearGradient(cx - groundHalf * scale, 0, cx + groundHalf * scale, 0);
-    groundInk.addColorStop(0, 'rgba(233, 231, 226, 0)');
+    groundInk.addColorStop(0, 'transparent');
     groundInk.addColorStop(0.12, ink);
     groundInk.addColorStop(0.88, ink);
-    groundInk.addColorStop(1, 'rgba(233, 231, 226, 0)');
+    groundInk.addColorStop(1, 'transparent');
   }
 
   // a swinging foot leaves the ground and lands at the ground's own speed

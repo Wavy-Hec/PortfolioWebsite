@@ -103,18 +103,16 @@
 
   // each script loads when its element nears the screen, so a save's demo loads when it opens
   const LAZY_SCRIPTS = [
-    ['.reel', 'js/sumi-clips.js?v=2'],
-    ['.watch', 'js/sumi-clips.js?v=2'],
-    ['.results', 'js/sumi-results.js?v=2'],
-    ['.search', 'js/sumi-search.js?v=2'],
-    ['.xray', 'js/sumi-xray.js?v=17'],
+    ['.reel, .clip', 'js/sumi-clips.js?v=3'],
+    ['.results', 'js/sumi-results.js?v=3'],
+    ['.search', 'js/sumi-search.js?v=3'],
+    ['.xray', 'js/sumi-xray.js?v=18'],
     ['.track', 'js/sumi-track.js?v=8'],
     ['.ridge', 'js/sumi-ridge.js?v=3'],
   ];
   const waiting = new Map();
   for (const [selector, src] of LAZY_SCRIPTS) {
-    const el = document.querySelector(selector);
-    if (el) waiting.set(el, src);
+    for (const el of document.querySelectorAll(selector)) waiting.set(el, src);
   }
 
   const nearby = new IntersectionObserver(
@@ -129,7 +127,7 @@
   function loadScriptFor(el) {
     const src = waiting.get(el);
     if (!src) return;
-    // the reel and the poker clip share one script
+    // the reel and the clips share one script
     for (const [other, otherSrc] of waiting) {
       if (otherSrc !== src) continue;
       waiting.delete(other);

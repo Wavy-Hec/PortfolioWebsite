@@ -81,116 +81,36 @@
     }
   }
 
-  function spanOf(el, className) {
-    const span = document.createElement('span');
-    span.className = className;
-    span.append(...el.childNodes);
-    return span;
-  }
-
-  // beside the list one panel holds every description, so no row moves when the selection does
-  const descriptions = new Map();
-  const copies = new Map();
-  const roleData = document.createElement('aside');
-  roleData.className = 'role-data';
-  roleData.id = 'role-data';
-  roleData.hidden = true;
-  const inPlace = () => !FINE || PHONE.matches;
-
-  function makeRoles() {
-    return [...document.querySelectorAll('.jobs > li')].map((job, i) => {
-      const heading = job.querySelector('h3');
-      const place = job.querySelector('.org');
-      const text = document.createElement('div');
-      text.className = 'role-text';
-      text.id = 'role-' + (i + 1);
-      text.hidden = true;
-      text.append(
-        ...[...heading.parentElement.children].filter(el => el !== heading && el !== place),
-      );
-      const role = document.createElement('button');
-      role.type = 'button';
-      role.className = 'role';
-      role.append(spanOf(heading, 'role-title'), ' ', spanOf(place, 'org'), ' ');
-      role.append(job.querySelector('.when'));
-      heading.replaceChildren(role);
-      job.replaceChildren(heading, text);
-      descriptions.set(role, text);
-      role.addEventListener('click', () => {
-        if (inPlace()) setOpen(role, role.getAttribute('aria-expanded') !== 'true');
-        else select(roles, role);
-      });
-      return role;
-    });
-  }
-
-  function setOpen(role, open) {
-    role.setAttribute('aria-expanded', String(open));
-    descriptions.get(role).hidden = !open;
-  }
-
-  // beside the list the chosen role is the panel's current one, not a disclosure that cannot close
-  function showRole(chosen) {
-    if (inPlace()) {
-      for (const role of roles.items) setOpen(role, role === chosen);
-      return;
-    }
-    const hadFocus = roleData.contains(document.activeElement);
-    for (const role of roles.items) {
-      if (role === chosen) role.setAttribute('aria-current', 'true');
-      else role.removeAttribute('aria-current');
-    }
-    for (const [role, copy] of copies) lightUp(copy, role === chosen);
-    roleData.hidden = false;
-    if (hadFocus) chosen.focus({ preventScroll: true });
-  }
-
-  function placeRoles() {
-    for (const role of roles.items) {
-      const text = descriptions.get(role);
-      role.removeAttribute('aria-current');
-      role.removeAttribute('aria-expanded');
-      text.hidden = true;
-      role.setAttribute('aria-controls', inPlace() ? text.id : roleData.id);
-      // the first stands open, which shows that the others can
-      if (inPlace()) setOpen(role, role === roles.items[0]);
-    }
-    roleData.hidden = true;
-    if (inPlace()) unselect(roles);
-    else if (roles.selected) showRole(roles.selected);
-    else select(roles, roles.items[0]);
-  }
-
   const saveData = document.querySelector('.save-data');
   const panels = new Map();
 
+  // beside the shelves: what the project is, what came of it, and the way in
   function panelOf(slot) {
     const route = 'work/' + slot.dataset.slug;
     const save = screens.get(route);
     const title = document.createElement('h3');
     title.append(...headingOf(route).cloneNode(true).childNodes);
+    const line = save.querySelector('.save-line').cloneNode(true);
     const open = document.createElement('a');
-    open.className = 'open ctl';
+    open.className = 'open act main ctl';
     open.href = '#' + route;
     const name = document.createElement('span');
     name.className = 'sr-only';
-    name.textContent = ' ' + textOf(slot.querySelector('.slot-title'));
-    open.append('Open', name);
+    name.textContent = ': ' + textOf(slot.querySelector('.slot-title'));
+    open.append('Open project', name);
     const links = document.createElement('p');
     links.className = 'save-links';
     links.append(open);
     for (const link of save.querySelectorAll('.save-links a[href^="http"]')) {
-      links.append(' ', link.cloneNode(true));
+      const copy = link.cloneNode(true);
+      copy.classList.remove('main');
+      links.append(' ', copy);
     }
-    const line = document.createElement('p');
-    line.className = 'save-line';
-    line.append(...slot.querySelector('.slot-line').cloneNode(true).childNodes);
-    const head = document.createElement('div');
-    head.className = 'save-head';
-    head.append(title, save.querySelector('.save-meta').cloneNode(true));
+    const points = save.querySelector('.points').cloneNode(true);
     const panel = document.createElement('div');
     panel.className = 'save-panel';
-    panel.append(head, links, line);
+    panel.dataset.color = slot.dataset.slug;
+    panel.append(title, line, links, points);
     return panel;
   }
 
@@ -212,6 +132,11 @@
       if (on) item.setAttribute('aria-current', 'true');
       else item.removeAttribute('aria-current');
     },
+    show(item) {
+      for (const still of document.querySelectorAll('.pool > picture')) {
+        still.classList.toggle('on', still.dataset.for === menu.value(item));
+      }
+    },
   };
   const work = {
     items: [...document.querySelectorAll('.saves .slot')],
@@ -220,36 +145,19 @@
     show: FINE ? showSave : null,
     panel: saveData,
   };
-  const roles = {
-    items: makeRoles(),
-    value: role => descriptions.get(role).id,
-    light: lightUp,
-    show: showRole,
-    panel: roleData,
-  };
-  if (FINE) {
-    for (const role of roles.items) {
-      const copy = document.createElement('div');
-      copy.append(...descriptions.get(role).cloneNode(true).childNodes);
-      copies.set(role, copy);
-    }
-    roleData.append(...copies.values());
-    document.querySelector('.jobs').after(roleData);
-  }
   for (const slot of work.items) panels.set(slot, panelOf(slot));
   saveData.append(...panels.values());
   const lists = new Map([
     ['', menu],
     ['work', work],
-    ['experience', roles],
   ]);
 
-  function counted(slot, lead = 'Work, ') {
+  function counted(slot, lead = 'Projects, ') {
     const n = work.items.indexOf(slot) + 1;
     const total = work.items.length;
     const said = document.createElement('span');
     said.className = 'sr-only';
-    said.textContent = `Work, ${n} of ${total}`;
+    said.textContent = `Projects, ${n} of ${total}`;
     const number = document.createElement('span');
     number.className = 'number';
     number.textContent = n;
@@ -264,8 +172,8 @@
   function whereOf(route) {
     const opened = slotOf(route);
     if (opened) return counted(opened);
-    if (route !== 'work') return [route ? textOf(headingOf(route)) : ''];
-    return work.selected ? counted(work.selected) : ['Work'];
+    if (route !== 'work') return [route ? sections.find(link => link.hash === '#' + route).textContent : ''];
+    return work.selected ? counted(work.selected) : ['Projects'];
   }
 
   const where = document.querySelector('.band-where');
@@ -277,6 +185,28 @@
   nextControl.className = 'next ctl';
   where.after(nextControl);
   const home = document.querySelector('.home');
+  const topBand = document.querySelector('.band.top');
+  const sections = [...document.querySelectorAll('.band-nav a')];
+  const keyHints = document.querySelector('.band-keys');
+
+  function markSection(route) {
+    const [section] = route.split('/');
+    for (const link of sections) {
+      const here = link.hash === '#' + section;
+      if (here) link.setAttribute('aria-current', section === route ? 'page' : 'true');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
+  // opening a project lights the top band in its color, and the light fades (css/console.css)
+  function lightBand(route) {
+    topBand.classList.remove('lit');
+    if (REDUCED || !route.startsWith('work/')) return;
+    topBand.dataset.color = route.slice(5);
+    // read between the two, so that the animation starts over
+    topBand.getBoundingClientRect();
+    topBand.classList.add('lit');
+  }
 
   const count = document.createElement('p');
   count.className = 'count';
@@ -413,6 +343,29 @@
     select(menu, lastOpened);
   }
 
+  // a link may name a thing on a screen: the screen comes up already scrolled to it
+  let placeAsked = null;
+  const PLACE_AIR_PX = 24;
+
+  function placeOn(asked) {
+    const el = asked && document.getElementById(asked);
+    const inside = el && !el.matches('.screen-h') && el.closest('section.screen');
+    return inside ? el : null;
+  }
+
+  function topOf(el) {
+    const from = scroller.getBoundingClientRect().top - scroller.scrollTop;
+    return Math.max(0, el.getBoundingClientRect().top - from - PLACE_AIR_PX);
+  }
+
+  function reach() {
+    const place = placeAsked;
+    placeAsked = null;
+    scroller.scrollTo({ top: topOf(place), behavior: REDUCED ? 'instant' : 'smooth' });
+    place.setAttribute('tabindex', '-1');
+    place.focus({ preventScroll: true });
+  }
+
   function show(route, y, focus) {
     rest();
     const from = current;
@@ -446,7 +399,12 @@
     }
     if (route) home.removeAttribute('aria-current');
     else home.setAttribute('aria-current', 'page');
-    scroller.scrollTo({ top: y, behavior: 'instant' });
+    markSection(route);
+    lightBand(route);
+    keyHints.classList.toggle('picks', lists.has(route));
+    const place = placeAsked;
+    placeAsked = null;
+    scroller.scrollTo({ top: place ? topOf(place) : y, behavior: 'instant' });
     if (route === 'work' && POOLED.matches) {
       const left = slotOf(from);
       if (left) {
@@ -466,7 +424,10 @@
 
   function change(route, y) {
     settle();
-    if (route === current) return;
+    if (route === current) {
+      if (placeAsked) reach();
+      return;
+    }
     if (REDUCED) {
       show(route, y, true);
       return;
@@ -509,6 +470,7 @@
 
   function routeFromAddress() {
     const asked = location.hash.slice(1);
+    placeAsked = placeOn(asked);
     const route = resolve(asked);
     if (route !== asked) history.replaceState(history.state, '', addressOf(route));
     return route;
@@ -521,10 +483,15 @@
       backing.then = () => go(route, replace);
       return;
     }
+    const place = placeOn(route);
     route = resolve(route);
     if (fading && fading.route === route) return;
     settle();
-    if (route === current) return;
+    placeAsked = place;
+    if (route === current) {
+      if (place) reach();
+      return;
+    }
     if (replace) {
       const { prev, prevY } = history.state || {};
       history.replaceState({ prev, prevY }, '', addressOf(route));
@@ -576,8 +543,6 @@
     if (FINE) select(list, list.items[0]);
   }
   if (!FINE) select(menu, menu.items[0]);
-  placeRoles();
-  if (FINE) PHONE.addEventListener('change', placeRoles);
   document.documentElement.style.setProperty('--select-ms', (REDUCED ? 0 : SELECT_MS) + 'ms');
 
   function followRatio() {
@@ -817,7 +782,7 @@
     event => {
       if (!event.isPrimary) return;
       unpress();
-      const target = event.target.closest('.item, .slot, .next-save, .role, .ctl');
+      const target = event.target.closest('.item, .slot, .next-save, .ctl');
       if (event.pointerType !== 'touch' || !target) return;
       const timer = setTimeout(() => target.classList.add('pressed'), TAP_DELAY_MS);
       press = { id: event.pointerId, target, timer, x: event.clientX, y: event.clientY };
@@ -853,14 +818,20 @@
     { passive: true },
   );
 
+  // a phone's bottom bar is the sections, so Pause and Back stand in the top band there
   const pause = document.querySelector('.band.bottom .pause');
   const bottomBand = pause.parentElement;
-  function placePause() {
-    if (PHONE.matches) document.querySelector('.band-menu').after(pause);
-    else bottomBand.append(pause);
+  function placeControls() {
+    if (PHONE.matches) {
+      document.querySelector('.band-links').prepend(pause);
+      topBand.prepend(backControl);
+    } else {
+      bottomBand.append(pause);
+      where.before(backControl);
+    }
   }
-  PHONE.addEventListener('change', placePause);
-  placePause();
+  PHONE.addEventListener('change', placeControls);
+  placeControls();
 
   // a pointer selects where it rests, so a sweep across the list changes nothing
   document.addEventListener(
@@ -869,7 +840,6 @@
       if (!FINE || event.pointerType === 'touch') return;
       const point = { x: event.clientX, y: event.clientY };
       const list = lists.get(current);
-      if (list === roles && inPlace()) return;
       const item = list && list.items.find(el => el.contains(event.target));
       if (!item || item === list.selected) {
         rest();

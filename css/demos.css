@@ -1,4 +1,5 @@
-/* The demos: FlowCount's plate, the poker clip, the summit, the hidden game's alert */
+/* The demos: FlowCount's plate, the footage, the paper's results, the two sketches, the summit and
+   the hidden game's alert */
 
 /* FlowCount's plate (js/sumi-track.js) draws its own ground; its box holds its place until then */
 .track {
@@ -69,15 +70,6 @@
     margin-top: calc((var(--stage) - min(56.25%, var(--stage))) / 2);
     margin-inline: calc((100% - var(--plate)) / 2);
   }
-}
-
-.watch[hidden] {
-  display: inline-block !important;
-  visibility: hidden;
-}
-.clip {
-  max-width: 40rem;
-  margin-top: 1.25rem;
 }
 
 /* the summit (js/sumi-ridge.js), out to the screen's edges, veiled until it is painted */
@@ -162,6 +154,705 @@
   }
 }
 
+/* footage: the video in its frame, what it shows under it, and a hand on the pause */
+.fig-h {
+  color: var(--ink-hi);
+  font-size: var(--t-part);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.reel .screen,
+.clip video {
+  position: relative;
+  border: 1px solid var(--fog-low);
+  background: var(--void);
+  overflow: hidden;
+}
+.reel .screen {
+  aspect-ratio: 16 / 9;
+}
+.reel .still,
+.reel video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.reel.live .still,
+.reel:not(.live) video {
+  display: none;
+}
+.clip video {
+  width: 100%;
+}
+.hold {
+  float: right;
+  margin-top: 0.125rem;
+  font-size: var(--t-info);
+}
+.reel:not(.live) .hold,
+.clip:not(.live) .hold {
+  visibility: hidden;
+}
+:is(.reel, .clip, .plot, .board, .discs) figcaption {
+  margin-top: 0.75rem;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.45;
+}
+/* the four clips are steps of one mission; the line over each fills as it plays */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 1rem;
+  clear: both;
+  padding-top: 0.75rem;
+}
+.step {
+  position: relative;
+  width: 100%;
+  padding: 0.625rem 0 0.375rem;
+  border-top: 1px solid var(--fog);
+  color: var(--ink-dim);
+  transition: color var(--select-ms);
+}
+.step:disabled {
+  cursor: default;
+}
+.step::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 var(--square),
+    transparent var(--square) var(--cell)
+  );
+  clip-path: inset(0 calc(100% - 100% * var(--played, 0)) 0 0);
+}
+.step[aria-pressed='true'] {
+  --played: 1;
+}
+.step:focus-visible,
+.step[aria-pressed='true'] {
+  color: var(--ink-hi);
+}
+@media (hover: hover) {
+  .step:enabled:hover {
+    color: var(--ink-hi);
+  }
+}
+/* one caption shows at a time, under the row of steps, and the tallest keeps its room */
+.steps li {
+  display: contents;
+}
+.steps .step {
+  grid-row: 1;
+}
+.steps .cap {
+  grid-area: 2 / 1 / 3 / -1;
+  max-width: 62ch;
+  margin-top: 0.375rem;
+  color: var(--ink);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.reel.live .step:not([aria-pressed='true']) + .cap {
+  visibility: hidden;
+}
+.reel figcaption {
+  display: none;
+}
+@media (scripting: none) {
+  .steps {
+    display: block;
+  }
+  .step::after {
+    display: none;
+  }
+}
+
+/* the paper's results (js/sumi-results.js): each bar a column of squares, a cell to a row */
+.results {
+  --pitch: 6px;
+  margin-top: 3rem;
+  scroll-margin-top: 1.5rem;
+}
+.results .fig-h {
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--fog-low);
+}
+.results figure {
+  margin-top: 0.75rem;
+}
+.results:not(.ready) :is(.res-tabs, .res-legend, .res-plots) {
+  visibility: hidden;
+}
+.res-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.res-tabs button {
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--fog);
+  border-radius: 2px;
+  color: var(--ink);
+  font-size: var(--t-info);
+  transition:
+    color var(--select-ms),
+    border-color var(--select-ms);
+}
+.res-tabs [aria-selected='true'] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 16%, var(--field));
+  color: var(--ink-hi);
+}
+@media (hover: hover) {
+  .res-tabs button:hover {
+    border-color: var(--accent-mid);
+    color: var(--ink-hi);
+  }
+}
+.res-panel {
+  position: relative;
+  margin-top: 1.25rem;
+}
+.res-finding,
+.res-note {
+  display: grid;
+}
+.res-finding p,
+.res-note p {
+  grid-area: 1 / 1;
+}
+.res-finding p:not(.on),
+.res-note p:not(.on) {
+  visibility: hidden;
+}
+.res-finding p {
+  max-width: 36em;
+  color: var(--ink-hi);
+  font-size: 1.1875rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.res-finding span {
+  display: block;
+}
+.res-chart {
+  position: relative;
+  margin-top: 1.25rem;
+}
+.res-legend {
+  display: flex;
+  gap: 1.75rem;
+  font-size: var(--t-info);
+  line-height: 1rem;
+}
+/* js/sumi-results.js draws the bars in the keys' colors */
+.res-key {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--accent);
+}
+.res-key + .res-key {
+  color: var(--sq-mid);
+}
+.res-key span {
+  color: var(--ink);
+}
+.res-key canvas {
+  width: calc(3 * var(--pitch));
+  height: calc(2 * var(--pitch));
+}
+.res-plots {
+  display: grid;
+  gap: 0.5rem 3.5rem;
+  max-width: 44rem;
+}
+.res-plot {
+  position: relative;
+  min-width: 0;
+  margin: 3.25rem 0 3rem 2.25rem;
+}
+.res-plot canvas {
+  display: block;
+  width: 100%;
+  height: calc(40 * var(--pitch));
+}
+.res-plot > span {
+  position: absolute;
+  font-size: var(--t-info);
+  line-height: 14px;
+  white-space: nowrap;
+}
+.res-measure {
+  left: -2.25rem;
+  bottom: calc(100% + 1.75rem);
+  color: var(--ink-dim);
+}
+.res-plot > .res-tick {
+  left: -2.25rem;
+  color: var(--sq-dim);
+  transform: translateY(-50%);
+}
+.res-value {
+  bottom: 100%;
+  color: var(--ink-hi);
+}
+.res-group {
+  top: calc(100% + 0.75rem);
+  color: var(--ink);
+  text-align: center;
+  transform: translateX(-50%);
+}
+.res-count {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--ink-dim);
+}
+.res-table:not(.sr-only) {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.res-table table {
+  border-collapse: collapse;
+  font-size: var(--t-info);
+}
+.res-table caption {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.res-table th,
+.res-table td {
+  padding: 0.625rem 1.5rem 0.625rem 0;
+  border-bottom: 1px solid var(--fog-low);
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+.res-table td {
+  color: var(--ink-hi);
+}
+.res-note,
+.results figcaption {
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.results figcaption {
+  margin-top: 0.25rem;
+}
+/* beside the chart there is room for what it found */
+@media (width >= 1025px) and (aspect-ratio >= 1) {
+  .res-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--column-gap);
+  }
+  .res-chart {
+    grid-area: 1 / 2 / 3 / 3;
+    margin-top: 0;
+  }
+  .res-finding p {
+    font-size: 1.375rem;
+  }
+  .res-note {
+    margin-top: 1.25rem;
+    align-self: start;
+  }
+}
+
+/* the search sketch (js/sumi-search.js): three plans of one room */
+.search {
+  color: var(--ink-hi);
+  scroll-margin-top: 1.5rem;
+}
+.search-d {
+  max-width: 62ch;
+  margin-top: 0.625rem;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.search figure {
+  margin-top: 1.5rem;
+  container-type: inline-size;
+}
+.search-rooms {
+  display: grid;
+  gap: 1.75rem;
+}
+.search-room {
+  position: relative;
+  min-width: 0;
+}
+.search-room canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .search.ready .search-room canvas {
+    cursor: pointer;
+  }
+}
+.search-name {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+.search-count {
+  display: grid;
+  grid-template-columns: max-content 3.5rem;
+  column-gap: 1rem;
+  color: var(--ink);
+  font-size: var(--t-info);
+  line-height: 1.55;
+}
+.search-count div {
+  display: contents;
+}
+.search-count dd {
+  color: var(--ink-hi);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.search-hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.search-hint.on {
+  opacity: 1;
+}
+.search:not(.ready) :is(.search-count, .search-act) {
+  visibility: hidden;
+}
+.search-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+.search-result {
+  min-height: calc(3 * 1.55em);
+  margin-top: 0.75rem;
+  color: var(--ink);
+  font-size: var(--t-info);
+}
+.search-result .cl,
+.search figcaption .cl {
+  display: block;
+}
+.search figcaption {
+  margin-top: 1rem;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.5;
+}
+@container (width >= 640px) {
+  .search-rooms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 clamp(18px, 3cqw, 32px);
+  }
+  /* in a row the counters sit right above it: the line is only read out */
+  .search-result {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* the Go2 sketch (js/sumi-xray.js): the robot, the two commands it takes, and what answers them */
+.drive {
+  display: grid;
+  gap: 1.75rem var(--column-gap);
+  margin-top: 1rem;
+}
+.xray {
+  position: relative;
+  min-width: 0;
+}
+.sketch {
+  position: relative;
+  aspect-ratio: 1 / 0.62;
+  color: color-mix(in oklab, var(--accent) 45%, var(--ink-hi));
+}
+.sketch canvas {
+  position: absolute;
+}
+/* hidden until the script places it: the move would count as a layout shift */
+.drive:not(.live) .sketch canvas,
+.drive:not(.live) .drive-pause {
+  visibility: hidden;
+}
+.tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tag,
+.interval button {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 0;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: color var(--select-ms);
+}
+.tag:focus-visible,
+.tag[aria-pressed='true'],
+.interval button:focus-visible,
+.interval button[aria-pressed='true'] {
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .tag:hover,
+  .interval button:hover {
+    color: var(--ink-hi);
+  }
+}
+.tag {
+  position: absolute;
+  pointer-events: auto;
+  opacity: 0;
+  cursor: default;
+  transition:
+    color var(--select-ms),
+    opacity 0.3s;
+}
+.resolved .tag,
+.tag:focus-visible {
+  opacity: 1;
+}
+.tag.l .tx {
+  text-align: right;
+}
+.tag .tx {
+  display: block;
+}
+.tag .sep {
+  display: none;
+}
+.tag .l2 {
+  display: block;
+}
+.drive-side {
+  display: grid;
+  gap: 1.75rem 3rem;
+  align-items: start;
+  font-size: var(--t-info);
+  line-height: 1.5;
+}
+.drive-h {
+  margin-bottom: 0.625rem;
+  color: var(--ink-hi);
+  font-size: var(--t-body);
+  font-weight: 600;
+}
+.drive .cmd {
+  visibility: hidden;
+}
+.drive.live .cmd {
+  visibility: visible;
+}
+.drive .field p {
+  white-space: nowrap;
+}
+.drive .held {
+  color: var(--ink-hi);
+  font-variant-numeric: tabular-nums;
+}
+.drive .deg {
+  display: inline-block;
+  min-width: 3.25em;
+}
+.drive .next {
+  color: var(--ink-dim);
+}
+/* the thumb is a 40 px target round a square of the art: the input overhangs the column */
+.drive input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: calc(100% + 28px);
+  height: 40px;
+  margin: -4px -14px 4px;
+  background: none;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.drive input::-webkit-slider-runnable-track {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--fog-lit) 0 3px, transparent 3px 5px) 14px 0 /
+    calc(100% - 28px) 100% no-repeat;
+}
+.drive input::-moz-range-track {
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--fog-lit) 0 3px, transparent 3px 5px) 14px 0 /
+    calc(100% - 28px) 100% no-repeat;
+}
+.drive input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  margin-top: -18.5px;
+  border: 14px solid transparent;
+  border-radius: 0;
+  background: var(--accent) padding-box;
+}
+.drive input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border: 14px solid transparent;
+  border-radius: 0;
+  background: var(--accent) padding-box;
+}
+.drive input:focus-visible {
+  outline: none;
+}
+.drive input:focus-visible::-webkit-slider-thumb {
+  outline: 1px solid var(--accent);
+  outline-offset: -10px;
+}
+.drive input:focus-visible::-moz-range-thumb {
+  outline: 1px solid var(--accent);
+  outline-offset: -10px;
+}
+.interval {
+  display: grid;
+  justify-items: start;
+}
+.interval button {
+  padding: 4px 0;
+  cursor: pointer;
+}
+.drive .dial {
+  display: block;
+  width: 104px;
+  height: 104px;
+  margin: -8px 0 0.75rem -8px;
+  color: var(--ink-hi);
+  pointer-events: none;
+}
+/* the stack reads from the camera down to the motors */
+.stages li {
+  position: relative;
+  padding: 0 0 0.75rem 1.25rem;
+  color: var(--ink);
+}
+.stages li::before {
+  content: '';
+  position: absolute;
+  top: calc(0.5lh - var(--mark) / 2);
+  left: 0;
+  width: var(--mark);
+  height: var(--mark);
+  background: var(--fog-lit);
+}
+.stages li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(0.5lh + var(--mark));
+  bottom: calc(-0.5lh + var(--mark));
+  left: calc(var(--mark) / 2 - 0.5px);
+  width: 1px;
+  background: var(--fog);
+}
+.stages :is(.navigator, .policy) {
+  color: var(--ink-hi);
+}
+.stages :is(.navigator, .policy)::before {
+  background: var(--accent);
+}
+.stages .rate {
+  display: block;
+  color: var(--ink-dim);
+}
+.stages .lamp {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 8px 1px 0;
+  vertical-align: middle;
+  background: var(--fog-lit);
+}
+.drive-cap {
+  max-width: 70ch;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.5;
+}
+@media (width >= 720px) {
+  .drive-side {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (width >= 1025px) {
+  .drive {
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 24vw, 22rem);
+    align-items: center;
+  }
+  .drive .sketch {
+    min-height: 380px;
+    max-height: 560px;
+  }
+  .drive-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .drive-cap {
+    grid-column: 1 / -1;
+  }
+}
+@media (width < 720px) {
+  .sketch {
+    aspect-ratio: 1 / 0.7;
+  }
+  .tags {
+    position: static;
+    display: grid;
+  }
+  .tag {
+    position: static;
+    padding: 0.5rem 0;
+    text-align: left;
+    white-space: normal;
+    opacity: 1;
+  }
+  .tag .sep,
+  .tag .l2 {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag {
+    opacity: 1;
+  }
+}
+
 /* without scripting a figure shows its words and stills, never a control that cannot answer */
 @media (scripting: none) {
   .track,
@@ -169,15 +860,12 @@
   .reel video,
   .xray,
   .cmd,
-  .band-cap,
+  .drive-cap,
   .lamp,
   .res-tabs,
   .res-legend,
   .res-plots,
   .search figure {
     display: none;
-  }
-  .watch[hidden] {
-    display: none !important;
   }
 }

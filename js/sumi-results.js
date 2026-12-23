@@ -1,4 +1,4 @@
-// The results figure: the ICMLA paper's four comparisons, each bar a column of dots lit from the
+// The results figure: the ICMLA paper's four comparisons, each bar a column of squares lit from the
 // bottom up to its value. Tabs switch the view; a table beside the canvas carries the numbers.
 (() => {
   'use strict';
@@ -7,7 +7,6 @@
   const root = document.querySelector('.results');
   if (!root) return;
 
-  const PAPER = '#e9e7e2';
   const DPR = Math.min(2, devicePixelRatio || 1);
   const forcedColors = matchMedia('(forced-colors: active)');
   const ROWS = 40;
@@ -19,12 +18,10 @@
   const LINE_CLEAR_PX = 4;
   const NOTCH_PX = 22;
   const TICK_DOT_GAP_PX = 4;
-  // dot radii, in pitches
+  // half a square's side, in pitches
   const SOLID_R = 0.36;
-  const SCREEN_R = 0.235;
-  const UNLIT_R = 0.1;
-  const LIT_ALPHA = 0.92;
-  const FAINT_ALPHA = 0.65;
+  const SCREEN_R = 0.27;
+  const UNLIT_R = 0.12;
   const TICKS = [50, 100];
 
   const GROUPS = [
@@ -103,7 +100,9 @@
   const shownPlots = () => plots.filter(plot => !plot.el.hidden);
 
   let view = 0;
-  let ink = PAPER;
+  // css/demos.css colors the keys and the ticks, and the squares take their colors from there
+  let inks = [];
+  let faintInk = '';
   let width = 0;
   let height = 0;
   let pitch = 0;
@@ -118,13 +117,11 @@
   const barLeft = i => groupLeft[Math.floor(i / 2)] + (i % 2) * (barDots + BAR_GAP_DOTS) * pitch;
 
   function dot(path, x, y, r) {
-    path.moveTo(x + r, y);
-    path.arc(x, y, r, 0, 2 * Math.PI);
+    path.rect(x - r, y - r, 2 * r, 2 * r);
   }
 
-  function fillDots(ctx, path, alpha) {
+  function fillDots(ctx, path, ink) {
     ctx.fillStyle = ink;
-    ctx.globalAlpha = alpha;
     ctx.fill(path);
   }
 
@@ -134,7 +131,7 @@
   }
 
   function drawPlot(plot) {
-    const lit = new Path2D();
+    const lit = [new Path2D(), new Path2D()];
     const faint = new Path2D();
     for (const tick of TICKS) {
       const y = Math.round(height * (1 - tick / 100)) + 0.5;
@@ -157,13 +154,13 @@
         const y = height - centre(row);
         const r = unlitR + (litR - unlitR) * fill;
         for (let col = 0; col < barDots; col++) {
-          dot(fill ? lit : faint, barLeft(i) + centre(col), y, r);
+          dot(fill ? lit[i % 2] : faint, barLeft(i) + centre(col), y, r);
         }
       }
     });
     plot.ctx.clearRect(0, 0, width, height);
-    fillDots(plot.ctx, lit, LIT_ALPHA);
-    fillDots(plot.ctx, faint, FAINT_ALPHA);
+    fillDots(plot.ctx, faint, faintInk);
+    lit.forEach((path, s) => fillDots(plot.ctx, path, inks[s]));
   }
 
   function paint() {
@@ -189,13 +186,13 @@
           dot(sample, centre(col), centre(row), (s ? SCREEN_R : SOLID_R) * pitch);
         }
       }
-      fillDots(ctx, sample, LIT_ALPHA);
+      fillDots(ctx, sample, inks[s]);
     });
   }
 
   function layout() {
-    // forced colours repaint the page but not a canvas: the dots take the system's text colour
-    ink = forcedColors.matches ? getComputedStyle(root).color : PAPER;
+    inks = keys.map(key => getComputedStyle(key).color);
+    faintInk = getComputedStyle(plots[0].ticks[0]).color;
     width = plots[0].el.clientWidth;
     height = plots[0].canvas.clientHeight;
     // css sets the canvas height: a whole number of pixels per row

@@ -1,0 +1,388 @@
+/* The screens that are read: Experience, Research, the résumé and About */
+
+/* an entry, as the résumé has it: the title and its dates on one line, the place in italics, and
+   the bullets under them. Its object stands beside it */
+.entries {
+  margin-top: 1.75rem;
+}
+.entries > .entry + .entry {
+  margin-top: 2.25rem;
+}
+.entry-text {
+  min-width: 0;
+}
+.entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+}
+.entry-head :is(h3, h4) {
+  color: var(--ink-hi);
+  font-size: var(--t-body);
+  line-height: 1.35;
+}
+.entry h3 {
+  font-size: 1.1875rem;
+}
+.when {
+  color: var(--ink);
+  font-size: var(--t-info);
+  white-space: nowrap;
+}
+.org {
+  color: var(--ink);
+  font-style: italic;
+  line-height: 1.45;
+}
+.entry .points {
+  margin-top: 0.625rem;
+}
+.entry-links {
+  margin-top: 1rem;
+}
+.skills > div {
+  text-wrap: pretty;
+}
+.skills > div + div {
+  margin-top: 0.5rem;
+}
+.skills dt {
+  color: var(--ink-hi);
+  font-weight: 600;
+}
+section.screen > .part-h {
+  margin-top: 3rem;
+  scroll-margin-top: 1.5rem;
+}
+.entry-art {
+  display: block;
+}
+@media (width >= 720px) {
+  .entry:has(> .entry-art) {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    column-gap: 2.25rem;
+    align-items: start;
+  }
+  .entry-art {
+    aspect-ratio: 1;
+  }
+  .entry-text > .points,
+  .entry-text > p {
+    max-width: 46rem;
+  }
+  .skills > div {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+}
+/* a line of text keeps its length on a wide display, and the art takes what is left */
+@media (width >= 1025px) {
+  .entry:has(> .entry-art) {
+    grid-template-columns: clamp(10rem, 16vw, 16rem) minmax(0, 54rem);
+    column-gap: clamp(2rem, 4.5vw, 5rem);
+  }
+  .entries > .entry + .entry {
+    margin-top: 1.5rem;
+  }
+  .entry-art {
+    aspect-ratio: 6 / 5;
+  }
+  .entry-text {
+    padding-top: 0.75rem;
+  }
+}
+/* a phone's entries are words; a small picture of the object stands at the head of each */
+@media (width < 720px) {
+  .entries > .entry + .entry,
+  .entry + .entry {
+    margin-top: 2rem;
+  }
+  .entry-art {
+    float: right;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: -0.25rem -0.25rem 0.25rem 0.75rem;
+  }
+  .entry-head {
+    display: block;
+  }
+  .when {
+    display: block;
+  }
+}
+
+/* Research: the paper with the robot leads, its results under it, the others in a row */
+.lead {
+  margin-top: 1.25rem;
+}
+.venue {
+  color: var(--accent);
+  font-size: var(--t-info);
+  line-height: 1.4;
+}
+.lead h3 {
+  margin-top: 0.5rem;
+  color: var(--ink-hi);
+  font-size: clamp(1.375rem, 0.95vw + 1.14rem, 2rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.lead-line {
+  max-width: 34rem;
+  margin-top: 1rem;
+  color: var(--ink-hi);
+  text-wrap: pretty;
+}
+.note {
+  margin-top: 0.75rem;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.lead .entry-links {
+  margin-top: 1.5rem;
+}
+@media (width < 720px) {
+  .lead .entry-art {
+    float: none;
+    width: auto;
+    height: 11rem;
+    margin: 0 calc(-1 * var(--gutter));
+  }
+}
+@media (width >= 720px) {
+  .lead {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--column-gap);
+    align-items: center;
+  }
+  .lead .entry-art {
+    height: clamp(18rem, 54vh, 32rem);
+    aspect-ratio: auto;
+  }
+}
+.papers {
+  display: grid;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+.paper {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.paper h3 {
+  margin-top: 0.375rem;
+  color: var(--ink-hi);
+  font-size: 1.125rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.paper .entry-links {
+  margin-top: 1rem;
+}
+@media (width >= 720px) {
+  .paper .entry-art {
+    align-self: stretch;
+    height: 11.5rem;
+    margin-bottom: 0.75rem;
+    aspect-ratio: auto;
+  }
+}
+@media (width >= 900px) {
+  .papers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 3.5vw, 3.5rem);
+  }
+  /* the buttons of the three stand on one line */
+  .paper .note {
+    margin-bottom: auto;
+  }
+}
+section.screen[data-route='research'] > .entry {
+  margin-top: 1.25rem;
+}
+section.screen[data-route='research'] > .entry p:not([class]) {
+  margin-top: 0.375rem;
+}
+
+/* the résumé: the PDF's own order and look, its parts listed beside it */
+.resume-index ul {
+  display: none;
+}
+.resume-page {
+  max-width: 54rem;
+}
+.resume-page > .screen-h {
+  text-align: center;
+}
+.resume-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 2rem;
+  margin-top: 0.75rem;
+  font-size: var(--t-info);
+}
+.resume-contact .ctl {
+  --ctl-rest: var(--ink);
+}
+.resume-contact .ctl,
+.entry-head .ctl {
+  text-decoration: underline color-mix(in oklab, var(--accent) 50%, transparent) 1px;
+  text-underline-offset: 0.25em;
+}
+.resume-contact .ctl::before,
+.entry-head .ctl::before {
+  content: none;
+}
+.entry-head .ctl {
+  --ctl-rest: var(--ink-hi);
+  padding: 0;
+  margin: 0;
+}
+.resume-part {
+  margin-top: 2rem;
+}
+.resume-part .entries {
+  margin-top: 0.875rem;
+}
+.resume-part .entries > .entry + .entry {
+  margin-top: 1.25rem;
+}
+.resume-part:has(#resume-publications) .entries > .entry + .entry {
+  margin-top: 0.625rem;
+}
+.resume-part .entry-text {
+  padding-top: 0;
+}
+.resume-part .entry .points {
+  max-width: none;
+  margin-top: 0.375rem;
+}
+.resume-part .points li + li {
+  margin-top: 0.25rem;
+}
+@media (width < 1025px) {
+  .resume-index {
+    margin-bottom: 1.5rem;
+  }
+  .resume-page {
+    margin-inline: auto;
+  }
+}
+@media (width >= 1025px) {
+  section.screen[data-route='resume'] {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 54rem);
+    column-gap: var(--column-gap);
+    align-items: start;
+  }
+  .resume-index {
+    position: sticky;
+    top: var(--pad);
+  }
+  .resume-index ul {
+    display: block;
+    margin-bottom: 1.5rem;
+  }
+  .resume-index li {
+    padding-block: 0.375rem;
+  }
+  .resume-index li .ctl {
+    --ctl-rest: var(--ink);
+  }
+}
+
+/* About: the photograph, his own words, the summit, and how to reach him */
+.about-top {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: clamp(1rem, 3vh, 1.75rem);
+}
+/* a picture that fails shows its words, which must not stretch the column */
+.print {
+  min-width: 0;
+}
+.print img {
+  /* never drawn past the photograph's own 660 pixels */
+  width: min(660px, (var(--area) - 2 * var(--pad) - 5.5rem) * 660 / 933);
+  min-height: 0;
+  filter: brightness(0.82);
+}
+/* a phone crops it to the hiker and the canyon, so his first words show with it */
+@media (width < 720px) {
+  .print img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: 50% 78%;
+  }
+}
+.print figcaption {
+  margin-top: 0.5rem;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+}
+.about-text {
+  max-width: 62ch;
+}
+.about-text p + p {
+  margin-top: 0.8em;
+}
+.foot {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 62ch;
+  margin-top: clamp(1.5rem, 4vh, 2.5rem);
+}
+.sign h3 {
+  color: var(--ink-hi);
+}
+.sign small,
+.cols h4,
+.legal {
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  font-weight: 400;
+  line-height: 1.4;
+}
+/* the small print is a block of its own, so its lines keep its own leading */
+.sign small,
+.sign small .cl {
+  display: block;
+}
+.cols {
+  display: grid;
+  gap: 1.25rem;
+}
+.brand {
+  max-width: 44ch;
+}
+.cols ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+.legal {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.freq {
+  margin-left: auto;
+}
+@media (width >= 1025px) and (aspect-ratio >= 1) {
+  .about-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--column-gap);
+    align-items: start;
+  }
+}

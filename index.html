@@ -51,9 +51,9 @@
       root.classList.add('boot');
       // the art it plays in loads at once, at the addresses js/console-art.js asks for
       for (const [href, as] of [
-        ['js/lattice.js?v=10', 'script'],
-        ['js/solids.js?v=3', 'script'],
-        ['media/solids.bin?v=2', 'fetch'],
+        ['js/lattice.js?v=11', 'script'],
+        ['js/solids.js?v=4', 'script'],
+        ['media/solids.bin?v=3', 'fetch'],
       ]) {
         const art = document.createElement('link');
         art.rel = 'preload';
@@ -75,6 +75,8 @@
     })();
   </script>
   <meta name="theme-color" content="#000000">
+  <!-- the page is dark already: Dark Reader leaves its colors alone -->
+  <meta name="darkreader-lock">
   <title>Hector Lugo III — Machine Learning Researcher</title>
   <meta name="description" content="M.S. Computer Science student at UTRGV. Reinforcement learning and vision: legged robots, multi-camera video at AFRL, smart-grid signals at INL.">
   <link rel="canonical" href="https://wavy-hec.github.io/PortfolioWebsite/">
@@ -99,16 +101,18 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400&family=Share+Tech+Mono&display=swap"></noscript>
-  <link rel="stylesheet" href="css/console.css?v=36">
-  <link rel="stylesheet" href="css/demos.css?v=7">
-  <link rel="stylesheet" href="css/stills.css?v=3">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap"></noscript>
+  <link rel="stylesheet" href="css/console.css?v=37">
+  <link rel="stylesheet" href="css/pages.css?v=1">
+  <link rel="stylesheet" href="css/demos.css?v=8">
+  <link rel="stylesheet" href="css/stills.css?v=4">
   <link rel="preload" as="script" href="js/startup.js?v=3">
-  <script src="js/console.js?v=29" defer></script>
-  <script src="js/sumi.js?v=33" defer></script>
-  <script src="js/console-scenes.js?v=13" defer></script>
-  <script src="js/console-art.js?v=20" defer></script>
+  <script src="js/resume.js?v=1" defer></script>
+  <script src="js/console.js?v=30" defer></script>
+  <script src="js/sumi.js?v=34" defer></script>
+  <script src="js/console-scenes.js?v=14" defer></script>
+  <script src="js/console-art.js?v=21" defer></script>
   <script src="js/startup.js?v=3" defer></script>
   <script type="application/ld+json">
   {
@@ -137,9 +141,14 @@
 
   <header class="band top">
     <h1 class="band-name"><a class="home ctl" href="#"><span id="seal-slot"><svg class="seal" aria-hidden="true" focusable="false"><use href="#seal"/></svg></span><span class="name">Hector Lugo III</span></a></h1>
-    <a class="band-menu ctl" href="#">Menu</a>
+    <nav class="band-nav" aria-label="Sections">
+      <a class="ctl" href="#work">Projects</a>
+      <a class="ctl" href="#experience">Experience</a>
+      <a class="ctl" href="#research">Research</a>
+      <a class="ctl" href="#about">About</a>
+      <a class="ctl" href="#resume">Résumé</a>
+    </nav>
     <span class="band-links">
-      <a class="band-resume ctl" href="resume.html">Résumé</a>
       <a class="band-email ctl" href="mailto:hlugo576@gmail.com"><span class="email-word">Email</span><span class="email-address">hlugo576@gmail.com</span></a>
       <button type="button" class="band-copy ctl"><span class="copy-words"><span>Copy<span class="sr-only"> the address</span></span><span>Copied</span><span>Not copied</span></span></button>
     </span>
@@ -154,311 +163,429 @@
       <p class="sub"><span class="who">Hector Lugo III.</span> M.S. Computer Science student, UTRGV. I&nbsp;build reinforcement-learning and vision&nbsp;systems<span class="more">: legged robots at UTRGV, multi-camera video with the Air Force Research Laboratory, smart-grid signals at Idaho National&nbsp;Laboratory</span>.</p>
       <p class="status">Graduating December&nbsp;2026, open to <span class="nw">full-time</span> roles and PhD opportunities</p>
       <div class="pool" aria-hidden="true">
-        <picture>
+        <picture class="on" data-for="work">
           <source media="(width < 720px)" srcset="img/stills/menu-phone.png" width="390" height="151">
           <img class="still" src="img/stills/menu.png" width="778" height="788" loading="lazy" decoding="async" alt="">
+        </picture>
+        <picture data-for="experience">
+          <source media="(width < 720px)" srcset="img/stills/menu-experience-phone.png" width="390" height="151">
+          <img class="still" src="img/stills/menu-experience.png" width="778" height="788" loading="lazy" decoding="async" alt="">
+        </picture>
+        <picture data-for="research">
+          <source media="(width < 720px)" srcset="img/stills/menu-research-phone.png" width="390" height="151">
+          <img class="still" src="img/stills/menu-research.png" width="778" height="788" loading="lazy" decoding="async" alt="">
+        </picture>
+        <picture data-for="about">
+          <source media="(width < 720px)" srcset="img/stills/menu-about-phone.png" width="390" height="151">
+          <img class="still" src="img/stills/menu-about.png" width="778" height="788" loading="lazy" decoding="async" alt="">
+        </picture>
+        <picture data-for="resume">
+          <source media="(width < 720px)" srcset="img/stills/menu-resume-phone.png" width="390" height="151">
+          <img class="still" src="img/stills/menu-resume.png" width="778" height="788" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
       <nav class="menu" aria-label="Sections">
         <ul>
           <li>
-            <a class="item" href="#work">
-              <span class="item-name">Work</span>
-              <span class="item-value"><span class="value-name" aria-hidden="true">Work</span>Drone search and rescue, <span class="nw">VLM-guided</span> quadruped navigation, FlowCount and 10&nbsp;more.</span>
+            <a class="item" href="#work" data-object="go2-stand">
+              <span class="item-name">Projects</span>
+              <span class="item-value"><span class="value-name" aria-hidden="true">Projects</span>A search-and-rescue drone, a robot dog steered by a vision-language model, FlowCount and 11&nbsp;more.</span>
             </a>
           </li>
           <li>
-            <a class="item" href="#experience">
+            <a class="item" href="#experience" data-object="g1">
               <span class="item-name">Experience</span>
-              <span class="item-value"><span class="value-name" aria-hidden="true">Experience</span>The Machine Intelligence Lab and teaching at UTRGV, AFRL, INL and UC&nbsp;Riverside.</span>
+              <span class="item-value"><span class="value-name" aria-hidden="true">Experience</span>AFRL, Idaho National Laboratory and UTRGV, with my education and technical&nbsp;skills.</span>
             </a>
           </li>
           <li>
-            <a class="item" href="#research">
+            <a class="item" href="#research" data-object="book">
               <span class="item-name">Research</span>
-              <span class="item-value"><span class="value-name" aria-hidden="true">Research</span>Quadruped navigation (<span class="nw">IEEE ICMLA 2026</span>), a follow-up on search and memory, and multi-camera&nbsp;video.</span>
+              <span class="item-value"><span class="value-name" aria-hidden="true">Research</span>Four papers: robot navigation, chemotherapy dosing, the smart grid and railway&nbsp;crossings.</span>
             </a>
           </li>
           <li>
-            <a class="item" href="#about">
+            <a class="item" href="#about" data-object="peak">
               <span class="item-name">About</span>
               <span class="item-value"><span class="value-name" aria-hidden="true">About</span>Taekwondo and hiking, slowly working up to summiting a real&nbsp;mountain.</span>
             </a>
           </li>
           <li>
-            <a class="item" href="resume.html">
+            <a class="item" href="#resume" data-object="page">
               <span class="item-name">Résumé</span>
-              <span class="item-value"><span class="value-name" aria-hidden="true">Résumé</span>Education, experience, projects, publications and technical&nbsp;skills.</span>
+              <span class="item-value"><span class="value-name" aria-hidden="true">Résumé</span>Everything above on one page, and as a&nbsp;PDF.</span>
             </a>
           </li>
         </ul>
       </nav>
     </section>
 
-    <!-- work -->
+    <!-- projects -->
     <section class="screen" data-route="work" aria-labelledby="work">
       <div class="stage" aria-hidden="true"></div>
-      <h2 class="screen-h" id="work" tabindex="-1">Selected Work</h2>
-      <p class="intro">One system that closes the whole loop, then the rest. Three were built for fun.</p>
+      <h2 class="screen-h" id="work" tabindex="-1">Projects</h2>
       <div class="saves">
-        <a class="slot" href="#work/drone" data-slug="drone">
-          <span class="slot-art"><img class="still" src="img/stills/work-drone.png" width="382" height="279" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Drone Search and Rescue</span>
-          <span class="slot-line">A reinforcement-learning pilot flies a drone over a simulated disaster site.</span>
-        </a>
-        <a class="slot" href="#work/vlm" data-slug="vlm">
-          <span class="slot-art"><img class="still" src="img/stills/work-vlm.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">VLM-Guided Quadruped Navigation</span>
-          <span class="slot-line">A frozen vision-language model steers and a PPO policy walks: a Unitree Go2 in MuJoCo with one RGB camera.</span>
-        </a>
-        <a class="slot" href="#work/flowcount" data-slug="flowcount">
-          <span class="slot-art"><img class="still" src="img/stills/work-flowcount.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">FlowCount</span>
-          <span class="slot-line">YOLO11 detections feed a <span class="nw">ByteTrack-style</span> tracker.</span>
-        </a>
-        <a class="slot" href="#work/go2" data-slug="go2">
-          <span class="slot-art"><img class="still" src="img/stills/work-go2.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Go2 Locomotion</span>
-          <span class="slot-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</span>
-        </a>
-        <a class="slot" href="#work/g1" data-slug="g1">
-          <span class="slot-art"><img class="still" src="img/stills/work-g1.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Unitree G1 Humanoid</span>
-          <span class="slot-line">Walking policies for the Unitree G1 humanoid.</span>
-        </a>
-        <a class="slot" href="#work/isaaclab" data-slug="isaaclab">
-          <span class="slot-art"><img class="still" src="img/stills/work-isaaclab.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">RL in Isaac Lab</span>
-          <span class="slot-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</span>
-        </a>
-        <a class="slot" href="#work/poker" data-slug="poker">
-          <span class="slot-art"><img class="still" src="img/stills/work-poker.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Poker RL</span>
-          <span class="slot-line">A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard.</span>
-        </a>
-        <a class="slot" href="#work/chess" data-slug="chess">
-          <span class="slot-art"><img class="still" src="img/stills/work-chess.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Chess-AlphaGO</span>
-          <span class="slot-line">AlphaZero-style self-play for Gardner chess.</span>
-        </a>
-        <a class="slot" href="#work/planet" data-slug="planet">
-          <span class="slot-art"><img class="still" src="img/stills/work-planet.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">planet.txt</span>
-          <span class="slot-line">A small planet you can fly down to and walk around on, drawn entirely in text.</span>
-        </a>
-        <a class="slot" href="#work/denoise" data-slug="denoise">
-          <span class="slot-art"><img class="still" src="img/stills/work-denoise.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Signal Denoising at INL</span>
-          <span class="slot-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals so anomalies stand out.</span>
-        </a>
-        <a class="slot" href="#work/compression" data-slug="compression">
-          <span class="slot-art"><img class="still" src="img/stills/work-compression.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Senior Project</span>
-          <span class="slot-line">Compressing the observations a PPO agent sees with an autoencoder.</span>
-        </a>
-        <a class="slot" href="#work/railway" data-slug="railway">
-          <span class="slot-art"><img class="still" src="img/stills/work-railway.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Railway Crossing Accidents</span>
-          <span class="slot-line">The open-source code behind the ASME JRC 2024 paper.</span>
-        </a>
-        <a class="slot" href="#work/chemo" data-slug="chemo">
-          <span class="slot-art"><img class="still" src="img/stills/work-chemo.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
-          <span class="slot-title">Personalized Chemotherapy Dosing</span>
-          <span class="slot-line">A Decision Transformer learns personalized dosing from offline patient data.</span>
-        </a>
+        <section class="shelf" aria-labelledby="shelf-1">
+          <h3 class="shelf-h" id="shelf-1">Robots</h3>
+          <div class="shelf-row">
+            <a class="slot" href="#work/drone" data-slug="drone" data-object="drone">
+              <span class="slot-art"><img class="still" src="img/stills/work-drone.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">Drone Search and Rescue</span>
+              <span class="slot-line">A reinforcement-learning pilot searches a simulated disaster site, and a four-legged robot walks to the people it finds.</span>
+            </a>
+            <a class="slot" href="#work/vlm" data-slug="vlm" data-object="vlm">
+              <span class="slot-art"><img class="still" src="img/stills/work-vlm.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">VLM-Guided Navigation</span>
+              <span class="slot-line">A frozen vision-language model steers a simulated robot dog from one camera, and a reinforcement-learning policy walks it.</span>
+            </a>
+            <a class="slot" href="#work/go2" data-slug="go2" data-object="go2">
+              <span class="slot-art"><img class="still" src="img/stills/work-go2.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">Go2 Walking Policies</span>
+              <span class="slot-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</span>
+            </a>
+            <a class="slot" href="#work/g1" data-slug="g1" data-object="g1">
+              <span class="slot-art"><img class="still" src="img/stills/work-g1.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">G1 Humanoid Walking</span>
+              <span class="slot-line">Walking policies for the Unitree G1 humanoid, learned by imitating motion-capture data.</span>
+            </a>
+            <a class="slot" href="#work/isaaclab" data-slug="isaaclab" data-object="isaaclab">
+              <span class="slot-art"><img class="still" src="img/stills/work-isaaclab.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">RL in Isaac Lab</span>
+              <span class="slot-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</span>
+            </a>
+          </div>
+        </section>
+        <section class="shelf" aria-labelledby="shelf-2">
+          <h3 class="shelf-h" id="shelf-2">Vision and data</h3>
+          <div class="shelf-row">
+            <a class="slot" href="#work/flowcount" data-slug="flowcount" data-object="flowcount">
+              <span class="slot-art"><img class="still" src="img/stills/work-flowcount.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">FlowCount Traffic Counter</span>
+              <span class="slot-line">Counts traffic live from a webcam, a video or an RTSP stream.</span>
+            </a>
+            <a class="slot" href="#work/denoise" data-slug="denoise" data-object="denoise">
+              <span class="slot-art"><img class="still" src="img/stills/work-denoise.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">Grid Signal Denoising</span>
+              <span class="slot-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals, so that anomalies stand out.</span>
+            </a>
+            <a class="slot" href="#work/compression" data-slug="compression" data-object="compression">
+              <span class="slot-art"><img class="still" src="img/stills/work-compression.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">State Compression for RL</span>
+              <span class="slot-line">An autoencoder squeezes what a PPO agent sees, to measure what the compression costs it.</span>
+            </a>
+            <a class="slot" href="#work/railway" data-slug="railway" data-object="railway">
+              <span class="slot-art"><img class="still" src="img/stills/work-railway.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">Railway Crossing Accidents</span>
+              <span class="slot-line">Groups US railway companies by the crossing accidents they report.</span>
+            </a>
+            <a class="slot" href="#work/chemo" data-slug="chemo" data-object="chemo">
+              <span class="slot-art"><img class="still" src="img/stills/work-chemo.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">Chemotherapy Dosing</span>
+              <span class="slot-line">A Decision Transformer learns personalized dosing from offline patient data.</span>
+            </a>
+          </div>
+        </section>
+        <section class="shelf" aria-labelledby="shelf-3">
+          <h3 class="shelf-h" id="shelf-3">Built for fun</h3>
+          <div class="shelf-row">
+            <a class="slot" href="#work/desktop" data-slug="desktop" data-object="desktop">
+              <span class="slot-art"><img class="still" src="img/stills/work-desktop.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">A Console-Style Linux Desktop</span>
+              <span class="slot-line">The desktop on my two Linux machines, set up like an old game console, from the boot menu to the shutdown.</span>
+            </a>
+            <a class="slot" href="#work/poker" data-slug="poker" data-object="poker">
+              <span class="slot-art"><img class="still" src="img/stills/work-poker.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">Poker RL</span>
+              <span class="slot-line">A self-play agent for 6-max no-limit hold’em, on a poker table in the browser.</span>
+            </a>
+            <a class="slot" href="#work/chess" data-slug="chess" data-object="chess">
+              <span class="slot-art"><img class="still" src="img/stills/work-chess.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">Chess by Self-Play</span>
+              <span class="slot-line">AlphaZero-style self-play for Gardner chess, on a board of five by five.</span>
+            </a>
+            <a class="slot" href="#work/planet" data-slug="planet" data-object="planet">
+              <span class="slot-art"><img class="still" src="img/stills/work-planet.png" width="183" height="104" loading="lazy" decoding="async" alt=""></span>
+              <span class="slot-title">planet.txt</span>
+              <span class="slot-line">A small planet you can fly down to and walk around on, drawn entirely in text.</span>
+            </a>
+          </div>
+        </section>
       </div>
       <aside class="save-data"></aside>
     </section>
 
     <!-- drone -->
-    <section class="screen" data-route="work/drone" aria-labelledby="work/drone">
+    <section class="screen" data-route="work/drone" data-object="drone" aria-labelledby="work/drone">
       <div class="save-text">
-        <h2 class="screen-h" id="work/drone" tabindex="-1">Drone Search and&nbsp;Rescue</h2>
+        <h2 class="screen-h" id="work/drone" tabindex="-1">Drone Search and Rescue</h2>
+        <p class="save-line">A reinforcement-learning pilot searches a simulated disaster site, and a four-legged robot walks to the people it finds.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/drone-search-rescue" rel="noopener">Code<span class="sr-only">: drone search and rescue</span></a>
+        </p>
+        <ul class="points">
+          <li>A PPO quadrotor policy surveys the site while a ground station maps it live: <b>428&nbsp;m</b> in about six minutes.</li>
+          <li>A fine-tuned YOLO26n detector found <b>10 of 10</b> people with no false alarms and pinned them within <b>4&nbsp;cm</b> on average (mAP50 <b>0.995</b> on unseen sites).</li>
+          <li>A custom quadruped plans over the drone’s height map with A* and walks there: <b>32 of 32</b> robots arrived, with no falls.</li>
+        </ul>
         <dl class="save-meta">
           <div><dt>Year</dt><dd>2026</dd></div>
-          <div><dt>Status</dt><dd>In simulation</dd></div>
+          <div><dt>Where</dt><dd>In simulation</dd></div>
+          <div><dt>Built with</dt><dd>Isaac Sim, Isaac Lab, RSL-RL, YOLO26</dd></div>
         </dl>
-        <p class="save-line">A reinforcement-learning pilot flies a drone over a simulated disaster site.</p>
-        <div class="save-body">
-          <p>A ground station maps the site as it is uncovered and pins every person the drone finds. Then a four-legged robot walks the rubble to reach one of them.</p>
-        </div>
-        <p class="save-links">
-          <a class="ctl" href="https://github.com/Wavy-Hec/drone-search-rescue" rel="noopener">GitHub<span class="sr-only">: Drone search and rescue</span></a>
-        </p>
       </div>
       <div class="save-art">
         <picture>
           <source media="(width < 720px)" srcset="img/stills/drone-phone.png" width="390" height="196">
           <img class="still" src="img/stills/drone.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
-        <div class="later">
-          <figure class="reel">
-            <div class="screen">
-              <img class="still" src="media/drone-search.jpg" width="1120" height="630" loading="lazy" decoding="async" alt="">
-              <video muted playsinline preload="none" width="1120" height="630" aria-label="Chase view in Isaac Sim: the drone flies a survey line over a stepped mound of concrete blocks, its mapping rays dotted on the ground"></video>
-            </div>
-            <button type="button" class="hold"><span>Pause</span><span class="sr-only"> the footage</span></button>
-            <ol class="steps">
-              <li>
-                <button type="button" class="step" aria-pressed="true" disabled data-clip="drone-search" data-w="1120" data-h="630" data-label="Chase view in Isaac Sim: the drone flies a survey line over a stepped mound of concrete blocks, its mapping rays dotted on the ground"><span class="name">Search</span></button>
-                <p class="cap">A PPO policy trained only to reach a point and hover follows the survey line: 428&nbsp;m in about six minutes, landing 7&nbsp;mm from the center of its pad.</p>
-              </li>
-              <li>
-                <button type="button" class="step" aria-pressed="false" disabled data-clip="drone-detect" data-w="640" data-h="506" data-label="The drone’s camera in the ground station: the detector boxes people, a forklift, and barrels, each with its map coordinates"><span class="name">Detect</span></button>
-                <p class="cap">A YOLO26n detector fine-tuned on auto-labeled simulator images finds 255 of 256 people on seven sites it never saw. The stock COCO model finds 107.</p>
-              </li>
-              <li>
-                <button type="button" class="step" aria-pressed="false" disabled data-clip="drone-map" data-w="1386" data-h="1300" data-label="The ground station’s map filling in during the mission: the height map, the flown path, and a pin on every person and object found"><span class="name">Map</span></button>
-                <p class="cap">The ground station builds the height map live and pins what the drone sees, 4&nbsp;cm from the truth on average: all 10 people in the survey area, no false alarms.</p>
-              </li>
-              <li>
-                <button type="button" class="step" aria-pressed="false" disabled data-clip="drone-rescue" data-w="884" data-h="496" data-label="The custom quadruped walks the route planned on the drone’s map down into a crater and stops beside the person lying there"><span class="name">Rescue</span></button>
-                <p class="cap">A custom quadruped plans a route across the drone’s map with A* and walks it. 32 of 32 robots reached the person, with no falls.</p>
-              </li>
-            </ol>
-            <figcaption>Recorded in Isaac Sim</figcaption>
-          </figure>
-        </div>
       </div>
+      <figure class="save-show reel">
+        <div class="screen">
+          <img class="still" src="media/drone-search.jpg" width="944" height="530" loading="lazy" decoding="async" alt="">
+          <video muted playsinline preload="none" width="944" height="530" aria-label="Chase view in Isaac Sim: the drone flies over concrete rubble, a forklift and people lying on the ground, its mapping rays dotted around it"></video>
+        </div>
+        <button type="button" class="hold ctl"><span>Pause</span><span class="sr-only"> the footage</span></button>
+        <ol class="steps">
+          <li>
+            <button type="button" class="step" aria-pressed="true" disabled data-clip="drone-search" data-w="944" data-h="530" data-label="Chase view in Isaac Sim: the drone flies over concrete rubble, a forklift and people lying on the ground, its mapping rays dotted around it"><span class="name">Search</span></button>
+            <p class="cap">A PPO policy trained only to reach a point and hover follows the survey line: 428&nbsp;m in about six minutes, landing 7&nbsp;mm from the center of its pad.</p>
+          </li>
+          <li>
+            <button type="button" class="step" aria-pressed="false" disabled data-clip="drone-detect" data-w="640" data-h="506" data-label="The drone’s camera in the ground station: the detector boxes people, a forklift, and barrels, each with its map coordinates"><span class="name">Detect</span></button>
+            <p class="cap">A YOLO26n detector fine-tuned on auto-labeled simulator images finds 255 of 256 people on seven sites it never saw. The stock COCO model finds 107.</p>
+          </li>
+          <li>
+            <button type="button" class="step" aria-pressed="false" disabled data-clip="drone-map" data-w="1386" data-h="1300" data-label="The ground station’s map filling in during the mission: the height map, the flown path, and a pin on every person and object found"><span class="name">Map</span></button>
+            <p class="cap">The ground station builds the height map live and pins what the drone sees, 4&nbsp;cm from the truth on average: all 10 people in the survey area, no false alarms.</p>
+          </li>
+          <li>
+            <button type="button" class="step" aria-pressed="false" disabled data-clip="drone-rescue" data-w="884" data-h="496" data-label="The custom quadruped walks the route planned on the drone’s map down into a crater and stops beside the person lying there"><span class="name">Rescue</span></button>
+            <p class="cap">A custom quadruped plans a route across the drone’s map with A* and walks it. 32 of 32 robots reached the person, with no falls.</p>
+          </li>
+        </ol>
+        <figcaption>Recorded in Isaac Sim</figcaption>
+      </figure>
     </section>
 
     <!-- vlm -->
-    <section class="screen" data-route="work/vlm" aria-labelledby="work/vlm">
+    <section class="screen" data-route="work/vlm" data-object="vlm" aria-labelledby="work/vlm">
       <div class="save-text">
-        <h2 class="screen-h" id="work/vlm" tabindex="-1">VLM-Guided Quadruped Navigation</h2>
+        <h2 class="screen-h" id="work/vlm" tabindex="-1">VLM-Guided Navigation</h2>
+        <p class="save-line">A frozen vision-language model steers a simulated robot dog from one camera, and a reinforcement-learning policy walks it.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="papers/lugo-icmla-2026.pdf?v=2" rel="noopener">Read the paper</a>
+          <a class="act ctl" href="#results">What it found</a>
+          <a class="act ctl" href="https://github.com/Wavy-Hec/VLM" rel="noopener">Code<span class="sr-only">: VLM navigation</span></a>
+        </p>
+        <ul class="points">
+          <li>On synthetic test images the model reads the heading to a target with a mean error of about <b>2.5°</b>.</li>
+          <li>Stopping by its bounding box succeeds in <b>79 to 86%</b> of runs, against <b>8 to 14%</b> when it is asked directly.</li>
+          <li>The follow-up adds a memory it can revise: it drops a stale belief when a new view contradicts it, so it can search for a target it has lost.</li>
+        </ul>
         <dl class="save-meta">
           <div><dt>Year</dt><dd>2026</dd></div>
-          <div><dt>Venue</dt><dd>IEEE ICMLA 2026, accepted</dd></div>
+          <div><dt>Published</dt><dd>IEEE ICMLA 2026, accepted</dd></div>
+          <div><dt>Built with</dt><dd>Qwen3-VL, PPO, MuJoCo</dd></div>
         </dl>
-        <p class="save-line">A frozen vision-language model steers and a PPO policy walks: a Unitree Go2 in MuJoCo with one RGB camera.</p>
-        <div class="save-body">
-          <p>On synthetic images of a red disk, the VLM found the heading with a mean error of about 2.5°. It struggles to estimate distance: a stop rule read from its bounding box beat asking it when to stop by 68&nbsp;to&nbsp;78 percentage points. Accepted at IEEE ICMLA 2026.</p>
-          <p>In the paper the target starts in view, and the robot stops if it loses sight of it. The follow-up gives the navigator a memory it can revise, so it can search for a target it has lost.</p>
-        </div>
-        <p class="save-links">
-          <a class="ctl later" href="#results">What it found</a>
-          <a class="ctl later" href="#search">The follow-up</a>
-          <a class="ctl" href="https://github.com/Wavy-Hec/VLM" rel="noopener">GitHub<span class="sr-only">: VLM navigation</span></a>
-        </p>
       </div>
       <div class="save-art">
         <picture>
           <source media="(width < 720px)" srcset="img/stills/vlm-phone.png" width="390" height="196">
           <img class="still" src="img/stills/vlm.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
-        <div class="later">
-          <div class="results" id="results">
-            <h3 class="fig-h" id="h-results">What the paper found</h3>
-            <figure>
-              <div class="res-tabs" role="tablist" aria-labelledby="h-results">
-                <button type="button" role="tab" id="res-tab-stop" aria-selected="true" aria-controls="res-panel"><span>Stop rule</span></button>
-                <button type="button" role="tab" id="res-tab-steering" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Steering</span></button>
-                <button type="button" role="tab" id="res-tab-passes" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Passes</span></button>
-                <button type="button" role="tab" id="res-tab-rate" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Update rate</span></button>
+      </div>
+      <div class="save-more">
+        <div class="search" id="search">
+          <h3 class="fig-h" id="h-search">A memory that can be revised</h3>
+          <p class="search-d">A toy version of the follow-up: three robots search the same room for the same chair, and only their memory differs. Once the chair is moved out of sight, the robot that never revises its memory keeps returning to the empty spot.</p>
+          <figure>
+            <div class="search-rooms">
+              <div class="search-room">
+                <canvas aria-hidden="true"></canvas>
+                <span class="search-hint" aria-hidden="true">Drag the chair</span>
+                <p class="search-name">No memory</p>
+                <dl class="search-count">
+                  <div><dt>Steps to reacquire</dt><dd></dd></div>
+                  <div><dt>Stale revisits</dt><dd></dd></div>
+                </dl>
               </div>
-              <div class="res-panel" id="res-panel" role="tabpanel" aria-labelledby="res-tab-stop" tabindex="0">
-                <div class="res-finding" aria-hidden="true">
-                  <p class="on"><span>Asked directly when to stop, the VLM succeeded in 8&nbsp;to&nbsp;14% of runs.</span> <span>Reading the bottom edge of its bounding box: 79&nbsp;to&nbsp;86%.</span></p>
-                  <p><span>A continuous heading beat five discrete&nbsp;choices,</span> <span>most of all in the hard scenarios.</span></p>
-                  <p><span>Three sub-prompts steer a little better.</span> <span>One prompt stops a little better.</span></p>
-                  <p><span>Asking the VLM every 20&nbsp;steps, not 50, barely changes steering.</span> <span>Stopping in the hard scenarios rises from 43.8&nbsp;to&nbsp;51.7%.</span></p>
-                </div>
-                <div class="res-chart">
-                  <p class="res-legend mono" aria-hidden="true">
-                    <span class="res-key"><canvas></canvas><span>Bounding box</span></span>
-                    <span class="res-key"><canvas></canvas><span>Direct</span></span>
-                  </p>
-                  <div class="res-plots mono" aria-hidden="true">
-                    <div class="res-plot"><canvas></canvas></div>
-                    <div class="res-plot" hidden><canvas></canvas></div>
-                  </div>
-                  <div class="res-table">
-                    <table>
-                      <caption>Asked directly when to stop, the VLM succeeded in 8 to 14% of runs. Reading the bottom edge of its bounding box: 79 to 86%.</caption>
-                      <thead>
-                        <tr><th scope="col">Scenarios</th><th scope="col">Stopping success, bounding box</th><th scope="col">Stopping success, direct</th></tr>
-                      </thead>
-                      <tbody>
-                        <tr><th scope="row">Easy, <span class="nw">18 scenarios</span></th><td>82.2%</td><td>14.4%</td></tr>
-                        <tr><th scope="row">Moderate, <span class="nw">12 scenarios</span></th><td>86.4%</td><td>8.2%</td></tr>
-                        <tr><th scope="row">Hard, <span class="nw">30 scenarios</span></th><td>78.9%</td><td>10.9%</td></tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-                <div class="res-note">
-                  <p class="on">Success: the robot stops within 2&nbsp;m of the target without hitting it</p>
-                  <p>Success: the robot gets within 3&nbsp;m of the target without hitting another object</p>
-                  <p>Multi-pass: three <span class="nw">sub-prompts</span>, for scene understanding, steering, and stop</p>
-                  <p>Stopping success here averages both stop rules, so it sits below the bounding box alone</p>
-                </div>
+              <div class="search-room">
+                <canvas aria-hidden="true"></canvas>
+                <p class="search-name">Memory, never revised</p>
+                <dl class="search-count">
+                  <div><dt>Steps to reacquire</dt><dd></dd></div>
+                  <div><dt>Stale revisits</dt><dd></dd></div>
+                </dl>
               </div>
-              <figcaption>
-                <span class="cl">IEEE ICMLA 2026, Figs. 4–7</span><span class="sep">; </span>
-                <span class="cl">60 scenarios, 10 runs each</span>
-              </figcaption>
-            </figure>
-            <p class="res-paper"><a class="ctl" href="papers/lugo-icmla-2026.pdf?v=2">Read the paper</a></p>
-          </div>
-
-          <div class="search" id="search">
-            <h3 class="fig-h" id="h-search">A memory that can be revised</h3>
-            <p class="search-d">A toy version of the follow-up: three robots search the same room for the same chair, and only their memory differs. Once the chair is moved out of sight, the robot that never revises its memory keeps returning to the empty spot.</p>
-            <figure>
-              <div class="search-rooms">
-                <div class="search-room">
-                  <canvas aria-hidden="true"></canvas>
-                  <span class="search-hint" aria-hidden="true">Drag the chair</span>
-                  <p class="search-name">No memory</p>
-                  <dl class="search-count mono">
-                    <div><dt>Steps to reacquire</dt><dd></dd></div>
-                    <div><dt>Stale revisits</dt><dd></dd></div>
-                  </dl>
-                </div>
-                <div class="search-room">
-                  <canvas aria-hidden="true"></canvas>
-                  <p class="search-name">Memory, never revised</p>
-                  <dl class="search-count mono">
-                    <div><dt>Steps to reacquire</dt><dd></dd></div>
-                    <div><dt>Stale revisits</dt><dd></dd></div>
-                  </dl>
-                </div>
-                <div class="search-room">
-                  <canvas aria-hidden="true"></canvas>
-                  <p class="search-name">Memory, revised</p>
-                  <dl class="search-count mono">
-                    <div><dt>Steps to reacquire</dt><dd></dd></div>
-                    <div><dt>Stale revisits</dt><dd></dd></div>
-                  </dl>
-                </div>
+              <div class="search-room">
+                <canvas aria-hidden="true"></canvas>
+                <p class="search-name">Memory, revised</p>
+                <dl class="search-count">
+                  <div><dt>Steps to reacquire</dt><dd></dd></div>
+                  <div><dt>Stale revisits</dt><dd></dd></div>
+                </dl>
               </div>
-              <div class="search-act">
-                <button type="button" class="search-move"><span>Move the chair</span></button>
-                <button type="button" class="search-reset"><span>Reset</span></button>
-                <button type="button" class="search-pause"><span>Pause</span><span class="sr-only"> the search</span></button>
-              </div>
-              <p class="search-result mono"></p>
-              <p class="sr-only">Three plans of the same room, each with one robot and one chair. The robots walk to the chair and stop, then the chair moves out of their sight. The robot with no memory turns in circles and wanders, and may never come across the chair. The one whose memory is never revised keeps walking back to where the chair used to be. The one that revises its memory checks that spot once, strikes it out, and searches the rest of the room. The line under the rooms gives the steps each one took.</p>
-              <figcaption><span class="cl">A toy: rays stand in for the camera, a <span class="nw">hand-written</span> rule for the model.</span> <span class="cl">The real system writes this memory, as text, into a frozen model’s prompt.</span> <span class="cl">The guards in the footer’s hidden game search where they last saw you, then give up.</span></figcaption>
-            </figure>
-            <p class="search-code"><a class="ctl" href="https://github.com/Wavy-Hec/VLM" rel="noopener">GitHub<span class="sr-only">: revisable memory</span></a></p>
-          </div>
+            </div>
+            <div class="search-act">
+              <button type="button" class="act ctl search-move"><span>Move the chair</span></button>
+              <button type="button" class="act ctl search-reset"><span>Reset</span></button>
+              <button type="button" class="act ctl search-pause"><span>Pause</span><span class="sr-only"> the search</span></button>
+            </div>
+            <p class="search-result"></p>
+            <p class="sr-only">Three plans of the same room, each with one robot and one chair. The robots walk to the chair and stop, then the chair moves out of their sight. The robot with no memory turns in circles and wanders, and may never come across the chair. The one whose memory is never revised keeps walking back to where the chair used to be. The one that revises its memory checks that spot once, strikes it out, and searches the rest of the room. The line under the rooms gives the steps each one took.</p>
+            <figcaption><span class="cl">A toy: rays stand in for the camera, a <span class="nw">hand-written</span> rule for the model.</span> <span class="cl">The real system writes this memory, as text, into a frozen model’s prompt.</span> <span class="cl">The guards in the footer’s hidden game search where they last saw you, then give up.</span></figcaption>
+          </figure>
         </div>
       </div>
     </section>
 
-    <!-- flowcount -->
-    <section class="screen" data-route="work/flowcount" aria-labelledby="work/flowcount">
+    <!-- go2 -->
+    <section class="screen" data-route="work/go2" data-object="go2" aria-labelledby="work/go2">
       <div class="save-text">
-        <h2 class="screen-h" id="work/flowcount" tabindex="-1">FlowCount: <span class="nw">Real-Time</span> Traffic Analytics</h2>
-        <dl class="save-meta"></dl>
-        <p class="save-line">YOLO11 detections feed a ByteTrack-style tracker (Kalman filter + Hungarian matching) for line counts, wrong-way alerts, zone occupancy, and heatmaps from webcam, video, or RTSP input.</p>
-        <div class="save-body">
-          <p>Web dashboard, Docker deploy, CI.</p>
-        </div>
+        <h2 class="screen-h" id="work/go2" tabindex="-1">Go2 Walking Policies</h2>
+        <p class="save-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors.</p>
         <p class="save-links">
-          <a class="ctl" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">GitHub<span class="sr-only">: FlowCount</span></a>
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/VLM/tree/main/vlmrl/rl" rel="noopener">Code<span class="sr-only">: Go2 walking policies</span></a>
         </p>
+        <ul class="points">
+          <li>The vision-language navigator commands these policies, at a new speed and heading every <b>0.2</b> or <b>0.5&nbsp;s</b>.</li>
+          <li>State autoencoders cut the compute cost and sped up training.</li>
+          <li>The sketch takes the same two commands. Drive it.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Where</dt><dd>In simulation</dd></div>
+          <div><dt>Built with</dt><dd>PPO, MuJoCo, Isaac Sim</dd></div>
+        </dl>
+      </div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/go2-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/go2.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+      <div class="save-more">
+        <h3 class="fig-h" id="drive">Drive the Go2</h3>
+        <div class="drive">
+          <!-- the sketch -->
+          <div class="xray">
+            <div class="sketch"><canvas aria-hidden="true"></canvas></div>
+            <p class="sr-only">A Unitree Go2 quadruped robot drawn as a kinematic sketch: its twelve joints and legs inside a dotted silhouette, trotting in place over a ground line whose distance ticks pass at its speed. The gait is an illustration, not the trained policy’s own. The tags name its hardware: a 4D LiDAR L2 and a wide-angle camera at the head; an IMU at the trunk’s center; a thigh and a calf of 0.213 meters each; twelve joint motors: hip, thigh, and calf on each of the four legs. It weighs about 15 kilograms and stands about 70 by 31 by 40 centimeters (unitree.com). Two sliders give it the two commands the policy takes, a forward speed from 0 to 1.5 meters per second and a heading, which a dial shows from above; a change reaches the robot at the navigator’s next tick, every 20 or 50 control steps (0.2 or 0.5 seconds), and holds until the one after.</p>
+            <button type="button" class="drive-pause act ctl"><span>Pause</span><span class="sr-only"> the sketch</span></button>
+            <ul class="tags" aria-label="Hardware">
+              <li><button type="button" class="tag" aria-pressed="false">4D LiDAR L2 · wide-angle camera</button></li>
+              <li><button type="button" class="tag" aria-pressed="false">IMU</button></li>
+              <li><button type="button" class="tag" aria-pressed="false"><span class="tx">thigh 0.213 <span class="nc">m</span> · calf 0.213 <span class="nc">m</span></span></button></li>
+              <li><button type="button" class="tag" aria-pressed="false"><span class="tx">12 joint motors <span class="sep">· </span><span class="l2">hip / thigh / <span class="nw">calf × 4</span></span></span></button></li>
+            </ul>
+          </div>
+
+          <div class="drive-side">
+            <!-- command -->
+            <div class="cmd" role="group" aria-labelledby="go2-command">
+              <p class="drive-h" id="go2-command">Your command</p>
+              <div class="field">
+                <p><label for="go2-speed">speed</label> <span class="held">0.8</span> <span class="nc">m/s</span> <span class="next" aria-hidden="true"></span></p>
+                <input type="range" id="go2-speed" min="0" max="1.5" step="0.1" value="0.8" aria-valuetext="0.8 meters per second">
+              </div>
+              <div class="field">
+                <p><label for="go2-heading">heading</label> <span class="held deg">0°</span> <span class="next" aria-hidden="true"></span></p>
+                <input type="range" id="go2-heading" min="-180" max="180" step="5" value="0" aria-valuetext="0 degrees">
+                <canvas class="dial" aria-hidden="true"></canvas>
+              </div>
+              <div class="interval" role="group" aria-labelledby="go2-tick">
+                <p id="go2-tick">It takes effect at the navigator’s next tick</p>
+                <button type="button" value="20" aria-pressed="true">every 20 steps · 0.2 <span class="nc">s</span></button>
+                <button type="button" value="50" aria-pressed="false">every 50 steps · 0.5 <span class="nc">s</span></button>
+              </div>
+            </div>
+
+            <!-- control stack -->
+            <div role="group" aria-labelledby="go2-stack">
+              <p class="drive-h" id="go2-stack">What answers it</p>
+              <ol class="stages">
+                <li>RGB frame (336 × 336)</li>
+                <li class="navigator">VLM navigator (Qwen3.5-9B) <span class="rate"><canvas class="lamp" aria-hidden="true"></canvas>every 20 steps</span></li>
+                <li>speed and heading</li>
+                <li class="policy">PPO locomotion policy <span class="rate">every step</span></li>
+                <li>joint torques</li>
+                <li>motors</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="drive-cap">
+            <p>You are the navigator. Your command takes effect at the next tick, as in the ICMLA paper.</p>
+            <p>Unitree Go2: a kinematic sketch, <span class="nw">not the trained policy’s gait.</span> <span class="nw">Leg lengths</span> from the go2_description URDF.</p>
+          </div>
+          <p class="sr-only" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- g1 -->
+    <section class="screen" data-route="work/g1" data-object="g1" aria-labelledby="work/g1">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/g1" tabindex="-1">G1 Humanoid Walking</h2>
+        <p class="save-line">Walking policies for the Unitree G1 humanoid, learned by imitating motion-capture data.</p>
+        <ul class="points">
+          <li>Trained with imitation learning from recorded human motion.</li>
+          <li>Debugged the reward terms until the joints tracked the recording and the motion was smooth.</li>
+          <li>The same vision-language navigator that drives the Go2 commands the G1 too.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Where</dt><dd>In simulation</dd></div>
+          <div><dt>Built with</dt><dd>LocoMuJoCo, MuJoCo, JAX</dd></div>
+        </dl>
+      </div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/g1-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/g1.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+    </section>
+
+    <!-- isaaclab -->
+    <section class="screen" data-route="work/isaaclab" data-object="isaaclab" aria-labelledby="work/isaaclab">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/isaaclab" tabindex="-1">RL in Isaac Lab</h2>
+        <p class="save-line">A fork of Isaac Lab for multi-agent systems and legged locomotion.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/RL_IsaacLab" rel="noopener">Code<span class="sr-only">: RL in Isaac Lab</span></a>
+        </p>
+        <ul class="points">
+          <li>Environments for training PPO locomotion and navigation policies.</li>
+          <li>LocoMuJoCo for imitation learning and for benchmarking.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Where</dt><dd>In simulation</dd></div>
+          <div><dt>Built with</dt><dd>Isaac Lab, LocoMuJoCo</dd></div>
+        </dl>
+      </div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/isaaclab-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/isaaclab.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+    </section>
+
+    <!-- flowcount -->
+    <section class="screen" data-route="work/flowcount" data-object="flowcount" aria-labelledby="work/flowcount">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/flowcount" tabindex="-1">FlowCount Traffic Counter</h2>
+        <p class="save-line">Counts traffic live from a webcam, a video or an RTSP stream.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">Code<span class="sr-only">: FlowCount</span></a>
+        </p>
+        <ul class="points">
+          <li>YOLO11 detections feed a ByteTrack-style tracker: a Kalman filter and Hungarian matching.</li>
+          <li>Counts line crossings, flags wrong-way vehicles, and measures zone occupancy and dwell time.</li>
+          <li>A web dashboard over WebSockets, heatmaps, CSV and SQLite export, a Docker deploy and CI.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Built with</dt><dd>YOLO11, OpenCV, FastAPI, Docker</dd></div>
+        </dl>
       </div>
       <div class="save-art demo">
         <picture>
@@ -476,208 +603,22 @@
       </div>
     </section>
 
-    <!-- go2 -->
-    <section class="screen" data-route="work/go2" aria-labelledby="work/go2">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/go2" tabindex="-1">Go2 Locomotion</h2>
-        <dl class="save-meta">
-          <div><dt>Status</dt><dd>In simulation</dd></div>
-        </dl>
-        <p class="save-line">PPO policies that turn a speed and a heading into joint torques for the Go2’s twelve motors, trained in MuJoCo and Isaac Sim.</p>
-        <div class="save-body">
-          <p class="needs-js later">The sketch below takes the same two commands.</p>
-        </div>
-        <p class="save-links">
-          <a class="ctl" href="https://github.com/Wavy-Hec/VLM/tree/main/vlmrl/rl" rel="noopener">GitHub<span class="sr-only">: Go2 locomotion</span></a>
-        </p>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/go2-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/go2.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-        <div class="later">
-          <div class="band">
-            <!-- the sketch -->
-            <div class="xray">
-              <div class="sketch"><canvas aria-hidden="true"></canvas></div>
-              <p class="sr-only">A Unitree Go2 quadruped robot drawn as a kinematic sketch: its twelve joints and legs inside a dotted silhouette, trotting in place over a ground line whose distance ticks pass at its speed. The gait is an illustration, not the trained policy’s own. The tags name its hardware: a 4D LiDAR L2 and a wide-angle camera at the head; an IMU at the trunk’s center; a thigh and a calf of 0.213 meters each; twelve joint motors: hip, thigh, and calf on each of the four legs. It weighs about 15 kilograms and stands about 70 by 31 by 40 centimeters (unitree.com). Two sliders give it the two commands the policy takes, a forward speed from 0 to 1.5 meters per second and a heading, which a dial shows from above; a change reaches the robot at the navigator’s next tick, every 20 or 50 control steps (0.2 or 0.5 seconds), and holds until the one after.</p>
-              <button type="button" class="pause"><span>Pause</span><span class="sr-only"> the sketch</span></button>
-              <ul class="tags mono" aria-label="Hardware">
-                <li><button type="button" class="tag" aria-pressed="false">4D LiDAR L2 · wide-angle camera</button></li>
-                <li><button type="button" class="tag" aria-pressed="false">IMU</button></li>
-                <li><button type="button" class="tag" aria-pressed="false"><span class="tx">thigh 0.213 <span class="nc">m</span> · calf 0.213 <span class="nc">m</span></span></button></li>
-                <li><button type="button" class="tag" aria-pressed="false"><span class="tx">12 joint motors <span class="sep">· </span><span class="l2">hip / thigh / <span class="nw">calf × 4</span></span></span></button></li>
-              </ul>
-            </div>
-
-            <div class="band-side mono">
-              <!-- command -->
-              <div class="cmd" role="group" aria-labelledby="go2-command">
-                <p class="band-h" id="go2-command">command</p>
-                <div class="field">
-                  <p><label for="go2-speed">speed</label> <span class="held">0.8</span> <span class="nc">m/s</span> <span class="next" aria-hidden="true"></span></p>
-                  <input type="range" id="go2-speed" min="0" max="1.5" step="0.1" value="0.8" aria-valuetext="0.8 meters per second">
-                </div>
-                <div class="field">
-                  <p><label for="go2-heading">heading</label> <span class="held deg">0°</span> <span class="next" aria-hidden="true"></span></p>
-                  <input type="range" id="go2-heading" min="-180" max="180" step="5" value="0" aria-valuetext="0 degrees">
-                  <canvas class="dial" aria-hidden="true"></canvas>
-                </div>
-                <div class="interval" role="group" aria-labelledby="go2-tick">
-                  <p id="go2-tick">navigator tick</p>
-                  <button type="button" value="20" aria-pressed="true">every 20 steps · 0.2 <span class="nc">s</span></button>
-                  <button type="button" value="50" aria-pressed="false">every 50 steps · 0.5 <span class="nc">s</span></button>
-                </div>
-              </div>
-
-              <!-- control stack -->
-              <div role="group" aria-labelledby="go2-stack">
-                <p class="band-h" id="go2-stack">control stack</p>
-                <ol class="stages">
-                  <li>RGB frame (336 × 336)</li>
-                  <li class="navigator">VLM navigator (Qwen3.5-9B) <span class="rate"><canvas class="lamp" aria-hidden="true"></canvas>every 20 steps</span></li>
-                  <li>speed and heading</li>
-                  <li class="policy">PPO locomotion policy <span class="rate">every step</span></li>
-                  <li>joint torques</li>
-                  <li>motors</li>
-                </ol>
-              </div>
-            </div>
-
-            <div class="band-cap">
-              <p>You are the navigator. Your command takes effect at the next tick, as in the ICMLA paper.</p>
-              <p>Unitree Go2: a kinematic sketch, <span class="nw">not the trained policy’s gait.</span> <span class="nw">Leg lengths</span> from the go2_description URDF.</p>
-            </div>
-            <p class="sr-only" role="status"></p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- g1 -->
-    <section class="screen" data-route="work/g1" aria-labelledby="work/g1">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/g1" tabindex="-1">Unitree G1 Humanoid</h2>
-        <dl class="save-meta">
-          <div><dt>Status</dt><dd>In simulation</dd></div>
-        </dl>
-        <p class="save-line">Walking policies for the Unitree G1 humanoid, learned by imitation from motion-capture data in LocoMuJoCo (MuJoCo, JAX).</p>
-        <div class="save-body">
-          <p>In simulation, the same VLM navigator that drives the Go2 commands the G1 too.</p>
-        </div>
-        <p class="save-links"></p>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/g1-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/g1.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-      </div>
-    </section>
-
-    <!-- isaaclab -->
-    <section class="screen" data-route="work/isaaclab" aria-labelledby="work/isaaclab">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/isaaclab" tabindex="-1">RL in Isaac Lab</h2>
-        <dl class="save-meta"></dl>
-        <p class="save-line">A fork of Isaac Lab for multi-agent systems and legged locomotion, with LocoMuJoCo for imitation and benchmarking.</p>
-        <div class="save-body"></div>
-        <p class="save-links">
-          <a class="ctl" href="https://github.com/Wavy-Hec/RL_IsaacLab" rel="noopener">GitHub<span class="sr-only">: RL in Isaac Lab</span></a>
-        </p>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/isaaclab-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/isaaclab.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-      </div>
-    </section>
-
-    <!-- poker -->
-    <section class="screen" data-route="work/poker" aria-labelledby="work/poker">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/poker" tabindex="-1">Poker RL: 6-Max No-Limit Hold’em</h2>
-        <dl class="save-meta">
-          <div><dt>Year</dt><dd>2026</dd></div>
-          <div><dt>Status</dt><dd>Built for fun</dd></div>
-        </dl>
-        <p class="save-line">A MaskablePPO self-play agent trained against a pool of frozen policy snapshots in RLCard, evaluated in mbb/hand with 95% CIs.</p>
-        <div class="save-body">
-          <p>It runs as a real-time browser poker table over FastAPI + WebSockets, with CI and tests.</p>
-        </div>
-        <p class="save-links">
-          <button type="button" class="watch ctl" aria-expanded="false" aria-controls="clip-poker" hidden>Watch a hand</button>
-          <a class="ctl" href="https://github.com/Wavy-Hec/poker-rl" rel="noopener">GitHub<span class="sr-only">: Poker RL</span></a>
-        </p>
-        <div class="clip" id="clip-poker" hidden>
-          <video muted playsinline loop preload="none" width="880" height="618" data-poster="media/poker-table.jpg" data-src="media/poker-table.mp4" aria-label="The browser poker table: one human seat and five seats played by the trained agent, a hand in progress"></video>
-        </div>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/poker-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/poker.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-      </div>
-    </section>
-
-    <!-- chess -->
-    <section class="screen" data-route="work/chess" aria-labelledby="work/chess">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/chess" tabindex="-1">Chess-AlphaGO</h2>
-        <dl class="save-meta">
-          <div><dt>Status</dt><dd>Built for fun</dd></div>
-        </dl>
-        <p class="save-line">AlphaZero-style self-play for Gardner chess (5&nbsp;×&nbsp;5) built on Pgx, with batched, JIT-compiled GPU rollouts in JAX and MCTS via Gumbel MuZero.</p>
-        <div class="save-body"></div>
-        <p class="save-links">
-          <a class="ctl" href="https://github.com/Wavy-Hec/Chess-AlphaGO" rel="noopener">GitHub<span class="sr-only">: Chess-AlphaGO</span></a>
-        </p>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/chess-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/chess.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-      </div>
-    </section>
-
-    <!-- planet -->
-    <section class="screen" data-route="work/planet" aria-labelledby="work/planet">
-      <div class="save-text">
-        <h2 class="screen-h" id="work/planet" tabindex="-1">planet.txt</h2>
-        <dl class="save-meta">
-          <div><dt>Status</dt><dd>Built for fun</dd></div>
-        </dl>
-        <p class="save-line">A small planet you can fly down to and walk around on, drawn entirely in text.</p>
-        <div class="save-body">
-          <p>A WebGL 2 ray marcher picks each character by brightness, and by its shape where an edge runs through the cell. One HTML file, no dependencies.</p>
-        </div>
-        <p class="save-links">
-          <a class="ctl" href="https://wavy-hec.github.io/planet.txt/" rel="noopener">Play<span class="sr-only"> planet.txt</span></a>
-          <a class="ctl" href="https://github.com/Wavy-Hec/planet.txt" rel="noopener">GitHub<span class="sr-only">: planet.txt</span></a>
-        </p>
-      </div>
-      <div class="save-art">
-        <picture>
-          <source media="(width < 720px)" srcset="img/stills/planet-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/planet.png" width="682" height="709" loading="lazy" decoding="async" alt="">
-        </picture>
-      </div>
-    </section>
-
     <!-- denoise -->
-    <section class="screen" data-route="work/denoise" aria-labelledby="work/denoise">
+    <section class="screen" data-route="work/denoise" data-object="denoise" aria-labelledby="work/denoise">
       <div class="save-text">
-        <h2 class="screen-h" id="work/denoise" tabindex="-1">Signal Denoising at Idaho National Laboratory</h2>
+        <h2 class="screen-h" id="work/denoise" tabindex="-1">Grid Signal Denoising</h2>
+        <p class="save-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals, so that anomalies stand out.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="#experience">See the internship</a>
+        </p>
+        <ul class="points">
+          <li>Cut training time by over <b>93%</b>, from <b>30&nbsp;days</b> to <b>1–2&nbsp;days</b>, through signal preprocessing and parallel computing.</li>
+          <li>Built during my internship as a machine learning engineer.</li>
+        </ul>
         <dl class="save-meta">
           <div><dt>Years</dt><dd>2025–2026</dd></div>
+          <div><dt>Where</dt><dd>Idaho National Laboratory</dd></div>
         </dl>
-        <p class="save-line">A ResNet autoencoder that cleans noisy smart-grid sensor signals so anomalies stand out.</p>
-        <div class="save-body"></div>
-        <p class="save-links"></p>
       </div>
       <div class="save-art">
         <picture>
@@ -688,15 +629,21 @@
     </section>
 
     <!-- compression -->
-    <section class="screen" data-route="work/compression" aria-labelledby="work/compression">
+    <section class="screen" data-route="work/compression" data-object="compression" aria-labelledby="work/compression">
       <div class="save-text">
-        <h2 class="screen-h" id="work/compression" tabindex="-1">Senior Project: Autoencoder State Compression for RL</h2>
-        <dl class="save-meta"></dl>
-        <p class="save-line">Compressing the observations a PPO agent sees with an autoencoder, and measuring how the compression affects its performance.</p>
-        <div class="save-body"></div>
+        <h2 class="screen-h" id="work/compression" tabindex="-1">State Compression for RL</h2>
+        <p class="save-line">An autoencoder squeezes what a PPO agent sees, to measure what the compression costs it.</p>
         <p class="save-links">
-          <a class="ctl" href="https://github.com/Wavy-Hec/Senior_AEproject" rel="noopener">GitHub<span class="sr-only">: senior project</span></a>
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/Senior_AEproject" rel="noopener">Code<span class="sr-only">: senior project</span></a>
         </p>
+        <ul class="points">
+          <li>The more numbers the autoencoder may keep, the less it loses: the error falls from <b>0.70</b> with one to <b>0.003</b> with 26.</li>
+          <li>The agent then trains on the compressed state in place of the full one.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Where</dt><dd>Senior project, UTRGV</dd></div>
+          <div><dt>Built with</dt><dd>Autoencoders, PPO</dd></div>
+        </dl>
       </div>
       <div class="save-art">
         <picture>
@@ -704,21 +651,28 @@
           <img class="still" src="img/stills/compression.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
+      <figure class="save-show plot" id="compression-plot"></figure>
     </section>
 
     <!-- railway -->
-    <section class="screen" data-route="work/railway" aria-labelledby="work/railway">
+    <section class="screen" data-route="work/railway" data-object="railway" aria-labelledby="work/railway">
       <div class="save-text">
-        <h2 class="screen-h" id="work/railway" tabindex="-1">Railway Crossing Accidents at UC Riverside</h2>
+        <h2 class="screen-h" id="work/railway" tabindex="-1">Railway Crossing Accidents</h2>
+        <p class="save-line">Groups US railway companies by the crossing accidents they report.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://scholarworks.utrgv.edu/me_fac/354/" rel="noopener">Read the paper</a>
+          <a class="act ctl" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">Code<span class="sr-only">: railway crossing accidents</span></a>
+        </p>
+        <ul class="points">
+          <li>Every highway-rail crossing accident reported in the US, with <b>31</b> railway companies as the nodes of a graph.</li>
+          <li>Where the road user was and what equipment was involved drive the groups. Date and time matter far less.</li>
+        </ul>
         <dl class="save-meta">
           <div><dt>Year</dt><dd>2023</dd></div>
-          <div><dt>Venue</dt><dd>ASME JRC 2024</dd></div>
+          <div><dt>Published</dt><dd>ASME JRC 2024</dd></div>
+          <div><dt>Where</dt><dd>UC Riverside</dd></div>
+          <div><dt>Built with</dt><dd>Spectral clustering, node2vec, k-means</dd></div>
         </dl>
-        <p class="save-line">The open-source code behind the ASME JRC 2024 paper: spectral clustering over USDOT railway crossing accident records.</p>
-        <div class="save-body"></div>
-        <p class="save-links">
-          <a class="ctl" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">GitHub<span class="sr-only">: railway crossing accidents</span></a>
-        </p>
       </div>
       <div class="save-art">
         <picture>
@@ -726,23 +680,25 @@
           <img class="still" src="img/stills/railway.png" width="682" height="709" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
+      <figure class="save-show plot" id="railway-plot"></figure>
     </section>
 
     <!-- chemo -->
-    <section class="screen" data-route="work/chemo" aria-labelledby="work/chemo">
+    <section class="screen" data-route="work/chemo" data-object="chemo" aria-labelledby="work/chemo">
       <div class="save-text">
-        <h2 class="screen-h" id="work/chemo" tabindex="-1">Personalized Chemotherapy Dosing</h2>
+        <h2 class="screen-h" id="work/chemo" tabindex="-1">Chemotherapy Dosing</h2>
+        <p class="save-line">A Decision Transformer learns personalized dosing from offline patient data.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Read the paper</a>
+        </p>
+        <ul class="points">
+          <li>Treats treatment planning as offline reinforcement learning, so that it learns from records and never by trial on a patient.</li>
+        </ul>
         <dl class="save-meta">
           <div><dt>Year</dt><dd>2025</dd></div>
-          <div><dt>Venue</dt><dd>ICICT 2025</dd></div>
+          <div><dt>Published</dt><dd>ICICT 2025, first author</dd></div>
+          <div><dt>Built with</dt><dd>Decision Transformer, offline RL</dd></div>
         </dl>
-        <p class="save-line">A Decision Transformer learns personalized dosing from offline patient data, framing treatment planning as offline RL.</p>
-        <div class="save-body">
-          <p>Published at ICICT 2025.</p>
-        </div>
-        <p class="save-links">
-          <a class="ctl" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Paper<span class="sr-only">: chemotherapy dosing</span></a>
-        </p>
       </div>
       <div class="save-art">
         <picture>
@@ -752,102 +708,351 @@
       </div>
     </section>
 
+    <!-- desktop -->
+    <section class="screen" data-route="work/desktop" data-object="desktop" aria-labelledby="work/desktop">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/desktop" tabindex="-1">A Console-Style Linux Desktop</h2>
+        <p class="save-line">The desktop on my two Linux machines, set up like an old game console, from the boot menu to the shutdown.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/43PR/dotfiles" rel="noopener">The dotfiles it started from<span class="sr-only">, by 43PR</span></a>
+        </p>
+        <ul class="points">
+          <li>A disc browser in the terminal: the arrow keys walk the shelves, the chosen disc spins, and Enter loads it. The sketch is a small copy.</li>
+          <li>A builder turns a photo of a disc into <b>36</b> spin frames. It finds the hub and straightens a photo taken at an angle.</li>
+          <li>A live wallpaper, silver towers in fog, drawn by a shader at <b>30&nbsp;fps</b> in the color of the last game played.</li>
+          <li>Desktop cards: a clock, the disk as a memory card, and the music as a turning CD with <b>24</b> live bars.</li>
+          <li>An original startup chime, system sounds, busy cursor and boot splash.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Where</dt><dd>Ubuntu, on a laptop and a desktop</dd></div>
+          <div><dt>Built with</dt><dd>Python, GTK, Cairo, GLSL, GNOME Shell</dd></div>
+        </dl>
+      </div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/desktop-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/desktop.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+      <figure class="save-show discs" id="discs"></figure>
+    </section>
+
+    <!-- poker -->
+    <section class="screen" data-route="work/poker" data-object="poker" aria-labelledby="work/poker">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/poker" tabindex="-1">Poker RL</h2>
+        <p class="save-line">A self-play agent for 6-max no-limit hold’em, on a poker table in the browser.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/poker-rl" rel="noopener">Code<span class="sr-only">: poker RL</span></a>
+        </p>
+        <ul class="points">
+          <li>Trained against a pool of frozen copies of its past self.</li>
+          <li>Its win rate is measured in mbb/hand with <b>95%</b> confidence intervals.</li>
+          <li>One seat at the table is yours and the policy plays the other five, with automated tests and CI behind it.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Year</dt><dd>2026</dd></div>
+          <div><dt>Built with</dt><dd>MaskablePPO, RLCard, FastAPI, WebSockets</dd></div>
+        </dl>
+      </div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/poker-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/poker.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+      <figure class="save-show clip">
+        <video muted playsinline loop preload="none" width="880" height="618" poster="media/poker-table.jpg" data-src="media/poker-table.mp4" aria-label="The browser poker table: one human seat and five seats played by the trained agent, a hand in progress"></video>
+        <button type="button" class="hold ctl"><span>Pause</span><span class="sr-only"> the footage</span></button>
+        <figcaption>A hand at the table</figcaption>
+      </figure>
+    </section>
+
+    <!-- chess -->
+    <section class="screen" data-route="work/chess" data-object="chess" aria-labelledby="work/chess">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/chess" tabindex="-1">Chess by Self-Play</h2>
+        <p class="save-line">AlphaZero-style self-play for Gardner chess, on a board of five by five.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://github.com/Wavy-Hec/Chess-AlphaGO" rel="noopener">Code<span class="sr-only">: chess by self-play</span></a>
+        </p>
+        <ul class="points">
+          <li>Games are played in batches on the GPU, compiled just in time, with Monte Carlo tree search choosing the moves.</li>
+          <li>A second trainer takes on the full <b>8&nbsp;×&nbsp;8</b> board, with a browser board to play the agent on.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Built with</dt><dd>JAX, Pgx, Gumbel MuZero</dd></div>
+        </dl>
+      </div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/chess-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/chess.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+      <figure class="save-show board" id="chess-board"></figure>
+    </section>
+
+    <!-- planet -->
+    <section class="screen" data-route="work/planet" data-object="planet" aria-labelledby="work/planet">
+      <div class="save-text">
+        <h2 class="screen-h" id="work/planet" tabindex="-1">planet.txt</h2>
+        <p class="save-line">A small planet you can fly down to and walk around on, drawn entirely in text.</p>
+        <p class="save-links">
+          <a class="act main ctl" href="https://wavy-hec.github.io/planet.txt/" rel="noopener">Play it</a>
+          <a class="act ctl" href="https://github.com/Wavy-Hec/planet.txt" rel="noopener">Code<span class="sr-only">: planet.txt</span></a>
+        </p>
+        <ul class="points">
+          <li>A ray marcher picks each character by its brightness, and by its shape where an edge runs through the cell.</li>
+          <li>Most planets hide <b>five</b> signals to find on foot, each with something to tell about its world.</li>
+          <li>No dependencies and no build step.</li>
+        </ul>
+        <dl class="save-meta">
+          <div><dt>Built with</dt><dd>WebGL 2, one HTML file</dd></div>
+        </dl>
+      </div>
+      <div class="save-art">
+        <picture>
+          <source media="(width < 720px)" srcset="img/stills/planet-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/planet.png" width="682" height="709" loading="lazy" decoding="async" alt="">
+        </picture>
+      </div>
+      <figure class="save-show clip">
+        <video muted playsinline loop preload="none" width="640" height="360" poster="media/planet-run.jpg" data-src="media/planet-run.mp4" aria-label="planet.txt: from orbit down to the surface of a small planet, everything drawn in text characters"></video>
+        <button type="button" class="hold ctl"><span>Pause</span><span class="sr-only"> the footage</span></button>
+        <figcaption>From orbit to the ground</figcaption>
+      </figure>
+    </section>
+
     <!-- experience -->
-    <section class="screen" data-route="experience" aria-labelledby="experience">
+    <section class="screen" data-route="experience" data-color="experience" aria-labelledby="experience">
       <h2 class="screen-h" id="experience" tabindex="-1">Experience</h2>
-      <ol class="jobs">
-        <li>
-          <span class="when">May–Aug 2026</span>
-          <div>
-            <h3>AI/ML Research Intern</h3>
-            <p class="org">Air Force Research Laboratory (AFRL)</p>
-            <p>Designed and open-sourced a Python evaluation harness for a multi-agent, neuro-symbolic video search system that answers questions across distributed camera streams. Benchmarked vision-language models on 650K+ answers across a multi-GPU SLURM cluster: joint multi-camera reasoning beat per-camera summaries by up to 14 points. Exposed a text-only shortcut in a benchmark and built a filtered version where models score 5 to 10% without the video.</p>
-            <p class="links">
-              <a class="ctl" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">GitHub<span class="sr-only">: AFRL multi-camera harness</span></a>
+      <ol class="entries jobs">
+        <li class="entry" data-object="go2">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-go2.png" width="176" height="176" loading="lazy" decoding="async" alt=""></span>
+          <div class="entry-text">
+            <div class="entry-head">
+              <h3>Research Assistant</h3>
+              <span class="when">Jan. 2023 – Aug. 2026</span>
+            </div>
+            <p class="org">Machine Intelligence Lab, UTRGV</p>
+            <ul class="points">
+              <li>Developed hierarchical control for Unitree Go2 quadruped and G1 humanoid robots, in which a vision-language model navigator commands reinforcement-learning locomotion policies; co-authored an accepted <b>IEEE ICMLA 2026</b> paper.</li>
+              <li>Trained Unitree G1 humanoid walking policies from motion-capture data with imitation learning in LocoMuJoCo (MuJoCo, JAX), debugging reward terms for joint tracking and motion smoothness.</li>
+              <li>Built Isaac Sim and MuJoCo simulation environments and trained PPO locomotion and navigation policies, adding state autoencoders that cut compute cost and sped up training.</li>
+            </ul>
+            <p class="entry-links">
+              <a class="act ctl" href="#research">The paper</a>
             </p>
           </div>
         </li>
-        <li>
-          <span class="when">Jan 2023&thinsp;–&thinsp;Aug 2026</span>
-          <div>
-            <h3>Research Assistant</h3>
-            <p class="org">Machine Intelligence Lab, UTRGV</p>
-            <p>Developed hierarchical control for simulated Unitree Go2 and G1 robots, in which a vision-language model navigator commands RL locomotion policies, and co-authored an accepted IEEE ICMLA 2026 paper on it. Trained G1 humanoid walking policies from motion-capture data with imitation learning in LocoMuJoCo (MuJoCo, JAX). Built Isaac Sim and MuJoCo environments and trained PPO locomotion and navigation policies, adding state autoencoders that cut compute cost and sped up training.</p>
+        <li class="entry" data-object="camera">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-camera.png" width="176" height="176" loading="lazy" decoding="async" alt=""></span>
+          <div class="entry-text">
+            <div class="entry-head">
+              <h3>AI/ML Research Intern</h3>
+              <span class="when">May 2026 – Aug. 2026</span>
+            </div>
+            <p class="org">Air Force Research Laboratory (AFRL)</p>
+            <ul class="points">
+              <li>Designed and open-sourced a Python evaluation harness for a multi-agent, neuro-symbolic video search system that answers questions across distributed camera streams.</li>
+              <li>Benchmarked vision-language models on <b>650K+</b> answers across a multi-GPU SLURM cluster, showing that joint multi-camera reasoning beats per-camera summaries by up to <b>14</b> points.</li>
+              <li>Exposed a text-only shortcut in a benchmark and built a filtered one where models score <b>5 to 10%</b> without video.</li>
+            </ul>
+            <p class="entry-links">
+              <a class="act ctl" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">Code<span class="sr-only">: AFRL multi-camera harness</span></a>
+            </p>
           </div>
         </li>
-        <li>
-          <span class="when">May 2025&thinsp;–&thinsp;Jun 2026</span>
-          <div>
-            <h3>Machine Learning Engineer Intern</h3>
+        <li class="entry" data-object="pylon">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-pylon.png" width="176" height="176" loading="lazy" decoding="async" alt=""></span>
+          <div class="entry-text">
+            <div class="entry-head">
+              <h3>Machine Learning Engineer Intern</h3>
+              <span class="when">May 2025 – June 2026</span>
+            </div>
             <p class="org">Idaho National Laboratory (INL)</p>
-            <p>Engineered a ResNet autoencoder to denoise smart-grid sensor signals for anomaly detection. Cut model training time by over 93% (30 days to 1–2 days) through signal preprocessing and parallel computing.</p>
+            <ul class="points">
+              <li>Engineered a ResNet autoencoder that denoises smart-grid sensor signals for anomaly detection.</li>
+              <li>Cut model training time by over <b>93%</b> (30 days to 1–2 days) through signal preprocessing and parallel computing.</li>
+            </ul>
           </div>
         </li>
-        <li>
-          <span class="when">Jan 2024&thinsp;–&thinsp;present</span>
-          <div>
-            <h3>Teaching Assistant and Graduate Co-Instructor</h3>
+        <li class="entry" data-object="book">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-book.png" width="176" height="176" loading="lazy" decoding="async" alt=""></span>
+          <div class="entry-text">
+            <div class="entry-head">
+              <h3>Teaching Assistant and Graduate Co-Instructor</h3>
+              <span class="when">Jan. 2024 – Present</span>
+            </div>
             <p class="org">The University of Texas Rio Grande Valley (UTRGV)</p>
-            <p>Co-taught CS 1101 (Intro to CS). Teaching assistant for the graduate Digital Image Processing course: labs and grading for 40+ students.</p>
+            <ul class="points">
+              <li>Co-taught CS 1101 (Intro to CS); TA for graduate Digital Image Processing (labs and grading for <b>40+</b> students).</li>
+            </ul>
           </div>
         </li>
-        <li>
-          <span class="when">Jun–Aug 2023</span>
-          <div>
-            <h3>Data Science Research Intern</h3>
+        <li class="entry" data-object="railway">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-railway.png" width="176" height="176" loading="lazy" decoding="async" alt=""></span>
+          <div class="entry-text">
+            <div class="entry-head">
+              <h3>Data Science Research Intern</h3>
+              <span class="when">June 2023 – Aug. 2023</span>
+            </div>
             <p class="org">University of California, Riverside</p>
-            <p>Applied spectral clustering to USDOT railway crossing accident records. Published at ASME JRC 2024.</p>
+            <ul class="points">
+              <li>Applied spectral clustering to USDOT railway crossing accident records; published at ASME JRC 2024.</li>
+            </ul>
+            <p class="entry-links">
+              <a class="act ctl" href="#work/railway">See the project</a>
+            </p>
           </div>
         </li>
       </ol>
-      <p class="after">
-        <a class="ctl" href="resume.html">Full résumé</a>
-      </p>
+      <h2 class="part-h" id="education">Education</h2>
+      <div class="entries schools">
+        <div class="entry" data-object="cap">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-cap.png" width="176" height="176" loading="lazy" decoding="async" alt=""></span>
+          <div class="entry-text">
+            <div class="entry-head">
+              <h3>The University of Texas Rio Grande Valley</h3>
+              <span class="when">Expected Dec. 2026</span>
+            </div>
+            <p class="org">M.S. in Computer Science (GPA: 3.79/4.00)</p>
+            <p class="org">B.S. in Computer Science (Aug. 2020 – May 2024)</p>
+          </div>
+        </div>
+      </div>
+      <h2 class="part-h" id="skills">Technical Skills</h2>
+      <div class="entries">
+        <div class="entry" data-object="chip">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-chip.png" width="176" height="176" loading="lazy" decoding="async" alt=""></span>
+          <dl class="entry-text skills">
+            <div><dt>Languages</dt><dd>Python, C++, Java, SQL</dd></div>
+            <div><dt>Robotics and simulation</dt><dd>Isaac Sim, Isaac Lab, MuJoCo, ROS&nbsp;2, Unitree Go2 and G1, NVIDIA Jetson Nano</dd></div>
+            <div><dt>RL and ML</dt><dd>PyTorch, JAX, RSL-RL, Stable-Baselines3, PPO, imitation learning, Hugging Face, OpenCV, YOLO</dd></div>
+            <div><dt>Software and HPC</dt><dd>Git/GitHub, CI, automated testing, Docker, Linux, SLURM (multi-GPU), FastAPI, WebSockets</dd></div>
+          </dl>
+        </div>
+      </div>
     </section>
 
     <!-- research -->
-    <section class="screen" data-route="research" aria-labelledby="research">
-      <h2 class="screen-h" id="research" tabindex="-1">Research &amp;&nbsp;Publications</h2>
-      <p class="lede">Two threads. The first is navigation for legged robots: the ICMLA paper, then a follow-up on search and memory. The second, begun at the Air Force Research Laboratory, asks when fusing the views of several cameras helps a vision-language model.</p>
-
-      <h3 class="fig-h" id="h-pubs">Publications</h3>
-      <ol class="rows pubs" aria-labelledby="h-pubs">
-        <li>
-          <span class="venue">IEEE ICMLA 2026</span>
-          <p class="t">
-            <a class="ctl" href="papers/lugo-icmla-2026.pdf?v=2" rel="noopener">Vision–Language Guided Quadruped Navigation with Reinforcement Learning Control</a>
-            <span class="note">Accepted, co-author</span>
-            <span class="doi">DOI 10.1109/ICMLA69890.2026.00094<span class="sep">, </span><span class="nw">© 2026 IEEE</span></span>
+    <section class="screen" data-route="research" data-color="research" aria-labelledby="research">
+      <h2 class="screen-h" id="research" tabindex="-1">Research and Publications</h2>
+      <article class="lead" data-object="go2-stand">
+        <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/lead.png" width="520" height="420" loading="lazy" decoding="async" alt=""></span>
+        <div class="lead-text">
+          <p class="venue">IEEE ICMLA 2026, accepted</p>
+          <h3>Vision–Language Guided Quadruped Navigation with Reinforcement Learning Control</h3>
+          <p class="lead-line">A frozen vision-language model looks through the robot’s camera and says where to walk. A learned policy does the walking. Reading the model’s bounding box, and not its opinion, is what makes it stop in time.</p>
+          <p class="note">Co-author. DOI 10.1109/ICMLA69890.2026.00094, <span class="nw">© 2026 IEEE</span></p>
+          <p class="entry-links">
+            <a class="act main ctl" href="papers/lugo-icmla-2026.pdf?v=2" rel="noopener">Read the paper</a>
+            <a class="act ctl" href="https://github.com/Wavy-Hec/VLM" rel="noopener">Code<span class="sr-only">: VLM navigation</span></a>
+            <a class="act ctl" href="#work/vlm">See the project</a>
+          </p>
+        </div>
+      </article>
+      <div class="results" id="results" data-color="research">
+        <h3 class="fig-h" id="h-results">What the paper found</h3>
+        <figure>
+          <div class="res-tabs" role="tablist" aria-labelledby="h-results">
+            <button type="button" role="tab" id="res-tab-stop" aria-selected="true" aria-controls="res-panel"><span>Stop rule</span></button>
+            <button type="button" role="tab" id="res-tab-steering" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Steering</span></button>
+            <button type="button" role="tab" id="res-tab-passes" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Passes</span></button>
+            <button type="button" role="tab" id="res-tab-rate" aria-selected="false" aria-controls="res-panel" tabindex="-1"><span>Update rate</span></button>
+          </div>
+          <div class="res-panel" id="res-panel" role="tabpanel" aria-labelledby="res-tab-stop" tabindex="0">
+            <div class="res-finding" aria-hidden="true">
+              <p class="on"><span>Asked directly when to stop, the VLM succeeded in 8&nbsp;to&nbsp;14% of runs.</span> <span>Reading the bottom edge of its bounding box: 79&nbsp;to&nbsp;86%.</span></p>
+              <p><span>A continuous heading beat five discrete&nbsp;choices,</span> <span>most of all in the hard scenarios.</span></p>
+              <p><span>Three sub-prompts steer a little better.</span> <span>One prompt stops a little better.</span></p>
+              <p><span>Asking the VLM every 20&nbsp;steps, not 50, barely changes steering.</span> <span>Stopping in the hard scenarios rises from 43.8&nbsp;to&nbsp;51.7%.</span></p>
+            </div>
+            <div class="res-chart">
+              <p class="res-legend" aria-hidden="true">
+                <span class="res-key"><canvas></canvas><span>Bounding box</span></span>
+                <span class="res-key"><canvas></canvas><span>Direct</span></span>
+              </p>
+              <div class="res-plots" aria-hidden="true">
+                <div class="res-plot"><canvas></canvas></div>
+                <div class="res-plot" hidden><canvas></canvas></div>
+              </div>
+              <div class="res-table">
+                <table>
+                  <caption>Asked directly when to stop, the VLM succeeded in 8 to 14% of runs. Reading the bottom edge of its bounding box: 79 to 86%.</caption>
+                  <thead>
+                    <tr><th scope="col">Scenarios</th><th scope="col">Stopping success, bounding box</th><th scope="col">Stopping success, direct</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row">Easy, <span class="nw">18 scenarios</span></th><td>82.2%</td><td>14.4%</td></tr>
+                    <tr><th scope="row">Moderate, <span class="nw">12 scenarios</span></th><td>86.4%</td><td>8.2%</td></tr>
+                    <tr><th scope="row">Hard, <span class="nw">30 scenarios</span></th><td>78.9%</td><td>10.9%</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="res-note">
+              <p class="on">Success: the robot stops within 2&nbsp;m of the target without hitting it</p>
+              <p>Success: the robot gets within 3&nbsp;m of the target without hitting another object</p>
+              <p>Multi-pass: three <span class="nw">sub-prompts</span>, for scene understanding, steering, and stop</p>
+              <p>Stopping success here averages both stop rules, so it sits below the bounding box alone</p>
+            </div>
+          </div>
+          <figcaption>
+            <span class="cl">IEEE ICMLA 2026, Figs. 4–7</span><span class="sep">; </span>
+            <span class="cl">60 scenarios, 10 runs each</span>
+          </figcaption>
+        </figure>
+      </div>
+      <h3 class="part-h" id="papers">Earlier papers</h3>
+      <ol class="papers" aria-labelledby="papers">
+        <li class="paper" data-object="chemo">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/paper-chemo.png" width="380" height="190" loading="lazy" decoding="async" alt=""></span>
+          <p class="venue">ICICT 2025</p>
+          <h3>Personalized Chemotherapy Dosing Through Offline Reinforcement Learning</h3>
+          <p class="note">First author. A Decision Transformer learns dosing from offline patient data.</p>
+          <p class="entry-links">
+            <a class="act ctl" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Read the paper<span class="sr-only">: chemotherapy dosing</span></a>
+            <a class="act ctl" href="#work/chemo">See the project<span class="sr-only">: chemotherapy dosing</span></a>
           </p>
         </li>
-        <li>
-          <span class="venue">ICICT 2025</span>
-          <p class="t">
-            <a class="ctl" href="https://link.springer.com/chapter/10.1007/978-981-96-6429-0_39" rel="noopener">Personalized Chemotherapy Dosing Through Offline Reinforcement Learning</a>
-            <span class="note">First author</span>
+        <li class="paper" data-object="pylon">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/paper-pylon.png" width="380" height="190" loading="lazy" decoding="async" alt=""></span>
+          <p class="venue">ICICT 2025</p>
+          <h3>Offline Reinforcement Learning Approaches for Safe and Effective Smart Grid Control</h3>
+          <p class="note">Co-author. Control learned from recorded data, without experimenting on a live grid.</p>
+          <p class="entry-links">
+            <a class="act ctl" href="https://par.nsf.gov/servlets/purl/10673002" rel="noopener">Read the paper<span class="sr-only">: smart grid control</span></a>
           </p>
         </li>
-        <li>
-          <span class="venue">ICICT 2025</span>
-          <p class="t">
-            <a class="ctl" href="https://par.nsf.gov/servlets/purl/10673002" rel="noopener">Offline Reinforcement Learning Approaches for Safe and Effective Smart Grid Control</a>
-          </p>
-        </li>
-        <li>
-          <span class="venue">ASME JRC 2024</span>
-          <p class="t">
-            <a class="ctl" href="https://scholarworks.utrgv.edu/me_fac/354/" rel="noopener">Spectral Clustering in Railway Crossing Accidents Analysis</a>
-            <span class="note"><a class="ctl" href="https://github.com/Wavy-Hec/railway-accident-clustering" rel="noopener">Code<span class="sr-only">: railway crossing accidents</span></a></span>
+        <li class="paper" data-object="railway">
+          <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/paper-railway.png" width="380" height="190" loading="lazy" decoding="async" alt=""></span>
+          <p class="venue">ASME JRC 2024</p>
+          <h3>Spectral Clustering in Railway Crossing Accidents Analysis</h3>
+          <p class="note">Which US railway companies have crossing accidents alike, and what sets them apart.</p>
+          <p class="entry-links">
+            <a class="act ctl" href="https://scholarworks.utrgv.edu/me_fac/354/" rel="noopener">Read the paper<span class="sr-only">: railway crossing accidents</span></a>
+            <a class="act ctl" href="#work/railway">See the project<span class="sr-only">: railway crossing accidents</span></a>
           </p>
         </li>
       </ol>
-      <p class="after">
-        <a class="ctl" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Full list on Google Scholar</a>
-      </p>
+      <h3 class="part-h" id="in-progress">In progress</h3>
+      <div class="entry" data-object="camera">
+        <span class="entry-art" aria-hidden="true"><img class="still" src="img/stills/entry-camera.png" width="176" height="176" loading="lazy" decoding="async" alt=""></span>
+        <div class="entry-text">
+          <div class="entry-head"><h3>Many cameras, one question</h3></div>
+          <p>When several cameras watch one scene, should a vision-language model see all the views at once, or describe each one and reason over the words? I began this at the Air Force Research Laboratory, and a manuscript is in preparation.</p>
+          <p class="entry-links">
+            <a class="act ctl" href="https://github.com/Wavy-Hec/MultiCam" rel="noopener">Code<span class="sr-only">: multi-camera evaluation</span></a>
+            <a class="act ctl" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">All papers on Google Scholar</a>
+          </p>
+        </div>
+      </div>
     </section>
 
     <!-- about -->
-    <section class="screen" data-route="about" aria-labelledby="about">
+    <section class="screen" data-route="about" data-color="about" aria-labelledby="about">
       <h2 class="screen-h" id="about" tabindex="-1">About</h2>
       <div class="about-top">
         <figure class="print">
@@ -870,8 +1075,13 @@
               <small>M.S. Computer Science, UTRGV, expected December&nbsp;2026 <span class="cl">Robotics and reinforcement learning</span></small>
             </div>
             <div class="cols">
-              <p class="brand">Open to full-time roles and PhD opportunities. The fastest way is email: <a class="mail ctl" href="mailto:hlugo576@gmail.com">hlugo576@gmail.com</a></p>
-              <div><h4>Contact</h4><ul><li><a class="ctl" href="mailto:hlugo576@gmail.com">Email</a></li><li><a class="ctl" href="https://linkedin.com/in/hector-lugo-3rd" rel="noopener">LinkedIn</a></li><li><a class="ctl" href="https://github.com/Wavy-Hec" rel="noopener">GitHub</a></li><li><a class="ctl" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Google Scholar</a></li></ul></div>
+              <p class="brand">Open to full-time roles and PhD opportunities. Email is the fastest way to reach me.</p>
+              <ul>
+                <li><a class="act main ctl" href="mailto:hlugo576@gmail.com">hlugo576@gmail.com</a></li>
+                <li><a class="act ctl" href="https://linkedin.com/in/hector-lugo-3rd" rel="noopener">LinkedIn</a></li>
+                <li><a class="act ctl" href="https://github.com/Wavy-Hec" rel="noopener">GitHub</a></li>
+                <li><a class="act ctl" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Google Scholar</a></li>
+              </ul>
             </div>
             <div class="legal">
               <span>© 2026 Hector Lugo III</span>
@@ -883,10 +1093,27 @@
 
       <div class="ridge" aria-hidden="true"></div>
     </section>
+
+    <!-- résumé: js/resume.js fills it from the screens above -->
+    <section class="screen" data-route="resume" data-color="resume" aria-labelledby="resume">
+      <nav class="resume-index" aria-label="Résumé sections">
+        <a class="act main ctl" href="Hector_Lugo_III_Resume.pdf">Download PDF</a>
+      </nav>
+      <div class="resume-page">
+        <h2 class="screen-h" id="resume" tabindex="-1"><span class="sr-only">Résumé: </span>Hector Lugo III</h2>
+        <p class="resume-contact">
+          <a class="ctl" href="mailto:hlugo576@gmail.com">hlugo576@gmail.com</a>
+          <a class="ctl" href="https://linkedin.com/in/hector-lugo-3rd" rel="noopener">LinkedIn</a>
+          <a class="ctl" href="https://github.com/Wavy-Hec" rel="noopener">GitHub</a>
+          <a class="ctl" href="https://scholar.google.com/citations?user=Z-sAdqMAAAAJ&amp;hl=en" rel="noopener">Google Scholar</a>
+        </p>
+      </div>
+    </section>
   </main>
 
   <footer class="band bottom">
     <p class="band-where"></p>
+    <p class="band-keys" aria-hidden="true"><span><kbd>Arrows</kbd> move</span> <span><kbd>Enter</kbd> opens</span> <span><kbd>Esc</kbd> goes back</span></p>
     <button type="button" class="pause ctl" hidden><span>Pause</span><span class="sr-only"> the motion</span></button>
   </footer>
 

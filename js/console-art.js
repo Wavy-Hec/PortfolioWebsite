@@ -41,11 +41,12 @@
   const TRIAL_MS = 1000;
   const SLOW_FRAME_MS = 60;
   // the stills of the art's pools and boxes (tools/make-stills.js), and not the reel's poster
-  const STILLS = '.pool .still, .slot-art .still, .save-art > picture .still, .stage .still';
+  const STILLS =
+    '.pool .still, .slot-art .still, .entry-art .still, .save-art > picture .still, .stage .still';
   const PAUSED_KEY = 'ambient-paused';
   // the addresses js/solids.js and the gate in index.html ask for, so that nothing loads twice
-  const SOLIDS_FILE = 'media/solids.bin?v=2';
-  const SCRIPTS = ['js/lattice.js?v=10', 'js/solids.js?v=3'];
+  const SOLIDS_FILE = 'media/solids.bin?v=3';
+  const SCRIPTS = ['js/lattice.js?v=11', 'js/solids.js?v=4'];
   // js/lattice.js must ask for the same
   const CONTEXT = {
     alpha: false,
@@ -128,9 +129,12 @@
   }
 
   // light runs from 0 at rest to 1 when chosen; awake is its seconds of motion since its last rest
-  function actorOf(object) {
+  function actorOf(object, k) {
+    // the art's colors are numbered from 1, in the order the scene gives its objects
+    const tint = k + 1;
     return {
       ...object,
+      tint,
       mesh: solids && solids.get(object.name),
       box: null,
       shift: { x: 0, y: 0 },
@@ -143,6 +147,7 @@
         mesh: null,
         rect: { x: 0, y: 0, w: 0, h: 0 },
         view: { yawDeg: 0, pitchDeg: 0, distance: 0, fovDeg: 0 },
+        tint,
         gain: 0,
         ceiling: 1,
         settled: false,
@@ -224,7 +229,8 @@
   const shownGoal = actor => (scene.solo ? actor.target : 1);
   const arriving = actor => actor.light !== lightGoal(actor) || actor.shown !== shownGoal(actor);
 
-  const moves = actor => actor.turns || (actor.rocks && actor.target === 1) || arriving(actor);
+  const lively = actor => (actor.turns || actor.rocks) && actor.target === 1;
+  const moves = actor => lively(actor) || arriving(actor);
 
   const rockOf = actor =>
     window.SOLIDS.ROCK_DEG *
@@ -235,10 +241,12 @@
     const coming = (scene.solo && actors.find(actor => actor.target === 1)) || actors[0];
     if (!coming) return;
     const going = Math.max(0, ...actors.map(actor => (actor === coming ? 0 : actor.shown)));
-    if (!cloudFrom || (!going && coming.shown === 1)) cloudFrom = coming.place;
-    fog.place.set(cloudFrom);
+    if (!cloudFrom || (!going && coming.shown === 1)) cloudFrom = coming;
+    fog.place.set(cloudFrom.place);
     fog.place.set(coming.place, 2);
-    fog.swap = cloudFrom === coming.place ? 0 : (1 - going + coming.shown) / 2;
+    fog.from = cloudFrom.tint;
+    fog.to = coming.tint;
+    fog.swap = cloudFrom === coming ? 0 : (1 - going + coming.shown) / 2;
   }
 
   function draw(now) {
@@ -328,8 +336,8 @@
   addEventListener('gameopen', pauseTrial);
 
   function wake(dt) {
-    for (const actor of actors) {
-      if (actor.turns || (actor.rocks && actor.target === 1)) actor.awake += dt;
+    for (const actor of actors.filter(lively)) {
+      actor.awake += dt;
       if (actor.turns) heading += TURN_DEG_PER_S * smoothstep(0, turnEase, actor.awake) * dt;
     }
   }
@@ -383,6 +391,7 @@
     scene = window.SCENES.of(route);
     resized.observe(scene.screen);
     actors = scene.objects.map(actorOf);
+    lattice.tint(actors.map(actor => actor.color));
     cloudFrom = null;
     turnEase = EASE_IN_S;
     const same = kept && actors.find(actor => actor.name === kept.name && actor.target === 1);
@@ -470,7 +479,7 @@
     'error',
     ({ target }) => {
       if (target instanceof HTMLImageElement && target.matches(STILLS)) {
-        target.closest('.pool, .stage, .save-art, .slot-art').classList.add('bare');
+        target.closest('.pool, .stage, .save-art, .slot-art, .entry-art').classList.add('bare');
       }
     },
     true,
@@ -508,9 +517,9 @@
     });
     lattice.onRestored(() => clearTimeout(lostTimer));
     canvas.hidden = false;
-    showPause();
     resized.observe(scroller);
     stage(C.route());
+    showPause();
     watchRatio();
     document.fonts.addEventListener('loadingdone', () => layout());
     lattice.ready.then(linked);
@@ -555,16 +564,18 @@
 
   let asked = false;
 
+  // Pause stands only where something moves by itself
   function showPause() {
     const demo = document.querySelector(`[data-route="${C.route()}"] .save-art.demo`);
-    pause.hidden = S.REDUCED || !(lattice || demo);
+    const art = lattice && scene && (pool || actors.some(actor => actor.box && lively(actor)));
+    pause.hidden = S.REDUCED || !(art || demo);
   }
 
   function arrive(route) {
+    if (lattice) stage(route);
     showPause();
-    if (lattice) {
-      stage(route);
-    } else if (onStills()) {
+    if (lattice) return;
+    if (onStills()) {
       showStills(route);
     } else if (!asked && window.SCENES.has(route)) {
       asked = true;
@@ -665,9 +676,9 @@
     refresh();
   });
   C.on('enter', /^/, arrive);
-  C.on('select', 'work', slug => {
+  C.on('select', /^(work)?$/, key => {
     for (const actor of actors) {
-      const chosen = actor.name === slug;
+      const chosen = actor.key === key;
       if (chosen && !(scene.solo ? actor.shown : actor.light)) actor.awake = 0;
       actor.target = chosen ? 1 : 0;
     }

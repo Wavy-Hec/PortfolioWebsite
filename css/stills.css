@@ -1,16 +1,18 @@
 /* Pictures of the art (tools/make-stills.js), for no scripting and wherever the art cannot run
    (html.stills) */
-html.js:not(.stills) :is(.pool, .slot-art, .stage, .save-art > picture) .still,
+html.js:not(.stills) :is(.pool, .slot-art, .entry-art, .stage, .save-art > picture) .still,
+html.js .pool > picture:not(.on),
 html.js .save-art.demo > picture {
   display: none;
 }
 
 /* a pool or a slot holds its whole picture, as large as the box allows */
 .pool,
-.slot-art {
+.slot-art,
+.entry-art {
   position: relative;
 }
-:is(.pool, .slot-art, .stage) .still {
+:is(.pool, .slot-art, .entry-art, .stage) .still {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -76,4 +78,11 @@ html.stills .stage {
 html.stills :is(.pool, .stage, .save-art).bare,
 html.stills:has(section.screen:not([hidden]) :is(.stage, .save-art).bare) .count {
   display: none;
+}
+
+/* a phone's page of entries is longer than one canvas can be, so it always shows their pictures */
+@media (width < 720px) and (height >= 480px) {
+  html.js .entry-art .still {
+    display: block;
+  }
 }
