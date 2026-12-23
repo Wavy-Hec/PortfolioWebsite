@@ -512,7 +512,8 @@ a.skip:focus-visible {
 section.screen[data-route=''] {
   display: grid;
   align-content: center;
-  --step: clamp(2.75rem, 20vh - 5.5rem, 4rem);
+  --step: clamp(2.75rem, 20vh - 5.8rem, 4rem);
+  --letters: min(var(--t-item), var(--step) / 1.3);
 }
 .pool {
   height: clamp(7.5rem, 30vh, 18.75rem);
@@ -593,10 +594,13 @@ section.screen[data-route=''] {
 @media (hover: hover) and (pointer: fine) {
   html.js .menu ul {
     position: relative;
-    padding-bottom: calc(var(--step) - 1.1 * var(--t-item) + 2 * 1.55 * var(--t-body));
+    padding-bottom: calc(var(--step) - 1.1 * var(--letters) + 2 * 1.55 * var(--t-body));
   }
   html.js .menu li + li {
-    margin-top: calc(var(--step) - 1.1 * var(--t-item));
+    margin-top: calc(var(--step) - 1.1 * var(--letters));
+  }
+  html.js .item {
+    font-size: var(--letters);
   }
   html.js .item:not(.is-selected) {
     color: var(--ink-dim);
@@ -1197,6 +1201,11 @@ html.held .role-data > .is-selected {
 .role-data p + p {
   margin-top: 0.75rem;
 }
+@media (pointer: coarse) {
+  html.js .jobs .role-text .links {
+    margin-top: 1.25rem;
+  }
+}
 /* without scripting each role reads as a block: dates, title, place, description */
 .jobs > li > .when,
 .jobs .org {
@@ -1264,10 +1273,13 @@ html:not(.js) .jobs > li {
 .pubs .t {
   max-width: 62ch;
 }
-/* inline, so the venue sits on the first line of a title that wraps */
+/* inline, so the venue sits on the first line of a title that wraps; underlined, as a paper's title
+   alone reads as a heading */
 .pubs .t > .ctl {
   --ctl-rest: var(--ink);
   display: inline;
+  text-decoration: underline var(--fog-lit) 1px;
+  text-underline-offset: 0.25em;
 }
 .pubs .note,
 .pubs .doi {
@@ -1278,15 +1290,20 @@ html:not(.js) .jobs > li {
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
-/* on touch titles reach 11 px past their letters; words near them stay out of a tap's 10 px pull */
+/* on touch a title reaches 11 px past its letters, over its own venue and note but short of a link
+   under it; the room between papers keeps each one's lines together */
 @media (pointer: coarse) {
   .pubs .t > .ctl {
     padding-block: 11px;
   }
   .pubs li {
-    row-gap: 16px;
+    row-gap: 0.25rem;
+    padding: 1rem 0;
   }
   .pubs .note {
+    margin-top: 0.375rem;
+  }
+  .pubs .note:has(a) {
     margin-top: 21px;
   }
 }
@@ -1314,8 +1331,16 @@ html:not(.js) .jobs > li {
   /* never drawn past the photograph's own 660 pixels */
   width: min(660px, (var(--area) - 2 * var(--pad) - 4rem) * 660 / 933);
   min-height: 0;
-  /* the print's average brightness held under about 40% */
-  filter: brightness(0.66);
+  filter: brightness(0.56);
+}
+/* a phone crops it to the hiker and the canyon, so his first words show with it */
+@media (width < 720px) {
+  .print img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: 50% 78%;
+  }
 }
 .print figcaption {
   margin-top: 0.5rem;
@@ -1331,8 +1356,9 @@ html:not(.js) .jobs > li {
 }
 .foot {
   display: grid;
-  gap: 1.5rem;
-  margin-top: 1.5rem;
+  gap: 1.25rem;
+  max-width: 62ch;
+  margin-top: clamp(1.5rem, 4vh, 2.5rem);
 }
 .sign h3 {
   color: var(--ink-hi);
@@ -1386,15 +1412,11 @@ html:not(.js) .jobs > li {
 .freq {
   margin-left: auto;
 }
-@media (width >= 1025px) {
+@media (width >= 1025px) and (aspect-ratio >= 1) {
   .about-top {
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: var(--column-gap);
     align-items: start;
-  }
-  .cols {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--column-gap);
   }
 }
 

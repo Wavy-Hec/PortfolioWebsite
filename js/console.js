@@ -153,8 +153,7 @@
     if (hadFocus) chosen.focus({ preventScroll: true });
   }
 
-  // the roles as the window shows them: in place, all closed and none lit until a key lights one,
-  // as on touch, or beside the list with one chosen
+  // in place under their titles, none lit until a key lights one, or beside the list with one chosen
   function placeRoles() {
     for (const role of roles.items) {
       const text = descriptions.get(role);
@@ -162,7 +161,8 @@
       role.removeAttribute('aria-expanded');
       text.hidden = true;
       role.setAttribute('aria-controls', inPlace() ? text.id : roleData.id);
-      if (inPlace()) setOpen(role, false);
+      // the first stands open, which shows that the others can
+      if (inPlace()) setOpen(role, role === roles.items[0]);
     }
     roleData.hidden = true;
     if (inPlace()) unselect(roles);
