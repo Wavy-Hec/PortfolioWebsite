@@ -1,6 +1,6 @@
-/* Pictures of the art (tools/make-stills.js), for no scripting and wherever the art cannot run
-   (html.stills) */
-html.js:not(.stills) :is(.pool, .slot-art, .entry-art, .stage, .save-art > picture) .still,
+/* Pictures of the art (tools/make-stills.js): the entries of Experience and Research always have
+   theirs, and the rest show where the art cannot run (html.stills) or without scripting */
+html.js:not(.stills) :is(.pool, .slot-art, .lead .entry-art, .stage, .save-art > picture) .still,
 html.js .pool > picture:not(.on),
 html.js .save-art.demo > picture {
   display: none;
@@ -25,19 +25,35 @@ html.js .save-art.demo > picture {
     left: calc(-1 * var(--gutter));
     top: 50%;
     z-index: -1;
-    width: calc(100% + var(--gutter));
+    width: calc(100% + var(--gutter) + var(--column-gap));
     max-width: none;
     height: var(--area);
     translate: 0 -50%;
   }
 }
+/* an entry's is 24 px wider than its box all round, for the glow to die away in; on a wide screen
+   the box is 232 px by 192, which leaves every square whole */
+:is(.entry, .paper) > .entry-art .still {
+  inset: -12.5% -10.345%;
+  width: 120.69%;
+  max-width: none;
+  height: 125%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
+}
 .save-art > picture .still {
   width: 100%;
   height: auto;
 }
-html.stills .save-art:not(.demo) {
-  display: flex;
-  flex-direction: column;
+@media (width < 1025px) {
+  html.stills .save-art:not(.demo) {
+    display: flex;
+    flex-direction: column;
+  }
 }
 html.stills .save-art > picture {
   display: contents;
@@ -80,9 +96,9 @@ html.stills:has(section.screen:not([hidden]) :is(.stage, .save-art).bare) .count
   display: none;
 }
 
-/* a phone's page of entries is longer than one canvas can be, so it always shows their pictures */
+/* a phone's canvas holds one pool to a screen, and Research's would be a page long */
 @media (width < 720px) and (height >= 480px) {
-  html.js .entry-art .still {
+  html.js:not(.stills) .lead .entry-art .still {
     display: block;
   }
 }

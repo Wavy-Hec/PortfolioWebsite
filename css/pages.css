@@ -67,7 +67,7 @@ section.screen > .part-h {
     align-items: start;
   }
   .entry-art {
-    aspect-ratio: 1;
+    aspect-ratio: 29 / 24;
   }
   .entry-text > .points,
   .entry-text > p {
@@ -82,14 +82,11 @@ section.screen > .part-h {
 /* a line of text keeps its length on a wide display, and the art takes what is left */
 @media (width >= 1025px) {
   .entry:has(> .entry-art) {
-    grid-template-columns: clamp(10rem, 16vw, 16rem) minmax(0, 54rem);
+    grid-template-columns: 14.5rem minmax(0, 54rem);
     column-gap: clamp(2rem, 4.5vw, 5rem);
   }
   .entries > .entry + .entry {
     margin-top: 1.5rem;
-  }
-  .entry-art {
-    aspect-ratio: 6 / 5;
   }
   .entry-text {
     padding-top: 0.75rem;
@@ -104,7 +101,7 @@ section.screen > .part-h {
   .entry-art {
     float: right;
     width: 4.5rem;
-    height: 4.5rem;
+    aspect-ratio: 29 / 24;
     margin: -0.25rem -0.25rem 0.25rem 0.75rem;
   }
   .entry-head {
@@ -152,6 +149,7 @@ section.screen > .part-h {
     float: none;
     width: auto;
     height: 11rem;
+    aspect-ratio: auto;
     margin: 0 calc(-1 * var(--gutter));
   }
 }
@@ -189,10 +187,9 @@ section.screen > .part-h {
 }
 @media (width >= 720px) {
   .paper .entry-art {
-    align-self: stretch;
-    height: 11.5rem;
+    width: 14.5rem;
+    max-width: 100%;
     margin-bottom: 0.75rem;
-    aspect-ratio: auto;
   }
 }
 @media (width >= 900px) {

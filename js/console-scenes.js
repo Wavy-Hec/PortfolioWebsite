@@ -169,18 +169,18 @@
     };
   }
 
-  // a phone shows the entries' stills, since its page is longer than one canvas can be
+  // the lead paper's robot turns beside it; the other entries' pictures never move, so they are
+  // stills, as the robot's is on a phone
   function entries(screen) {
-    const held = C.POOLED.matches ? [] : [...screen.querySelectorAll('[data-object]')];
-    const lead = held.find(el => el.matches('.lead'));
-    const boxIn = el => boxOf(el.querySelector('.entry-art'));
+    const entry = C.POOLED.matches ? null : screen.querySelector('[data-live]');
+    const leads = Boolean(entry) && entry.matches('.lead');
     return {
-      objects: held.map(el => object(el, { turns: el === lead })),
+      objects: entry ? [object(entry, { turns: leads })] : [],
       place() {
-        const room = lead && boxIn(lead);
-        const pool = room && poolIn(room);
-        const square = pool && squareIn(pool);
-        return { pool, boxes: held.map(el => (el === lead ? square : boxIn(el))) };
+        const room = entry && boxOf(entry.querySelector('.entry-art'));
+        if (!room) return { pool: null, boxes: [null] };
+        const pool = leads ? poolIn(room) : null;
+        return { pool, boxes: [pool ? squareIn(pool) : room], foot: room.y + room.h };
       },
     };
   }

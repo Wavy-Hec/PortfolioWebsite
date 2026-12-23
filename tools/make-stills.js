@@ -1,6 +1,8 @@
 // Renders img/stills/ through the site's own art (js/lattice.js), at rest as reduced motion leaves
-// it: the menu's Go2 in its pool, each save in its slot in Work and in its pool, at a desktop's
-// width and at a phone's, at twice their pixels. The page shows them where the art cannot run.
+// it and at twice the pixels: the menu with each section chosen and every project, at a desktop's
+// width and at a phone's, and the objects beside Experience's entries and Research's papers. The
+// page always shows the entries' and has the projects' for the labels of its small discs; the rest
+// show where the art cannot run.
 //
 //   node tools/make-stills.js      (Node 22; Playwright and its Chromium: npm install playwright)
 'use strict';
@@ -16,12 +18,14 @@ const DPR = 2;
 // the widths the stills are shown at: a laptop's, and a phone's under its browser's bars
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 664 };
-// colors to a still: enough that the glow's steps do not show, few enough that every still
-// together stays under 600 KB; the menu's Go2 is lit the brightest and its glow reaches furthest
+// colors to a still, enough that the glow's steps do not show; the menu's objects are lit the
+// brightest and their glow reaches furthest
 const COLORS = 24;
-const MENU_COLORS = 48;
+const MENU_COLORS = 40;
 // on a phone the art's canvas fades out this far under its pool
 const FADE_REM = 1.5;
+// an entry's still reaches this far past its box, for the glow to die away in (css/stills.css)
+const MARGIN_PX = 24;
 const TYPES = {
   '.html': 'text/html',
   '.css': 'text/css',
@@ -92,6 +96,24 @@ function readArt({ x, y, w, h }) {
 function boxOf(selector) {
   const box = document.querySelector(selector).getBoundingClientRect();
   return { x: box.left, y: box.top, w: box.width, h: box.height };
+}
+
+// in the page: the names of a screen's entries' stills, each under its object's
+function entriesOf(route) {
+  const screen = document.querySelector(`[data-route="${route}"]`);
+  return [...screen.querySelectorAll('[data-object]')].map(entry =>
+    entry.matches('.lead') ? 'lead' : 'entry-' + entry.dataset.object,
+  );
+}
+
+// in the page: the screen's entry of that number is the one it draws, at the head of the page
+function drawEntry([route, k]) {
+  const screen = document.querySelector(`[data-route="${route}"]`);
+  const entries = [...screen.querySelectorAll('[data-object]')];
+  entries.forEach((entry, at) => {
+    entry.toggleAttribute('data-live', at === k);
+    entry.style.display = at === k ? '' : 'none';
+  });
 }
 
 // on a phone the art reaches the window's edges and on past the foot of its box, into its fade
@@ -221,6 +243,8 @@ async function open(browser, viewport, phone) {
       return route.abort();
     }
     const file = path.join(SITE, url.pathname === '/' ? 'index.html' : url.pathname);
+    // the page asks for the pictures this is about to make
+    if (!fs.existsSync(file)) return route.fulfill({ status: 404 });
     const type = TYPES[path.extname(file)] || 'application/octet-stream';
     return route.fulfill({ contentType: type, body: fs.readFileSync(file) });
   });
@@ -242,26 +266,33 @@ async function settle(page, act) {
 const go = (page, route) => settle(page, () => page.evaluate(r => CONSOLE.go(r), route));
 const press = (page, key) => settle(page, () => page.keyboard.press(key));
 
+const menuStill = route => (route === 'work' ? 'menu' : 'menu-' + route);
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  const slugs = [];
   let bytes = 0;
 
   const desk = await open(browser, DESKTOP, false);
-  slugs.push(
-    ...(await desk.evaluate(() =>
-      [...document.querySelectorAll('.slot')].map(slot => slot.dataset.slug),
-    )),
-  );
+  const { sections, slugs, pooled } = await desk.evaluate(() => ({
+    sections: [...document.querySelectorAll('.item')].map(item => item.hash.slice(1)),
+    slugs: [...document.querySelectorAll('.slot')].map(slot => slot.dataset.slug),
+    // the projects with footage or a figure in the large picture's place go without one
+    pooled: [...document.querySelectorAll('.slot')]
+      .map(slot => slot.dataset.slug)
+      .filter(slug => !document.querySelector(`[data-route="work/${slug}"] > .save-show`)),
+  }));
   // the menu's pool reaches past its box: from the window's edge to the type, between the bands
   const menu = await desk.evaluate(() => {
     const area = document.querySelector('main').getBoundingClientRect();
-    const pool = document.querySelector('.pool').getBoundingClientRect();
-    return { x: area.left, y: area.top, w: pool.right - area.left, h: area.height };
+    const type = document.getElementById('headline').getBoundingClientRect();
+    return { x: area.left, y: area.top, w: type.left - area.left, h: area.height };
   });
-  bytes += await save(desk, 'menu', menu, MENU_COLORS);
-  // each save at rest in its slot: the first while the second is lit
+  for (const [k, route] of sections.entries()) {
+    if (k) await press(desk, 'ArrowDown');
+    bytes += await save(desk, menuStill(route), menu, MENU_COLORS);
+  }
+  // each project at rest in its slot: the first while the second is lit
   await go(desk, 'work');
   for (const slug of slugs.slice(1)) {
     bytes += await save(
@@ -272,7 +303,7 @@ async function main() {
   }
   await press(desk, 'ArrowRight');
   bytes += await save(desk, 'work-' + slugs[0], await desk.evaluate(boxOf, '.slot-art'));
-  for (const slug of slugs) {
+  for (const slug of pooled) {
     await go(desk, 'work/' + slug);
     bytes += await save(
       desk,
@@ -280,16 +311,47 @@ async function main() {
       await desk.evaluate(boxOf, `[data-route="work/${slug}"] .save-art`),
     );
   }
+  // an object that stands on both screens is drawn once
+  const drawn = new Set();
+  for (const route of ['experience', 'research']) {
+    for (const [k, name] of (await desk.evaluate(entriesOf, route)).entries()) {
+      if (drawn.has(name)) continue;
+      drawn.add(name);
+      await go(desk, '');
+      await desk.evaluate(drawEntry, [route, k]);
+      await go(desk, route);
+      const box = await desk.evaluate(boxOf, `[data-route="${route}"] [data-live] .entry-art`);
+      const margin = name === 'lead' ? 0 : MARGIN_PX;
+      bytes += await save(desk, name, {
+        x: box.x - margin,
+        y: box.y - margin,
+        w: box.w + 2 * margin,
+        h: box.h + 2 * margin,
+      });
+    }
+  }
 
-  // on a phone Work's pool shows each save as its lit row does, and that is its save's head
+  // on a phone the shelves' pool shows each project as its lit row does, and that is its page's head
   const phone = await open(browser, PHONE, true);
   const band = selector => phone.evaluate(bandOf, [selector, FADE_REM]);
-  bytes += await save(phone, 'menu-phone', await band('.pool'));
+  for (const [k, route] of sections.entries()) {
+    if (k) await press(phone, 'ArrowDown');
+    bytes += await save(phone, menuStill(route) + '-phone', await band('.pool'));
+  }
   await go(phone, 'work');
   for (const [k, slug] of slugs.entries()) {
     if (k) await press(phone, 'ArrowDown');
     bytes += await save(phone, slug + '-phone', await band('.stage'));
   }
+
+  // a phone's lead paper has the menu's robot in Research's color
+  await phone.evaluate(() => {
+    const lead = getComputedStyle(document.querySelector('.lead'));
+    const { style } = document.querySelector('.item');
+    for (const name of ['--hue', '--tint']) style.setProperty(name, lead.getPropertyValue(name));
+  });
+  await go(phone, '');
+  bytes += await save(phone, 'lead-phone', await band('.pool'));
 
   await browser.close();
   console.log(`${bytes} bytes in all`);
