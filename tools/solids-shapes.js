@@ -1,5 +1,5 @@
 // The drawings tools/make-solids.js builds: each save's object and the seal as a distance field,
-// below 0 inside and turned to show its designed side to the lens, and the Go2's two headings. An
+// below 0 inside and turned to show its designed side to the lens, and how the robots stand. An
 // object that moves is drawn in parts, each with the point and the axis js/motion.js moves it about.
 'use strict';
 
@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const MOTION_FILE = path.join(__dirname, '..', 'js', 'motion.js');
-const { go2Pose, g1Pose, G1 } = (() => {
+const { ROBOT_LIGHT, go2Pose, go2Stance, g1Pose, duckPose } = (() => {
   const window = {};
   vm.runInNewContext(fs.readFileSync(MOTION_FILE, 'utf8'), { window }, { filename: MOTION_FILE });
   return window.MOTION;
@@ -265,102 +265,6 @@ function bar(x, y, z, a, b, w, d) {
   return box(along, across, z - a[2], (length + w) / 2, w / 2, d / 2, 0.02);
 }
 
-// a field hung from the joint at [jx, jy], leaning forward by lean radians from straight down
-function hung(field, [jx, jy], lean) {
-  const c = Math.cos(lean);
-  const s = Math.sin(lean);
-  return (x, y, z) => field((x - jx) * c + (y - jy) * s, (y - jy) * c - (x - jx) * s, z);
-}
-
-// the Unitree G1 in mid-stride toward +x, its right side toward +z: a visored head over a chest
-// that narrows to the waist, round motors at its joints and tapering limbs between them. The hips
-// stand as high as the lower leg reaches
-const G1_PARTS = (() => {
-  const { right, left } = g1Pose();
-  const HIP_OUT = 0.088;
-  const SHOULDER_OUT = 0.222;
-  const ARM = 0.155;
-  const SOLE = 0.052;
-  const reach = leg => G1.thigh * Math.cos(leg.thigh) + G1.shin * Math.cos(leg.shin);
-  const hipY = Math.max(reach(right), reach(left)) + SOLE;
-  const shoulderY = hipY + 0.305;
-  const headY = hipY + 0.445;
-  const head = (x, y, z) => box(x + 0.004, y - headY, z, 0.074, 0.088, 0.068, 0.058);
-  const visor = (x, y, z) =>
-    Math.max(
-      head(x, y, z) - 0.012,
-      0.016 - x,
-      (Math.hypot(z / 0.054, (y - headY + 0.006) / 0.068) - 1) * 0.05,
-    );
-  const torso = (x, y, z) => {
-    const az = Math.abs(z);
-    const up = clamp((y - hipY - 0.12) / 0.22, 0, 1);
-    const chest = box(x + 0.006, y - hipY - 0.235, z, 0.082, 0.118, 0.115 + 0.06 * up, 0.045);
-    return Math.min(
-      head(x, y, z),
-      cylinder(x, y - hipY - 0.355, z, 0.034, 0.03, 0.01),
-      chest,
-      cylinder(x, y - hipY - 0.1, z, 0.056, 0.05, 0.02),
-      box(x, y - hipY - 0.015, z, 0.064, 0.05, 0.075, 0.035),
-      cylinder(x, az - 0.185, y - shoulderY, 0.058, 0.045, 0.015),
-    );
-  };
-  const below = ([jx, jy], length, lean) => [
-    jx + length * Math.sin(lean),
-    jy - length * Math.cos(lean),
-  ];
-  const thigh = (x, y, z) =>
-    Math.min(
-      limb(x, y, z, [0, 0], [0, -G1.thigh], 0.06, 0.048),
-      cylinder(x, z, y, 0.066, 0.05, 0.015),
-    );
-  const shin = (x, y, z) =>
-    Math.min(
-      limb(x, y, z, [0, -0.02], [0, -G1.shin], 0.047, 0.034),
-      cylinder(x, z, y, 0.056, 0.05, 0.015),
-    );
-  const foot = (x, y, z) => box(x - 0.042, y + 0.03, z, 0.1, 0.022, 0.043, 0.018);
-  const upper = (x, y, z) => limb(x, y, z, [0, 0], [0, -ARM], 0.05, 0.042);
-  const fore = (x, y, z) =>
-    Math.min(
-      limb(x, y, z, [0, 0], [0, -0.15], 0.043, 0.034),
-      limb(x, y, z, [0, -0.165], [0.008, -0.205], 0.042, 0.036),
-    );
-  const parts = [{ field: torso, most: 640 }];
-  const turn = (field, joint, lean, out, on, most) => {
-    parts.push({
-      field: shifted(hung(field, joint, lean), 0, 0, out),
-      pivot: [...joint, out],
-      axis: [0, 0, 1],
-      on,
-      most,
-    });
-    return parts.length - 1;
-  };
-  for (const [leg, side] of [
-    [right, 1],
-    [left, -1],
-  ]) {
-    const hip = [0, hipY];
-    const knee = below(hip, G1.thigh, leg.thigh);
-    const ankle = below(knee, G1.shin, leg.shin);
-    const upperLeg = turn(thigh, hip, leg.thigh, side * HIP_OUT, 0, 170);
-    const lowerLeg = turn(shin, knee, leg.shin, side * HIP_OUT, upperLeg, 170);
-    turn(foot, ankle, leg.foot, side * HIP_OUT, lowerLeg, 90);
-  }
-  for (const [arm, side] of [
-    [right, 1],
-    [left, -1],
-  ]) {
-    const shoulder = [0, shoulderY];
-    const elbow = below(shoulder, ARM, arm.upper);
-    const upperArm = turn(upper, shoulder, arm.upper, side * SHOULDER_OUT, 0, 110);
-    turn(fore, elbow, arm.fore, side * SHOULDER_OUT, upperArm, 170);
-  }
-  parts.push({ field: visor, most: 110 });
-  return parts;
-})();
-
 // a hand of three chamfered cards fanned about a point well below them, a diamond cut through one
 const CARD = [0.16, 0.26];
 const FAN_DEG = 20;
@@ -449,14 +353,6 @@ function crossing(x, y, z) {
     box(x, y - 0.115, Math.abs(z) - 0.1, 0.36, 0.035, 0.04, 0.02),
     box(tie, y - 0.04, z, 0.07, 0.04, 0.17, 0.02),
   );
-}
-
-// a limb from a to b in the plane of x and y, its radius ra at one end and rb at the other
-function limb(x, y, z, a, b, ra, rb) {
-  const ex = b[0] - a[0];
-  const ey = b[1] - a[1];
-  const t = clamp(((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey), 0, 1);
-  return Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t, z) - ra - (rb - ra) * t;
 }
 
 // a cone along x from radius r0 at x0 to r1 at x1, r the distance from its axis
@@ -925,7 +821,6 @@ const FIELDS = {
       { field: leaningPin, most: 1000 },
     ],
   ),
-  g1: kit(10, [[turned, -122]], G1_PARTS),
   multicam: kit(
     10,
     [[turned, 8]],
@@ -1030,15 +925,95 @@ const MESHES = {
 };
 const SEAL = { field: seal, pitchDeg: 15 };
 
-// each Go2's heading at yaw 0 from the lens toward +x, and how far its skin stands out in meters.
-// Both stand in mid-trot, one diagonal pair planted and pushing back and the other swinging
-const GO2 = {
-  'go2-stand': { pose: go2Pose(), headDeg: -60, pitchDeg: 8, skinOut: 0.004 },
-  // which keeps the trot's legs two squares thick in Work's slot
-  go2: { pose: go2Pose(), headDeg: 80, pitchDeg: 14, skinOut: 0.01 },
+// the robots, made of their own meshes from tools/robot-sources.py: how far each limb leans in the step
+// it rests in, the head's heading at yaw 0 from the lens toward +x, the skin's step and how far out it
+// stands in meters, and each part's triangles at most
+const legsOf = ({ right, left }) =>
+  [right, left].flatMap(({ thigh, shin, foot }) => [thigh, shin, foot]);
+const go2Leans = pose =>
+  [undefined].concat(['FL', 'FR', 'RL', 'RR'].flatMap(leg => [pose[leg].thigh, pose[leg].shin]));
+const go2Most = (trunk, limb) => [trunk, ...Array(8).fill(limb)];
+const ROBOTS = {
+  'go2-stand': {
+    file: 'go2-home.json.gz',
+    leans: go2Leans(go2Pose()),
+    headDeg: -60,
+    pitchDeg: 8,
+    step: 0.004,
+    skinOut: 0.004,
+    most: go2Most(2300, 270),
+  },
+  // its skin keeps the legs two squares thick beside an entry
+  go2: {
+    file: 'go2-home.json.gz',
+    leans: go2Leans(go2Pose(0.5)),
+    headDeg: 80,
+    pitchDeg: 14,
+    step: 0.004,
+    skinOut: 0.008,
+    most: go2Most(1900, 240),
+  },
+  // side on, for Work's shelf
+  'go2-side': {
+    file: 'go2-home.json.gz',
+    leans: go2Leans(go2Stance),
+    headDeg: 74,
+    pitchDeg: 6,
+    step: 0.004,
+    skinOut: 0.008,
+    most: go2Most(1000, 140),
+  },
+  g1: {
+    file: 'g1-home.json.gz',
+    leans: [undefined, ...legsOf(g1Pose())].concat(
+      [g1Pose().right, g1Pose().left].flatMap(({ upper, fore }) => [upper, fore]),
+    ),
+    headDeg: 44,
+    pitchDeg: 7,
+    step: 0.0065,
+    skinOut: 0.007,
+    most: [1100, 420, 380, 220, 420, 380, 220, 300, 420, 300, 420, 600],
+  },
+  microduck: {
+    file: 'microduck-home.json.gz',
+    leans: [undefined, undefined, undefined, undefined, undefined, ...legsOf(duckPose())],
+    headDeg: 40,
+    pitchDeg: 7,
+    step: 0.0014,
+    skinOut: 0.0015,
+    most: [900, 300, 1300, 240, 260, 420, 340, 360, 420, 340, 360],
+  },
+  // their heads alone, for Work's shelf, where a whole robot is 20 squares tall
+  'g1-face': {
+    file: 'g1-home.json.gz',
+    only: [11],
+    // the helmet, without its neck
+    above: 1.158,
+    headDeg: 30,
+    pitchDeg: 4,
+    step: 0.0025,
+    skinOut: 0.0025,
+    most: [1500],
+  },
+  'microduck-face': {
+    file: 'microduck-home.json.gz',
+    only: [2, 3, 4],
+    headDeg: 40,
+    pitchDeg: 6,
+    step: 0.0012,
+    skinOut: 0.0015,
+    most: [1300, 260, 260],
+  },
 };
 
 // the startup's two boxes
 const BOX_PITCH_DEG = 15;
 
-module.exports = { FIELDS, MESHES, SEAL, GO2, BOX_PITCH_DEG };
+module.exports = {
+  FIELDS,
+  MESHES,
+  SEAL,
+  ROBOTS,
+  ROBOT_LIGHT,
+  BOX_PITCH_DEG,
+};

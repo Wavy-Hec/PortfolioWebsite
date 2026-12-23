@@ -1,8 +1,11 @@
-tools/go2-home.json.gz holds the unitree_go2 model from MuJoCo Menagerie
-(https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_go2): its meshes posed in
-the model's home keyframe, vertices clustered at 4 mm. Two meshes in media/solids.bin, go2-stand
-and go2, are derived from it: tools/make-solids.js poses them, wraps each in one skin, thins and
-scales it. That model's license follows.
+The robots in the art are made from their makers' own 3D models. tools/robot-sources.py cuts each
+model into its moving parts and snaps its vertices to a grid, and tools/make-solids.js poses the
+parts, wraps each in a skin of its own, thins and scales it.
+
+go2-stand, go2 and go2-side in media/solids.bin come from unitree_go2, kept in
+tools/go2-home.json.gz, and g1 and g1-face from unitree_g1, kept in tools/g1-home.json.gz. Both are
+from MuJoCo Menagerie (https://github.com/google-deepmind/mujoco_menagerie). The Go2's license
+follows; the G1's is the same, its copyright 2016-2023.
 
 ---
 
@@ -33,3 +36,12 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+---
+
+microduck and microduck-face in media/solids.bin come from the Microduck model in
+https://github.com/pollen-robotics/microduck_rl, kept in tools/microduck-home.json.gz. The model is
+copyright Pollen Robotics and licensed under CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/). What is made from it, changed as above, is
+shared under the same license: those two meshes, the parts in tools/, and the stills microduck.png,
+microduck-phone.png and work-microduck.png in img/stills/.

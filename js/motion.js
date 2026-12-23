@@ -20,30 +20,44 @@
   const bump = (at, wide, value) => Math.exp(-(((value - at) / wide) ** 2));
   const wrapped = value => value - Math.floor(value);
 
+  // the robots are stored this much darker than they are lit, which leaves tools/make-solids.js room
+  // for their second light
+  const ROBOT_LIGHT = 1.7;
+
   // the Go2's trot, in meters and radians: each foot runs back along the floor for half the cycle
   // and swings forward over it for the other, and its two links reach from the hip to the foot
-  const GO2 = { link: 0.213, height: 0.268, step: 0.19, lift: 0.075, rest: 0.4, period: 0.92 };
+  const GO2 = { link: 0.213, height: 0.338, step: 0.23, lift: 0.07, rest: 0.4, period: 0.92 };
   const GO2_LEGS = [
     { name: 'FL', behind: 0 },
     { name: 'FR', behind: 0.5 },
     { name: 'RL', behind: 0.5 },
     { name: 'RR', behind: 0 },
   ];
+  // how far each link leans forward from straight down for a foot at x, z from its hip
+  function go2Reach(x, z) {
+    const half = Math.acos(Math.hypot(x, z) / (2 * GO2.link));
+    const lean = Math.atan2(x, -z);
+    return { thigh: lean - half, shin: lean + half };
+  }
   function go2Leg(phase) {
     const p = wrapped(phase);
     const swing = p < 0.5 ? 0 : 2 * p - 1;
     const x = GO2.step * (p < 0.5 ? 0.5 - 2 * p : smoothstep(0, 1, swing) - 0.5);
     const z = GO2.lift * Math.sin(Math.PI * swing) - GO2.height;
-    const half = Math.acos(Math.hypot(x, z) / (2 * GO2.link));
-    return { thigh: Math.atan2(-x, -z) + half, calf: -2 * half };
+    return go2Reach(x, z);
   }
-  // the legs' angles by name, a share of the cycle on from rest
+  // the legs' leans by name, a share of the cycle on from rest
   const go2Pose = (on = 0) =>
     Object.fromEntries(GO2_LEGS.map(leg => [leg.name, go2Leg(GO2.rest + leg.behind + on)]));
 
+  // standing still, the legs away from the lens a little ahead of those near it
+  const go2Stance = Object.fromEntries(
+    GO2_LEGS.map(({ name }) => [name, go2Reach(name.endsWith('L') ? 0.055 : -0.015, -0.3)]),
+  );
+
   // the G1's walk: how far each part leans from hanging straight down, forward being positive. A
   // leg's cycle starts as its heel lands, and an arm swings with the leg across from it
-  const G1 = { rest: 0.96, period: 1.24, thigh: 0.235, shin: 0.225 };
+  const G1 = { rest: 0.46, period: 1.24, thigh: 0.254, shin: 0.227 };
   function g1Leg(phase) {
     const p = wrapped(phase);
     const thigh = (4 + 23 * Math.cos(TAU * p)) * DEG;
@@ -71,6 +85,23 @@
       ),
     );
 
+  // the Microduck's waddle: a foot runs back along the floor and swings forward over it, on a leg
+  // whose two links bend backward
+  const DUCK = { link: 0.1544, height: 0.277, step: 0.13, lift: 0.055, rest: 0.72, period: 0.8 };
+  function duckLeg(phase) {
+    const p = wrapped(phase);
+    const swing = p < 0.5 ? 0 : 2 * p - 1;
+    const x = DUCK.step * (p < 0.5 ? 0.5 - 2 * p : smoothstep(0, 1, swing) - 0.5);
+    const y = DUCK.height - DUCK.lift * Math.sin(Math.PI * swing);
+    const half = Math.acos(Math.min(1, Math.hypot(x, y) / (2 * DUCK.link)));
+    const lean = Math.atan2(x, y);
+    return { thigh: lean - half, shin: lean + half, foot: -0.12 * Math.sin(Math.PI * swing) };
+  }
+  const duckPose = (on = 0) => ({
+    right: duckLeg(DUCK.rest + on),
+    left: duckLeg(DUCK.rest + 0.5 + on),
+  });
+
   // what a move writes: each part's turn in radians, slide, size and light, and the band
   const make = () => ({
     turn: new Float32Array(MOST_JOINTS),
@@ -96,15 +127,21 @@
     into.band.gain = gain * smoothstep(0, 0.4, t);
   }
 
-  function trot(into, t) {
-    const from = go2Pose();
-    const to = go2Pose(t / GO2.period);
-    GO2_LEGS.forEach(({ name }, k) => {
-      into.turn[1 + 2 * k] = to[name].thigh - from[name].thigh;
-      into.turn[2 + 2 * k] = to[name].calf - from[name].calf;
-    });
-    into.slide[0] = 0.006 * (1 - Math.cos((2 * TAU * t) / GO2.period));
-  }
+  // on says how far along the cycle it rests, so that the leg nearer the lens is the one that stands
+  const trot =
+    (on, from = go2Pose(on)) =>
+    (into, t) => {
+      const to = go2Pose(on + t / GO2.period);
+      // out of a stance it steps off by degrees
+      const up = from === go2Stance ? smoothstep(0, 0.5, t) : 1;
+      GO2_LEGS.forEach(({ name }, k) => {
+        const lean = part => up * (to[name][part] - from[name][part]);
+        into.turn[1 + 2 * k] = lean('thigh');
+        into.turn[2 + 2 * k] = lean('shin') - lean('thigh');
+      });
+      into.slide[0] = 0.006 * (1 - Math.cos((2 * TAU * t) / GO2.period));
+      into.light.fill(ROBOT_LIGHT);
+    };
 
   // a part of the G1 turns with what carries it, and by the rest of its lean on its own
   function walk(into, t) {
@@ -119,8 +156,35 @@
       into.turn[8 + 2 * k] = lean('fore') - lean('upper');
     });
     into.slide[0] = g1Reach(to) - g1Reach(from);
-    // the visor is dark glass
-    into.light[11] = 0.55;
+    into.light.fill(ROBOT_LIGHT);
+  }
+
+  // the Microduck's beak opens twice, now and then
+  const EYE_LIGHT = 2.4 * ROBOT_LIGHT;
+  function beak(t) {
+    const call = wrapped(t / 4.8);
+    return -20 * DEG * (bump(0.5, 0.022, call) + bump(0.58, 0.022, call));
+  }
+
+  // the body rolls over the foot that stands, the neck bobs with each step under a head that stays
+  // level
+  function waddle(into, t) {
+    const from = duckPose();
+    const to = duckPose(t / DUCK.period);
+    ['right', 'left'].forEach((side, k) => {
+      const lean = part => to[side][part] - from[side][part];
+      into.turn[5 + 3 * k] = lean('thigh');
+      into.turn[6 + 3 * k] = lean('shin') - lean('thigh');
+      into.turn[7 + 3 * k] = lean('foot') - lean('shin');
+    });
+    const up = smoothstep(0, 0.4, t);
+    const step = TAU * (DUCK.rest + t / DUCK.period);
+    into.turn[0] = 7 * DEG * up * Math.sin(step);
+    into.turn[1] = 4 * DEG * up * Math.sin(2 * step);
+    into.turn[2] = -into.turn[1];
+    into.turn[3] = beak(t);
+    into.light.fill(ROBOT_LIGHT);
+    into.light[4] = EYE_LIGHT;
   }
 
   // out to one side and over to the other, a rest at either end, and back
@@ -131,9 +195,17 @@
   };
 
   const MOVES = {
-    'go2-stand': trot,
-    go2: trot,
+    'go2-stand': trot(0),
+    go2: trot(0.5),
+    'go2-side': trot(0.5, go2Stance),
     g1: walk,
+    microduck: waddle,
+    'g1-face': into => into.light.fill(ROBOT_LIGHT),
+    'microduck-face'(into, t) {
+      into.turn[1] = beak(t);
+      into.light.fill(ROBOT_LIGHT);
+      into.light[2] = EYE_LIGHT;
+    },
     // the rotors spin, and it hovers
     drone(into, t) {
       for (let k = 1; k <= 4; k++) into.turn[k] = (k % 2 ? 1 : -1) * TAU * 1.35 * t;
@@ -302,5 +374,5 @@
     item.bandGain = now.band.gain * share;
   }
 
-  window.MOTION = { MOST_JOINTS, pose, go2Pose, g1Pose, G1 };
+  window.MOTION = { MOST_JOINTS, ROBOT_LIGHT, pose, go2Pose, go2Stance, g1Pose, duckPose };
 })();

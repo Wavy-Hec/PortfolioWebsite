@@ -1,7 +1,7 @@
 // Builds media/solids.bin from the drawings in solids-shapes.js: the saves' objects, the seal and
-// the startup's boxes by marching cubes, and the Go2 from go2-home.json.gz (MuJoCo Menagerie's
-// unitree_go2 meshes posed in its home keyframe, vertices clustered at 4 mm). An object in parts
-// keeps, for each, the point and the axis js/motion.js moves it about.
+// the startup's boxes by marching cubes, and the robots from their own meshes, which
+// robot-sources.py keeps here by moving part. An object in parts keeps, for each, the point and the
+// axis js/motion.js moves it about.
 //
 //   node tools/make-solids.js              every object, some at a time
 //   node tools/make-solids.js desktop page    those alone; the others stay as the file has them
@@ -13,9 +13,8 @@ const os = require('os');
 const vm = require('vm');
 const zlib = require('zlib');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const { FIELDS, MESHES, SEAL, GO2, BOX_PITCH_DEG } = require('./solids-shapes.js');
+const { FIELDS, MESHES, SEAL, ROBOTS, ROBOT_LIGHT, BOX_PITCH_DEG } = require('./solids-shapes.js');
 
-const GO2_FILE = path.join(__dirname, 'go2-home.json.gz');
 const LOADER = path.join(__dirname, '..', 'js', 'solids.js');
 const OUT = path.join(__dirname, '..', 'media', 'solids.bin');
 const DEG = Math.PI / 180;
@@ -44,8 +43,7 @@ const POOL_VIEWS = {
 };
 // samples along each axis of the marching cubes grid
 const GRID = 96;
-// these keep the file under 600 KB
-const MOST_GO2_TRIANGLES = 4500;
+// these keep the file small
 const MOST_FIELD_TRIANGLES = 1700;
 const MOST_PART_TRIANGLES = 100;
 // faces meeting past this angle keep their own normals
@@ -494,7 +492,7 @@ function decimate(mesh, most) {
 // normals split at creases; a face counts the same either way, as the lattice lights both sides
 function withNormals(mesh, creaseDeg) {
   const creaseCos = Math.cos(creaseDeg * DEG);
-  const { positions, triangles, groups } = mesh;
+  const { positions, triangles, groups, tones } = mesh;
   const faceCount = triangles.length / 3;
   const facesOf = Array.from({ length: positions.length / 3 }, () => []);
   const units = [];
@@ -535,7 +533,9 @@ function withNormals(mesh, creaseDeg) {
       const index = outPositions.length / 3;
       const size = Math.hypot(...set.sum) || 1;
       outPositions.push(positions[3 * v], positions[3 * v + 1], positions[3 * v + 2]);
-      outNormals.push(...set.sum.map(value => value / size));
+      // a normal's length is how light its corner's material is
+      const tone = tones ? tones[v] : 1;
+      outNormals.push(...set.sum.map(value => (tone * value) / size));
       if (groups) outGroups.push(groups[v]);
       for (const f of set.faces) {
         for (let k = 0; k < 3; k++) {
@@ -558,119 +558,28 @@ function withNormals(mesh, creaseDeg) {
   };
 }
 
-// the legs' joints from go2.xml, in meters; the hips stand 0.287 m above go2.json's floor
-const HIP_FORWARD = 0.1934;
-const HIP_OUT = 0.142;
-const HIP_UP = 0.287;
-const LINK = 0.213;
-const HOME = { thigh: 0.9, calf: -1.8 };
-const LEGS = [
-  { name: 'FL', fore: 1, side: 1 },
-  { name: 'FR', fore: 1, side: -1 },
-  { name: 'RL', fore: -1, side: 1 },
-  { name: 'RR', fore: -1, side: -1 },
-];
-// the thigh links and the calves hang outboard of the hip motors
-const LEG_OUT = 0.118;
-// meters between the samples of the Go2's skin
-const SKIN_STEP = 0.004;
-
-// a point turned about the y axis through center by angle, as MuJoCo turns a positive angle
-function aboutY(p, center, angle) {
-  const x = p[0] - center[0];
-  const z = p[2] - center[2];
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return [center[0] + x * c + z * s, p[1], center[2] - x * s + z * c];
-}
-
-function legJoints(leg, pose) {
-  const hip = [leg.fore * HIP_FORWARD, leg.side * HIP_OUT, HIP_UP];
-  const knee = aboutY([hip[0], hip[1], hip[2] - LINK], hip, pose.thigh);
-  const foot = aboutY(
-    aboutY([hip[0], hip[1], hip[2] - 2 * LINK], hip, pose.thigh),
-    knee,
-    pose.calf,
-  );
-  return { hip, knee, foot };
-}
-
-function toSegment(px, pz, a, b) {
-  const ex = b[0] - a[0];
-  const ez = b[2] - a[2];
-  const along = ((px - a[0]) * ex + (pz - a[2]) * ez) / (ex * ex + ez * ez);
-  const t = Math.min(1, Math.max(0, along));
-  return Math.hypot(px - a[0] - ex * t, pz - a[2] - ez * t);
-}
-
-// a thigh turns about its hip; a calf about its hip, then its knee
-function posed(mesh, pose) {
-  const positions = Float64Array.from(mesh.positions);
-  for (let v = 0; v < mesh.groups.length; v++) {
-    const part = mesh.groups[v];
-    if (!part) continue;
-    const leg = LEGS[(part - 1) >> 1];
-    const to = pose[leg.name];
-    const home = legJoints(leg, HOME);
-    let p = Array.from(positions.subarray(3 * v, 3 * v + 3));
-    p = aboutY(p, home.hip, to.thigh - HOME.thigh);
-    if (!((part - 1) & 1)) {
-      positions.set(p, 3 * v);
-      continue;
-    }
-    const knee = aboutY(home.knee, home.hip, to.thigh - HOME.thigh);
-    positions.set(aboutY(p, knee, to.calf - HOME.calf), 3 * v);
-  }
-  return { ...mesh, positions };
-}
-
-// each vertex of the skin back to its part, by the leg's link it stands nearest
-function groupsOf(positions) {
-  const joints = LEGS.map(leg => legJoints(leg, HOME));
-  return Int32Array.from({ length: positions.length / 3 }, (_, v) => {
-    const [x, y, z] = positions.subarray(3 * v, 3 * v + 3);
-    const k = LEGS.findIndex(leg => x * leg.fore > 0 && y * leg.side >= LEG_OUT - 0.004);
-    if (k < 0) return 0;
-    const { hip, knee, foot } = joints[k];
-    return 1 + 2 * k + (toSegment(x, z, knee, foot) < toSegment(x, z, hip, knee) ? 1 : 0);
-  });
-}
-
-// the body, then for each leg the hip its thigh turns about and the knee its calf does
-function go2Joints(pose) {
-  const parts = [{ on: 0, pivot: [0, 0, 0], axis: [0, 0, 1] }];
-  LEGS.forEach((leg, k) => {
-    const { hip, knee } = legJoints(leg, pose[leg.name]);
-    parts.push(
-      { on: 0, pivot: hip, axis: [0, 1, 0] },
-      { on: 1 + 2 * k, pivot: knee, axis: [0, 1, 0] },
-    );
-  });
-  return parts;
-}
-
 // one closed skin out meters outside loose triangles where the outside reaches, so nothing within
-function skinOf({ positions, triangles }, out) {
-  const reach = out + 2 * SKIN_STEP;
-  const span = Math.ceil(reach / SKIN_STEP);
+function skinOf({ positions, triangles }, out, step) {
+  const reach = out + 2 * step;
+  const span = Math.ceil(reach / step);
   const { low, high } = boxOf(positions);
-  const from = low.map(value => value - (span + 1) * SKIN_STEP);
-  const counts = high.map((value, axis) => Math.ceil((value - from[axis]) / SKIN_STEP) + span + 2);
+  const from = low.map(value => value - (span + 1) * step);
+  const counts = high.map((value, axis) => Math.ceil((value - from[axis]) / step) + span + 2);
   const [nx, ny, nz] = counts;
 
   // each sample's squared distance to the triangles, which are sampled every half step
   const near = new Float32Array(nx * ny * nz).fill(reach * reach);
   const stamp = (px, py, pz) => {
-    const ci = Math.round((px - from[0]) / SKIN_STEP);
-    const cj = Math.round((py - from[1]) / SKIN_STEP);
-    const ck = Math.round((pz - from[2]) / SKIN_STEP);
+    const ci = Math.round((px - from[0]) / step);
+    const cj = Math.round((py - from[1]) / step);
+    const ck = Math.round((pz - from[2]) / step);
     for (let k = ck - span; k <= ck + span; k++) {
-      const dz = from[2] + k * SKIN_STEP - pz;
+      const dz = from[2] + k * step - pz;
       for (let j = cj - span; j <= cj + span; j++) {
-        const dy = from[1] + j * SKIN_STEP - py;
+        const dy = from[1] + j * step - py;
         const row = (k * ny + j) * nx;
         for (let i = ci - span; i <= ci + span; i++) {
-          const dx = from[0] + i * SKIN_STEP - px;
+          const dx = from[0] + i * step - px;
           const squared = dx * dx + dy * dy + dz * dz;
           if (squared < near[row + i]) near[row + i] = squared;
         }
@@ -684,7 +593,7 @@ function skinOf({ positions, triangles }, out) {
       Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]),
       Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]),
     );
-    const n = Math.max(1, Math.ceil((2 * longest) / SKIN_STEP));
+    const n = Math.max(1, Math.ceil((2 * longest) / step));
     for (let i = 0; i <= n; i++) {
       for (let j = 0; i + j <= n; j++) {
         const u = i / n;
@@ -720,7 +629,7 @@ function skinOf({ positions, triangles }, out) {
     const beyond = Math.sqrt(squared) - out;
     return outside[index] ? beyond : Math.min(beyond, -1e-6);
   });
-  return surfaceOf(values, counts, from, SKIN_STEP);
+  return surfaceOf(values, counts, from, step);
 }
 
 // MuJoCo's x forward, y left, z up turned to y up, the head toward +z turned deg toward +x
@@ -740,26 +649,122 @@ function yUp(mesh, deg) {
   return { ...mesh, positions, joints };
 }
 
-// go2.json's v: x forward, y left, z up in tenths of a mm; f its triangles; m their materials
-function go2Source() {
-  try {
-    const { v, f, m } = JSON.parse(zlib.gunzipSync(fs.readFileSync(GO2_FILE)));
-    if (!(v.length && f.length && f.length === 3 * m.length)) throw new Error('no mesh in it');
-    return { v, f };
-  } catch (error) {
-    throw new Error(`tools/go2-home.json.gz: ${error.message}`);
+// how light a skin is at each corner: as the face whose corner or middle stands nearest under it
+function tonesOf(skin, { positions, triangles }, faceTones) {
+  const points = [];
+  const pointTones = [];
+  for (let t = 0; t < triangles.length; t += 3) {
+    const corners = [0, 1, 2].map(k => positions.subarray(3 * triangles[t + k]).subarray(0, 3));
+    const middle = [0, 1, 2].map(
+      axis => (corners[0][axis] + corners[1][axis] + corners[2][axis]) / 3,
+    );
+    for (const point of [...corners, middle]) {
+      points.push(point[0], point[1], point[2]);
+      pointTones.push(faceTones[t / 3]);
+    }
   }
+  return Float64Array.from({ length: skin.length / 3 }, (_, v) => {
+    let nearest = Infinity;
+    let tone = 1;
+    for (let i = 0; i < pointTones.length; i++) {
+      const dx = points[3 * i] - skin[3 * v];
+      const dy = points[3 * i + 1] - skin[3 * v + 1];
+      const dz = points[3 * i + 2] - skin[3 * v + 2];
+      const squared = dx * dx + dy * dy + dz * dz;
+      if (squared < nearest) {
+        nearest = squared;
+        tone = pointTones[i];
+      }
+    }
+    return tone;
+  });
 }
 
-// a Go2 posed, skinned and thinned
-function go2Mesh(name) {
-  const { v, f } = go2Source();
-  const positions = Float64Array.from(v, value => value / 10000);
-  const triangles = Int32Array.from(f);
-  const { pose, skinOut } = GO2[name];
-  // skinned with its legs open, so that no thigh is joined to its calf, then posed
-  const mesh = decimate(skinOf({ positions, triangles }, skinOut), MOST_GO2_TRIANGLES);
-  return { ...posed({ ...mesh, groups: groupsOf(mesh.positions) }, pose), joints: go2Joints(pose) };
+// turns points about an axis through a pivot, by an angle in radians
+function turnedAbout(points, pivot, axis, angle) {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const out = Float64Array.from(points);
+  for (let i = 0; i < out.length; i += 3) {
+    const p = [0, 1, 2].map(k => points[i + k] - pivot[k]);
+    const along = (p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2]) * (1 - c);
+    const across = cross(axis, p);
+    for (let k = 0; k < 3; k++) out[i + k] = pivot[k] + c * p[k] + s * across[k] + along * axis[k];
+  }
+  return out;
+}
+
+// a robot from its own meshes, each moving part in a skin of its own, leaning as leans says; or the
+// parts that only names, and what of them stands above a height in meters
+function robotMesh({ file, leans = [], only, above = -Infinity, skinOut, step, most }) {
+  const source = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, file))));
+  const all = Float64Array.from(source.v, value => value / 10000);
+  const { parts } = source;
+  const shown = only || parts.map((_, k) => k);
+  // how far a part turns past the one it hangs on
+  const past = k => (leans[k] === undefined ? 0 : leans[k] - parts[k].lean);
+  const turns = parts.map(({ on }, k) =>
+    leans[k] === undefined ? 0 : past(k) - (k ? past(on) : 0),
+  );
+  const cornersOf = face => source.f.slice(3 * face, 3 * face + 3);
+  const positions = [];
+  const triangles = [];
+  const groups = [];
+  const tones = [];
+  const joints = [];
+  shown.forEach((part, k) => {
+    const faces = source.p.flatMap((owner, face) =>
+      owner === part && cornersOf(face).every(v => all[3 * v + 2] > above) ? [face] : [],
+    );
+    const loose = compact({
+      positions: all,
+      triangles: Int32Array.from(faces.flatMap(cornersOf)),
+    });
+    const mesh = decimate(skinOf(loose, skinOut, step), most[k]);
+    const made = tonesOf(
+      mesh.positions,
+      loose,
+      faces.map(face => source.t[face] / 100),
+    );
+    // the part's own turn, then those of all it hangs on
+    let placed = mesh.positions;
+    let { pivot } = parts[part];
+    for (let at = part; ; at = parts[at].on) {
+      placed = turnedAbout(placed, parts[at].pivot, parts[at].axis, turns[at]);
+      if (at !== part) pivot = turnedAbout(pivot, parts[at].pivot, parts[at].axis, turns[at]);
+      if (parts[at].on === at) break;
+    }
+    const on = shown.indexOf(parts[part].on);
+    joints.push({ on: on < 0 ? k : on, pivot: Array.from(pivot), axis: parts[part].axis });
+    const first = positions.length / 3;
+    for (const value of placed) positions.push(value);
+    for (const index of mesh.triangles) triangles.push(first + index);
+    for (const tone of made) {
+      tones.push(tone);
+      groups.push(k);
+    }
+  });
+  return {
+    positions: Float64Array.from(positions),
+    triangles: Int32Array.from(triangles),
+    groups: Int32Array.from(groups),
+    tones: Float64Array.from(tones),
+    joints,
+  };
+}
+
+// a mesh with only the corners its triangles use
+function compact({ positions, triangles }) {
+  const place = new Map();
+  const kept = [];
+  const used = triangles.map(v => {
+    if (!place.has(v)) {
+      place.set(v, kept.length / 3);
+      kept.push(positions[3 * v], positions[3 * v + 1], positions[3 * v + 2]);
+    }
+    return place.get(v);
+  });
+  return { positions: Float64Array.from(kept), triangles: used };
 }
 
 // an object's parts, each made on a grid of its own, as one mesh
@@ -917,6 +922,29 @@ function write(meshes) {
   return bytes;
 }
 
+// the robots' second light, soft and from the right, for the sides that js/lattice.js's own light
+// from the upper left leaves dark. It is baked into how light a corner is, which js/motion.js then
+// multiplies by ROBOT_LIGHT, as a normal can only be shorter than 1
+const KEY_LIGHT = [-0.552, 0.703, 0.452];
+const FILL_LIGHT = [0.86, 0.13, 0.49];
+const FILL_SHARE = 0.2;
+function filled(mesh) {
+  const normals = Float64Array.from(mesh.normals);
+  const facing = (n, light) => Math.max(0, n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
+  for (let i = 0; i < normals.length; i += 3) {
+    const tone = Math.hypot(normals[i], normals[i + 1], normals[i + 2]);
+    if (!tone) continue;
+    const n = [0, 1, 2].map(k => normals[i + k] / tone);
+    const key = 0.16 + 0.66 * facing(n, KEY_LIGHT);
+    const share = Math.min(
+      1,
+      (tone * (1 + (FILL_SHARE * facing(n, FILL_LIGHT)) / key)) / ROBOT_LIGHT,
+    );
+    for (let k = 0; k < 3; k++) normals[i + k] = n[k] * share;
+  }
+  return { ...mesh, normals };
+}
+
 // fitted, with its normals and the pitch its lens looks down from
 function finished(mesh, pitchDeg, views) {
   return { ...withNormals(fitted(mesh, pitchDeg, views), CREASE_DEG), pitchDeg };
@@ -924,10 +952,10 @@ function finished(mesh, pitchDeg, views) {
 
 // one object, by its name in the file
 function build(name) {
-  if (GO2[name]) {
-    const { headDeg, pitchDeg } = GO2[name];
+  if (ROBOTS[name]) {
+    const { headDeg, pitchDeg } = ROBOTS[name];
     const views = name === 'go2-stand' ? POOL_VIEWS : SAVE_VIEWS;
-    return finished(yUp(go2Mesh(name), headDeg), pitchDeg, views);
+    return filled(finished(yUp(robotMesh(ROBOTS[name]), headDeg), pitchDeg, views));
   }
   if (FIELDS[name]) {
     const { field, parts, pitchDeg } = FIELDS[name];
@@ -997,7 +1025,7 @@ function built(name) {
 
 async function main() {
   const names = [
-    ...Object.keys(GO2),
+    ...Object.keys(ROBOTS),
     ...Object.keys(FIELDS),
     ...Object.keys(MESHES),
     'seal',

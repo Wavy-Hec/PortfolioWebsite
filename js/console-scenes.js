@@ -1,7 +1,7 @@
 // What the art shows on each screen: the selected section's object on the menu, the projects in
 // their slots, an object beside each entry of Experience and Research, and an opened project's in
-// its box. An element names its object in data-object. SCENES.of(route) measures the boxes from
-// the page, in CSS px.
+// its box. An element names its object in data-object, and a slot the one it shows in its place,
+// drawn to be small, in data-close. SCENES.of(route) measures the boxes from the page, in CSS px.
 (() => {
   'use strict';
 
@@ -161,6 +161,7 @@
     return {
       objects: slots.map(slot =>
         object(slot, {
+          name: slot.dataset.close || slot.dataset.object,
           key: slot.dataset.slug,
           rocks: true,
           grows: CHOSEN_GROWTH,
