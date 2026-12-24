@@ -1165,7 +1165,7 @@ html.js .item:is(:active, .pressed) {
     min-height: 0;
     padding-block: 0.375rem;
   }
-  .tile-art {
+  html.js .tile-art {
     flex: 1;
   }
   /* every title has room for two lines, so that the art on a shelf is level */
