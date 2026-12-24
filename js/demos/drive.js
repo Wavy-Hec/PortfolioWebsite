@@ -2,6 +2,7 @@
 // the heading. A command reaches the robot at the navigator's next tick and holds until the one
 // after.
 import { artRuns } from '../art/stage.js';
+import { onResize } from '../dom.js';
 import { offFrame, onFrame, reducedMotion } from '../frames.js';
 import { clamp } from '../math.js';
 import { drawDial, layoutDial } from './drive/dial.js';
@@ -90,6 +91,8 @@ function setLamp(on) {
 }
 
 function layout() {
+  // hidden: onResize() has it laid out when it shows
+  if (!sketch.clientWidth) return;
   // forced colors repaint the page but not a canvas, so the drawings take the text's color
   const ink = getComputedStyle(sketch).color;
   layoutSketch(ink);
@@ -283,9 +286,4 @@ forcedColors.addEventListener('change', () => {
 
 // the tags are placed by their width, which changes when the web font arrives
 document.fonts.addEventListener('loadingdone', redraw);
-
-let resizeTimer = 0;
-addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(redraw, 150);
-});
+onResize(sketch, redraw);

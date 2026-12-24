@@ -4,6 +4,7 @@
 import { isStill } from '../art/pause.js';
 // the stage has to be listening before the figure says that it is drawn
 import '../art/stage.js';
+import { onResize } from '../dom.js';
 import { offFrame, onFrame, reducedMotion } from '../frames.js';
 import { currentRoute, on } from '../screens.js';
 import { LineCrossingCounter } from './flowcount/line-counter.js';
@@ -146,16 +147,7 @@ function listen() {
     run();
   }).observe(canvas);
   if (currentRoute() === route) tellArt();
-
-  // back from a hidden screen the picture is laid out at once, and in a window being resized once
-  // that is over
-  let resizeTimer = 0;
-  let boxWidth = 0;
-  new ResizeObserver(entries => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => relayout() && show(), boxWidth ? 150 : 0);
-    boxWidth = entries.at(-1).contentRect.width;
-  }).observe(canvas);
+  onResize(canvas, () => relayout() && show());
 }
 
 start();

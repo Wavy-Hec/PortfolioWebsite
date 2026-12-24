@@ -1,5 +1,6 @@
 // The search figure: three robots look for the same chair in the same room, and only their memory
 // differs. A toy: rays stand in for the camera and fixed rules for the vision-language model.
+import { onResize } from '../dom.js';
 import { offFrame, onFrame, reducedMotion } from '../frames.js';
 import { smoothstep } from '../math.js';
 import {
@@ -220,6 +221,8 @@ function handOver() {
 
 function layout() {
   const { canvas } = rooms[0];
+  // hidden: onResize() has it laid out when it shows
+  if (!canvas.clientWidth) return;
   width = canvas.clientWidth;
   height = canvas.clientHeight;
   sizePlans(plans, width, height);
@@ -341,12 +344,4 @@ document.fonts.addEventListener('loadingdone', () => {
   paint();
 });
 
-let resizeTimer = 0;
-addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    // a phone's toolbar resizes the window, but not the rooms
-    const { canvas } = rooms[0];
-    if (canvas.clientWidth !== width || canvas.clientHeight !== height) layout();
-  }, 150);
-});
+onResize(rooms[0].canvas, layout);

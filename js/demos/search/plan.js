@@ -46,7 +46,7 @@ const FADE_S = 0.8;
 export const MARK_S = STRIKE_S + 1 + FADE_S;
 
 // every plan has this size, and this many pixels to a meter
-let width = 0;
+let width = 0; // 0 until the plans are laid out
 let height = 0;
 let scale = 0;
 const xPx = x => x * scale;
@@ -266,6 +266,7 @@ function drawRobot(ctx, { faced }, x, y, heading) {
 }
 
 export function drawPlan(plan, stepShare, chair, hintBox) {
+  if (!width) return;
   const { robot, ctx, floor } = plan;
   const { before } = robot;
   const heading = mix(before.heading, robot.heading, stepShare);

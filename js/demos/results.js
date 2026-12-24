@@ -1,6 +1,7 @@
 // The results figure: the four comparisons of the ICMLA paper. Each bar is a column of squares, lit
 // from the bottom up to its value. Tabs switch between the comparisons, and a table gives screen
 // readers the numbers.
+import { onResize } from '../dom.js';
 import { offFrame, onFrame, reducedMotion } from '../frames.js';
 import { clamp, smoothstep } from '../math.js';
 
@@ -177,6 +178,8 @@ function paintKeys() {
 }
 
 function layout() {
+  // hidden: onResize() has it laid out when it shows
+  if (!plots[0].el.clientWidth) return;
   inks = keys.map(key => getComputedStyle(key).color);
   faintInk = getComputedStyle(root.querySelector('.res-tick')).color;
   width = plots[0].el.clientWidth;
@@ -276,8 +279,6 @@ function showAtOnce() {
 function show(index) {
   if (index === view && valuesShown) return;
   select(index);
-  // the window may have changed since the last layout
-  if (plots[0].el.clientWidth !== width) layout();
   showAtOnce();
 }
 
@@ -317,11 +318,4 @@ if (reducedMotion.matches) {
 }
 
 matchMedia('(forced-colors: active)').addEventListener('change', layout);
-
-let resizeTimer = 0;
-addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    if (plots[0].el.clientWidth !== width) layout();
-  }, 150);
-});
+onResize(plots[0].el, layout);

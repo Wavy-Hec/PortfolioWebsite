@@ -40,7 +40,7 @@ const TICK_M = 0.25;
 // without the robot behind them the far legs stand a little back, so that both pairs can be read
 const FAR_BEHIND = 0.018;
 
-let width = 0;
+let width = 0; // 0 until it is laid out
 let height = 0;
 // px for a meter, and where the middle of a standing robot's trunk is
 let scale = 0;
@@ -276,6 +276,7 @@ function placeLeg(leg) {
 
 // age is in seconds since the sketch came into view
 export function drawSketch(age) {
+  if (!width) return;
   const shown = smoothstep(0.85, DRAWN_S, age);
   const drawn = legs.map(placeLeg);
   ctx.clearRect(0, 0, width, height);

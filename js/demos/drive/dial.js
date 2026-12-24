@@ -6,7 +6,7 @@ import { BODY_L, BODY_W, HIP_X, KNEE_X, LEG_Y, NOSE } from './go2.js';
 
 const dial = document.querySelector('.drive .dial');
 const ctx = dial.getContext('2d');
-let size = 0;
+let size = 0; // 0 until it is laid out
 let drawn = '';
 
 export function layoutDial(ink) {
@@ -44,7 +44,7 @@ function drawRobot(yaw, center, scale) {
 // headings in degrees to the right of straight ahead. Draws only when one has changed
 export function drawDial(yaw, held, wanted) {
   const headings = `${yaw} ${held} ${wanted}`;
-  if (headings === drawn) return;
+  if (!size || headings === drawn) return;
   drawn = headings;
 
   const center = Math.floor(size / 2) + 0.5;
