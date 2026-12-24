@@ -1,7 +1,11 @@
 // The page's one frame loop. It sleeps with nothing subscribed, a hidden tab or an open game.
 
-// this can change during a visit, so read .matches each time
-export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const REDUCED = '(prefers-reduced-motion: reduce)';
+// the setting can change during a visit, so read .matches each time
+export const reducedMotion = matchMedia(REDUCED);
+// 'change' is heard on this one. Chrome never sends it from a list whose .matches was read after the
+// change and before the next frame, as the art reads the other in every frame
+export const motionSetting = matchMedia(REDUCED);
 
 const FRAME_MS = 1000 / 30;
 
@@ -82,6 +86,6 @@ export function onFrame(fn, { rate } = {}) {
 }
 
 document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
-reducedMotion.addEventListener('change', () => (reducedMotion.matches ? stop() : start()));
+motionSetting.addEventListener('change', () => (reducedMotion.matches ? stop() : start()));
 addEventListener('gameopen', stop);
 addEventListener('gameclose', start);

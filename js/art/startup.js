@@ -1,7 +1,7 @@
 // The startup: five seconds of the art on a first visit to the home address, which the script in
 // index.html's head asks for with html.boot. A tower for each role and degree rises out of a lit
 // fog, the fog clears to the seal, and the seal lands in the top band.
-import { reducedMotion } from '../frames.js';
+import { motionSetting } from '../frames.js';
 import { clamp, DEG, smoothstep } from '../math.js';
 import { PHONE } from '../screens.js';
 import { canvas, remPx } from './canvas.js';
@@ -319,7 +319,7 @@ function listen() {
   for (const [target, type] of [
     [window, 'click'],
     [window, 'hashchange'],
-    [reducedMotion, 'change'],
+    [motionSetting, 'change'],
     [canvas, 'webglcontextlost'],
     [document, 'artgone'],
   ]) {

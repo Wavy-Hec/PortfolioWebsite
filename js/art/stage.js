@@ -1,6 +1,6 @@
 // The art's stage: one canvas behind the screens, which draws each screen's scene (scenes.js),
 // follows the selection and fades with the words.
-import { offFrame, onFrame, reducedMotion } from '../frames.js';
+import { motionSetting, offFrame, onFrame, reducedMotion } from '../frames.js';
 import { clamp, smoothstep } from '../math.js';
 import { currentRoute, on, POOLED, SCREEN_IN_MS, SCREEN_OUT_MS } from '../screens.js';
 import {
@@ -352,7 +352,7 @@ POOLED.addEventListener('change', () => {
 });
 
 document.addEventListener('stillchange', refresh);
-reducedMotion.addEventListener('change', () => {
+motionSetting.addEventListener('change', () => {
   showPause();
   if (reducedMotion.matches) {
     fade = LIT;
