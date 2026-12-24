@@ -505,7 +505,7 @@
             <ul class="tags" aria-label="Hardware">
               <li><button type="button" class="tag" aria-pressed="false">4D LiDAR L2, wide-angle camera</button></li>
               <li><button type="button" class="tag" aria-pressed="false">IMU</button></li>
-              <li><button type="button" class="tag" aria-pressed="false"><span class="tx">thigh 0.213 <span class="nc">m</span>, calf 0.213 <span class="nc">m</span></span></button></li>
+              <li><button type="button" class="tag" aria-pressed="false"><span class="tx">thigh 0.213 m, calf 0.213 m</span></button></li>
               <li><button type="button" class="tag" aria-pressed="false"><span class="tx">12 joint motors<span class="sep">, </span><span class="l2">hip / thigh / <span class="nw">calf × 4</span></span></span></button></li>
             </ul>
           </div>
@@ -515,7 +515,7 @@
             <div class="cmd" role="group" aria-labelledby="go2-command">
               <p class="drive-h" id="go2-command">Your command</p>
               <div class="field">
-                <p><label for="go2-speed">speed</label> <span class="held">0.8</span> <span class="nc">m/s</span> <span class="next" aria-hidden="true"></span></p>
+                <p><label for="go2-speed">speed</label> <span class="held">0.8</span> m/s <span class="next" aria-hidden="true"></span></p>
                 <input type="range" id="go2-speed" min="0" max="1.5" step="0.1" value="0.8" aria-valuetext="0.8 meters per second">
               </div>
               <div class="field">
@@ -990,8 +990,8 @@
             </ul>
             <p class="entry-links">
               <a class="act ctl" href="#research">The paper</a>
-            <a class="act ctl" href="#work/go2">The robot dog</a>
-            <a class="act ctl" href="#work/g1">The humanoid</a>
+              <a class="act ctl" href="#work/go2">The robot dog</a>
+              <a class="act ctl" href="#work/g1">The humanoid</a>
             </p>
           </div>
         </li>
@@ -1082,7 +1082,7 @@
           <source media="(width < 720px)" srcset="img/stills/lead-phone.png" width="390" height="120">
           <img class="still" src="img/stills/lead.png" width="487" height="486" loading="lazy" decoding="async" alt="">
         </picture>
-        <div class="lead-text">
+        <div>
           <p class="venue">IEEE ICMLA 2026</p>
           <h3>Vision–Language Guided Quadruped Navigation with Reinforcement Learning Control</h3>
           <p class="lead-line">A frozen vision-language model looks through the robot’s camera and says where to walk. A learned policy does the walking. Reading the model’s bounding box, and not its opinion, is what makes it stop in time.</p>
@@ -1196,12 +1196,10 @@
       <h2 class="screen-h" id="about" tabindex="-1">About</h2>
       <div class="about-top">
         <figure class="print">
-          <div class="mat">
-            <img src="img/about-hike.jpg" width="660" height="933" loading="lazy" decoding="async" alt="Hector seen from behind, sitting on a rock ledge with a backpack, looking out over a canyon of pines and sandstone cliffs">
-          </div>
+          <img src="img/about-hike.jpg" width="660" height="933" loading="lazy" decoding="async" alt="Hector seen from behind, sitting on a rock ledge with a backpack, looking out over a canyon of pines and sandstone cliffs">
           <figcaption>On the trail</figcaption>
         </figure>
-        <div class="about-side">
+        <div>
           <div class="about-text">
             <p>Most of what I build comes down to one loop: a machine looks at the world, then decides what to do. At UTRGV it was a Unitree Go2 in simulation, learning to walk and to find things. At Idaho National Laboratory it was a power grid’s sensors, and for fun, a poker table and a chessboard.</p>
             <p>In summer 2026 at the Air Force Research Laboratory I studied how vision-language models handle multi-camera video. I’m continuing that project in collaboration with the SWARM Lab at UT&nbsp;Austin.</p>
@@ -1215,7 +1213,7 @@
               <small>M.S. in Computer Science, UTRGV, December&nbsp;2026 <span class="cl">Robotics and reinforcement learning</span></small>
             </div>
             <div class="cols">
-              <p class="brand">Open to full-time robotics and ML roles, and to PhD&nbsp;opportunities.</p>
+              <p>Open to full-time robotics and ML roles, and to PhD&nbsp;opportunities.</p>
               <ul>
                 <li><a class="act main ctl" href="mailto:hlugo576@gmail.com">hlugo576@gmail.com</a></li>
                 <li><a class="act ctl" href="https://linkedin.com/in/hector-lugo-3rd" rel="noopener">LinkedIn</a></li>
@@ -1230,10 +1228,9 @@
           </footer>
         </div>
       </div>
-
       <div class="range" data-object="range" aria-hidden="true">
-            <img class="still" src="img/stills/range.png" width="1440" height="360" loading="lazy" decoding="async" alt="">
-          </div>
+        <img class="still" src="img/stills/range.png" width="1440" height="360" loading="lazy" decoding="async" alt="">
+      </div>
     </section>
 
     <!-- résumé: js/resume.js adds the parts that the screens above already hold -->
