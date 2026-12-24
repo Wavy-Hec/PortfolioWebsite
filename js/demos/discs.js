@@ -1,5 +1,7 @@
 // The disc browser on the desktop project's page: a small copy of the one on the desktop. The discs
-// are links to the projects, so it works as a list of links before this script and without it.
+// are links to the projects, so without this script it is a list of links.
+import { reducedMotion } from '../frames.js';
+
 const figure = document.querySelector('.discs');
 const machine = figure.querySelector('.machine');
 const rows = [...machine.querySelectorAll('ul')].map(row => [...row.querySelectorAll('.disc')]);
@@ -7,7 +9,6 @@ const discs = rows.flat();
 const title = machine.querySelector('.tray-title');
 const line = machine.querySelector('.tray-line');
 const clock = machine.querySelector('.clock');
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // the disc is away before the project opens
 const LOAD_MS = 460;
 
@@ -26,23 +27,25 @@ function choose(disc) {
   paint();
 }
 
-// the disc over or under this one is the one nearest across
-function next(disc, key) {
-  const row = rows.findIndex(list => list.includes(disc));
-  const at = rows[row].indexOf(disc);
-  if (key === 'ArrowRight' || key === 'l') return rows[row][at + 1];
-  if (key === 'ArrowLeft' || key === 'h') return rows[row][at - 1];
-  const over = { ArrowUp: -1, k: -1, ArrowDown: 1, j: 1 }[key];
-  const list = over && rows[row + over];
-  return list && list[Math.min(at, list.length - 1)];
+// vi's keys do what the arrows do
+const VI_KEYS = { h: 'ArrowLeft', j: 'ArrowDown', k: 'ArrowUp', l: 'ArrowRight' };
+
+// the disc an arrow leads to from the chosen one. Past the end of a shorter row that is its last
+function neighbor(arrow) {
+  const row = rows.findIndex(list => list.includes(chosen));
+  const at = rows[row].indexOf(chosen);
+  if (arrow === 'ArrowLeft') return rows[row][at - 1];
+  if (arrow === 'ArrowRight') return rows[row][at + 1];
+  const list = rows[arrow === 'ArrowUp' ? row - 1 : row + 1];
+  return list?.[Math.min(at, list.length - 1)];
 }
 
-const MOVES = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'h', 'j', 'k', 'l']);
 machine.addEventListener('keydown', event => {
-  if (!MOVES.has(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = VI_KEYS[event.key] ?? event.key;
+  if (!key.startsWith('Arrow') || event.ctrlKey || event.metaKey || event.altKey) return;
   event.preventDefault();
   event.stopPropagation();
-  next(chosen, event.key)?.focus();
+  neighbor(key)?.focus();
 });
 machine.addEventListener('focusin', event => {
   const disc = event.target.closest('.disc');
@@ -54,7 +57,7 @@ machine.addEventListener('pointerover', event => {
 });
 machine.addEventListener('click', event => {
   const disc = event.target.closest('.disc');
-  if (!disc || REDUCED || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!disc || reducedMotion.matches || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
   choose(disc);
   disc.classList.add('loads');
@@ -64,7 +67,7 @@ machine.addEventListener('click', event => {
   }, LOAD_MS);
 });
 
-/* ---------- the wallpaper: silver towers in fog, in the color of the chosen disc ---------- */
+// the wallpaper: silver towers in fog, in the color of the chosen disc
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 machine.prepend(canvas);
@@ -76,7 +79,8 @@ const random = () => {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 };
-// far rows first: how far down the screen a row's feet are, a tower's width, and how clear it is
+// rows of towers, the farthest first: how far down the picture their feet are, how wide a tower is
+// for the picture's width, and how clear of the fog it stands
 const ROWS = [
   { feet: 0.46, wide: 0.026, clear: 0.2 },
   { feet: 0.62, wide: 0.04, clear: 0.38 },
@@ -91,6 +95,35 @@ const towers = ROWS.map(({ wide }) => {
   return row;
 });
 
+// down the picture, with its colors by how far along they are
+function gradient(top, bottom, colors) {
+  const fill = ctx.createLinearGradient(0, top, 0, bottom);
+  for (const [at, color] of Object.entries(colors)) fill.addColorStop(at, color);
+  return fill;
+}
+
+function fillPolygon(...points) {
+  ctx.beginPath();
+  for (const point of points) ctx.lineTo(...point);
+  ctx.fill();
+}
+
+// a tower seen corner on: two walls that sink into the fog, and a roof
+function drawTower(left, top, feet, side, clear, fog) {
+  const slope = side * 0.27;
+  const corner = at => [left + at * side, top + (at === 0.5 ? slope : 0)];
+  const foot = at => [left + at * side, canvas.height];
+  const wall = (from, to, light) => {
+    const silver = `color-mix(in oklab, #c3cad6 ${clear * light * 100}%, ${fog(16)})`;
+    ctx.fillStyle = gradient(top, feet, { 0: silver, 1: fog(13) });
+    fillPolygon(corner(from), corner(to), foot(to), foot(from));
+  };
+  wall(0, 0.5, 0.46);
+  wall(0.5, 1, 0.2);
+  ctx.fillStyle = `color-mix(in oklab, #e6ebf3 ${clear * 78}%, ${fog(18)})`;
+  fillPolygon(corner(0), [left + side / 2, top - slope], corner(1), corner(0.5));
+}
+
 function paint() {
   const box = machine.getBoundingClientRect();
   if (!box.width) return;
@@ -99,60 +132,31 @@ function paint() {
   canvas.height = Math.round(box.height * scale);
   const { width: w, height: h } = canvas;
   const color = getComputedStyle(machine).getPropertyValue('--accent');
-  const fog = part => `color-mix(in oklab, ${color} ${part}%, #0a0b10)`;
-  const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#07080c');
-  sky.addColorStop(0.45, fog(20));
-  sky.addColorStop(1, fog(7));
-  ctx.fillStyle = sky;
+  const fog = share => `color-mix(in oklab, ${color} ${share}%, #0a0b10)`;
+  ctx.fillStyle = gradient(0, h, { 0: '#07080c', 0.45: fog(20), 1: fog(7) });
   ctx.fillRect(0, 0, w, h);
   ROWS.forEach(({ feet, wide, clear }, k) => {
-    const side = wide * w;
-    const slope = side * 0.27;
     for (const { x, tall } of towers[k]) {
-      const left = x * w;
-      const top = feet * h - tall * w;
-      const wall = (from, to, lit) => {
-        const fill = ctx.createLinearGradient(0, top, 0, top + tall * w);
-        const silver = `color-mix(in oklab, #c3cad6 ${clear * lit * 100}%, ${fog(16)})`;
-        fill.addColorStop(0, silver);
-        fill.addColorStop(1, fog(13));
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        ctx.moveTo(left + from * side, top + (from === 0.5 ? slope : 0));
-        ctx.lineTo(left + to * side, top + (to === 0.5 ? slope : 0));
-        ctx.lineTo(left + to * side, h);
-        ctx.lineTo(left + from * side, h);
-        ctx.fill();
-      };
-      wall(0, 0.5, 0.46);
-      wall(0.5, 1, 0.2);
-      ctx.fillStyle = `color-mix(in oklab, #e6ebf3 ${clear * 78}%, ${fog(18)})`;
-      ctx.beginPath();
-      ctx.moveTo(left, top);
-      ctx.lineTo(left + side / 2, top - slope);
-      ctx.lineTo(left + side, top);
-      ctx.lineTo(left + side / 2, top + slope);
-      ctx.fill();
+      drawTower(x * w, feet * h - tall * w, feet * h, wide * w, clear, fog);
     }
     // fog lies between one row and the next
-    const mist = ctx.createLinearGradient(0, feet * h - 0.3 * h, 0, feet * h + 0.1 * h);
-    mist.addColorStop(0, 'transparent');
-    mist.addColorStop(1, fog(26 - 4 * k));
     ctx.globalAlpha = 0.72;
-    ctx.fillStyle = mist;
+    ctx.fillStyle = gradient((feet - 0.3) * h, (feet + 0.1) * h, {
+      0: 'transparent',
+      1: fog(26 - 4 * k),
+    });
     ctx.fillRect(0, 0, w, h);
     ctx.globalAlpha = 1;
   });
 }
 
-function tell() {
+function tellTime() {
   const now = new Date();
   clock.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  setTimeout(tell, 60000 - (now % 60000));
+  setTimeout(tellTime, 60000 - (now % 60000));
 }
 
-tell();
+tellTime();
 choose(discs[0]);
 new ResizeObserver(paint).observe(machine);
 figure.classList.add('ready');
