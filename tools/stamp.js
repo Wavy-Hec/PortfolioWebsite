@@ -9,6 +9,8 @@ import { posix } from 'node:path';
 
 const SITE = new URL('../', import.meta.url);
 const SOLIDS = 'media/solids.bin';
+// what the scripts ask for by name, with import.meta.resolve()
+const FETCHED = [SOLIDS, 'css/game.css'];
 
 const read = file => readFileSync(new URL(file, SITE));
 
@@ -36,7 +38,7 @@ const modules = readdirSync(new URL('js/', SITE), { recursive: true })
 const importMap = JSON.stringify(
   {
     imports: Object.fromEntries(
-      [...modules, SOLIDS].sort().map(file => [`./${file}`, `./${versioned(file)}`]),
+      [...modules, ...FETCHED].sort().map(file => [`./${file}`, `./${versioned(file)}`]),
     ),
   },
   null,
