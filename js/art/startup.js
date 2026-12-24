@@ -1,29 +1,28 @@
-// The startup: five seconds of the art on a first landing at the home address, which the script in
+// The startup: five seconds of the art on a first visit to the home address, which the script in
 // index.html's head asks for with html.boot. A tower for each role and degree rises out of a lit
 // fog, the fog clears to the seal, and the seal lands in the top band.
-import { clamp, DEG } from '../math.js';
+import { reducedMotion } from '../frames.js';
+import { clamp, DEG, smoothstep } from '../math.js';
 import { PHONE } from '../screens.js';
+import { canvas, remPx } from './canvas.js';
 import { squareSizes } from './lattice.js';
 import { FOV_DEG } from './solids.js';
 import { direct } from './stage.js';
-
-const root = document.documentElement;
+import { boxesAt, footprints, forward, LAST_HEADING_DEG, ORBIT, RISE_S } from './towers.js';
+import { middleOf } from './trial.js';
 
 // the film, in seconds
 const TOTAL_S = 5.2;
 const FOG_IN_S = [0.2, 1.2];
-// each footprint lights in the order its record began, flares, and keeps a softer glow
+// each tower's footprint flares up in the order its record began, and keeps a softer glow
 const FOOT_S = 0.3;
 const FOOT_STEP_S = 0.05;
 const FLARE_S = 0.12;
 const FLARE_FADE_S = 0.3;
-const RISE_S = 0.6;
-const STOREY_S = 0.03;
-const PLINTH_STEP_S = 0.065;
 const SKIP_S = 1;
 const DRIFT_S = [0.2, 2.6];
 const CRANE_S = [0.6, 2.6];
-// the camera pushes into the fog, and the light spreads into one cloud round the seal's place
+// the camera pushes into the fog, and the light spreads into one cloud around the seal's place
 const DOLLY_S = [2.6, 3.05];
 const SPREAD_S = [2.75, 3.05];
 // the H and the L clear first, then the fog clears outward as the seal's disc takes the light
@@ -32,416 +31,279 @@ const CLEAR_S = [3.62, 4.3];
 const DISC_S = [3.68, 4.15];
 const FOG_OUT_S = [4.05, 4.3];
 const GLIDE_S = [4.6, 5.2];
-const ROBOT_S = 4.9;
-// frames further apart than this through the first half second end the film
+const ROBOT_S = [4.9, TOTAL_S];
+const ROBOT_GAIN_FROM = 0.15;
+// the film ends if the middle frame of its first half second takes longer than this
 const TRIAL_S = 0.5;
 const SLOW_FRAME_MS = 20;
 
-// the camera stands ORBIT from a pivot deep in the field and drifts round it; a storey is 1 high
-const DRIFT_DEG = [31, 36];
-const ORBIT = 82;
-const GRID = 6;
+const root = document.documentElement;
+const slot = document.getElementById('seal-slot');
+const skip = document.querySelector('.boot-skip');
+
+const lerp = (from, to, share) => from + (to - from) * share;
+const along = ([from, to], t) => clamp((t - from) / (to - from));
+const smoother = share => share ** 3 * (10 + share * (6 * share - 15));
+const eased = share => (share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2);
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+// the camera drifts around the field and rises as it tilts up, then pushes in, slowly at first
+const FIRST_HEADING_DEG = 31;
 const EYE_UP = [2, 3];
 const TILT_DEG = [2, 9];
 const DOLLY = 26;
 const DOLLY_UP = 0.7;
 const DOLLY_TILT_DEG = 1;
-// the push starts slowly: its share of the way is raised to this power
 const DOLLY_EASE = 2.2;
 const CAMERA_FOV_DEG = 50;
 // a phone's lens is wider, turned a little right and tilted up
 const PHONE_FOV_DEG = 66;
 const PHONE_TURN_DEG = 3;
 const PHONE_TILT_DEG = 2.5;
-// the lattice's fog of depth starts at 0.85 of this distance
+// the renderer's fog of depth starts at 0.85 of this distance
 const FOCUS = 100;
 
-// the one light: a low band of glowing haze behind the field, fixed in the world at this heading
-// and height, its spread each way, and its light at its core; a form before it lets this through
+function cameraAt(t, phone) {
+  const drift = along(DRIFT_S, t);
+  const headingDeg = lerp(FIRST_HEADING_DEG, LAST_HEADING_DEG, drift * (2 - drift));
+  const [fx, fz] = forward(headingDeg + (phone ? PHONE_TURN_DEG : 0));
+  const crane = smoothstep(...CRANE_S, t);
+  const dolly = along(DOLLY_S, t) ** DOLLY_EASE;
+  const craned = lerp(...TILT_DEG, crane) + (phone ? PHONE_TILT_DEG : 0);
+  const tilt = lerp(craned, DOLLY_TILT_DEG, dolly) * DEG;
+  const out = DOLLY * dolly - ORBIT;
+  return {
+    eye: [out * fx, lerp(lerp(...EYE_UP, crane), DOLLY_UP, dolly), out * fz],
+    heading: [fx, 0, fz],
+    ahead: [Math.cos(tilt) * fx, Math.sin(tilt), Math.cos(tilt) * fz],
+    across: [-fz, 0, fx],
+    up: [-Math.sin(tilt) * fx, Math.cos(tilt), -Math.sin(tilt) * fz],
+  };
+}
+
+// the seal is held at this width, in the middle of the window and this far down it
+const SEAL_REM = 8;
+const PHONE_SEAL_REM = 6;
+const SEAL_DOWN = 0.46;
+const PHONE_SEAL_DOWN = 0.43;
+
+function measure(above) {
+  const phone = PHONE.matches;
+  const corner = canvas.getBoundingClientRect();
+  const { pitch } = squareSizes(devicePixelRatio, corner.width);
+  const band = (above * pitch) / devicePixelRatio;
+  const rect = { x: 0, y: band, w: corner.width, h: corner.height - band };
+  const fovDeg = phone ? PHONE_FOV_DEG : CAMERA_FOV_DEG;
+  return {
+    phone,
+    corner,
+    rect,
+    fovDeg,
+    focal: rect.h / 2 / Math.tan((fovDeg / 2) * DEG),
+    hold: {
+      x: innerWidth / 2 - corner.left,
+      y: innerHeight * (phone ? PHONE_SEAL_DOWN : SEAL_DOWN) - corner.top,
+      side: (phone ? PHONE_SEAL_REM : SEAL_REM) * remPx(),
+    },
+  };
+}
+
+// bright squares start at a tone of 0.62, give or take the dither: the towers have none
+const FORM_CEILING = 0.56;
+const FORM_GAIN = 0.55;
+
+function fieldAt(t, { rect, fovDeg }, { eye, ahead }, mesh) {
+  return {
+    mesh,
+    rect,
+    view: { eye, target: eye.map((value, axis) => value + FOCUS * ahead[axis]), fovDeg },
+    places: boxesAt(t),
+    gain: FORM_GAIN * (1 - smoothstep(...DOLLY_S, t)),
+    ceiling: FORM_CEILING,
+  };
+}
+
+// the one light is a low band of haze behind the field; a tower in front lets some of it through
 const LAMP_DEG = [42.5, 7];
 const LAMP_SPREAD_DEG = [40, 8];
 const LAMP_LIGHT = 0.46;
 const THROUGH_FORM = 0.2;
-// the haze thins with the angle from the horizon, as this many radians over it
+// the haze thins away from the horizon: it is this many radians over the angle from there
 const HAZE_RAD = 0.035;
-// a footprint lights the floor's fog this high, as wide as this share of its tower, at this
-// light, fainter by half this far away, and keeps this share of it once it has flared
+// a footprint's light is half as strong at FOOT_FAR, and keeps this share of it after its flare
 const FOOT_HIGH = 0.8;
 const FOOT_WIDTH = 0.75;
 const FOOT_LIGHT = 0.85;
 const FOOT_FAR = 110;
 const FOOT_KEPT = 0.4;
-// held, the light is a cloud round the seal, its radii these shares of the window's shorter
-// side, at this light everywhere and this more at its core
+// around the seal the light is a cloud, whose radii are shares of the window's shorter side
 const HOLD_RADII = [0.45, 0.27];
 const HOLD_LIGHT = [0.04, 0.4];
-
-// one tower for each role or degree with both its dates, in the order they began, each from its
-// first month to its last, and where it stands from the camera at the end of its drift: across,
-// deep, wide, long
-const TOWERS = [
-  // B.S. Computer Science, UTRGV
-  { from: [2020, 8], to: [2024, 5], at: [-40, 104, 10, 10] },
-  // research at UTRGV
-  { from: [2023, 1], to: [2026, 8], at: [34, 128, 9, 11] },
-  // University of California, Riverside
-  { from: [2023, 6], to: [2023, 8], at: [-50, 80, 9, 8] },
-  // teaching at UTRGV, still growing
-  { from: [2024, 1], to: null, at: [-4, 70, 9, 9] },
-  // Idaho National Laboratory
-  { from: [2025, 5], to: [2026, 6], at: [22, 48, 10, 9] },
-  // Air Force Research Laboratory
-  { from: [2026, 5], to: [2026, 8], at: [-14, 38, 9, 9] },
-];
-// the fourteen works, as low plinths among the towers: across, deep, wide, long, storeys
-const PLINTHS = [
-  [-17, 26, 8, 6, 2.5],
-  [18, 28, 7, 7, 3],
-  [6, 44, 8, 6, 3],
-  [-30, 56, 9, 7, 3.5],
-  [40, 62, 8, 7, 2.5],
-  [16, 66, 7, 7, 3.5],
-  [-18, 88, 9, 8, 3],
-  [54, 96, 10, 8, 3.5],
-  [8, 100, 8, 7, 2.5],
-  [-64, 118, 10, 9, 3.5],
-  [22, 112, 8, 7, 3],
-  [-30, 140, 10, 8, 3.5],
-  [64, 150, 9, 8, 3],
-  [-6, 160, 10, 7, 3],
-];
-// a storey fills this much of its height, which leaves a floor line under the next
-const STOREY_FILL = 0.8;
-// no form is brighter than this, under the bright tier's lowest dithered threshold
-const FORM_CEILING = 0.56;
-const FORM_GAIN = 0.55;
-// every other year of a tower is a shade down, and the storey a tower is still growing
-const ODD_YEAR_GAIN = 0.86;
-const GROWING_GAIN = 0.6;
-// the fog's clearing has an edge this share of its radius wide, up to this many px, and runs
-// out slowly at first: its share of the way is raised to this power
+// the clearing's soft edge is this share of its radius wide
 const EDGE_SHARE = 0.5;
 const MOST_EDGE_PX = 240;
 const CLEAR_EASE = 1.6;
-
-// the seal is held this wide, in the middle of the window and this far down it
-const SEAL_REM = 8;
-const PHONE_SEAL_REM = 6;
-const SEAL_DOWN = 0.46;
-const PHONE_SEAL_DOWN = 0.43;
-// the disc's share of the symbol's box in index.html, which the band's slot is
+// the disc's share of the seal's box in index.html
 const DISC_SHARE = 60 / 64;
-// gliding, it keeps this share of its width while its letters still read, then comes down to the
-// slot's size between these shares of the glide; and it is this much ahead across
+
+function flare(since) {
+  if (since <= 0) return 0;
+  if (since < FLARE_S) return smoothstep(0, FLARE_S, since);
+  return FOOT_KEPT + (1 - FOOT_KEPT) * Math.exp(-(since - FLARE_S) / FLARE_FADE_S);
+}
+
+function projected({ rect, focal }, camera, way) {
+  const ahead = dot(way, camera.ahead);
+  return {
+    x: rect.x + rect.w / 2 + (focal * dot(way, camera.across)) / ahead,
+    y: rect.y + rect.h / 2 - (focal * dot(way, camera.up)) / ahead,
+    ahead,
+  };
+}
+
+function lightAt(t, sizes, camera) {
+  const { corner, focal, hold } = sizes;
+  const { eye } = camera;
+  const shown = smoothstep(...FOG_IN_S, t) * (1 - smoothstep(...FOG_OUT_S, t));
+  const spread = smoothstep(...SPREAD_S, t);
+  const [yaw, height] = LAMP_DEG.map(deg => deg * DEG);
+  const lamp = projected(sizes, camera, [
+    Math.sin(yaw) * Math.cos(height),
+    Math.sin(height),
+    -Math.cos(yaw) * Math.cos(height),
+  ]);
+  const shorter = Math.min(innerWidth, innerHeight);
+  const radii = LAMP_SPREAD_DEG.map((deg, k) =>
+    lerp(focal * Math.tan(deg * DEG), HOLD_RADII[k] * shorter, spread),
+  );
+  const feet = footprints.flatMap(({ x, z, wide }, k) => {
+    const foot = projected(sizes, camera, [x - eye[0], FOOT_HIGH - eye[1], z - eye[2]]);
+    const lit = flare(t - (FOOT_S + k * FOOT_STEP_S)) * (1 - spread);
+    const width = (FOOT_WIDTH * wide * focal) / foot.ahead;
+    return [foot.x, foot.y, width, (lit * FOOT_LIGHT) / (1 + foot.ahead / FOOT_FAR)];
+  });
+  const disc = (DISC_SHARE * hold.side) / 2;
+  const cleared = lerp(
+    1.1 * disc * smoothstep(...LETTERS_S, t),
+    Math.hypot(corner.width, corner.height) + MOST_EDGE_PX,
+    along(CLEAR_S, t) ** CLEAR_EASE,
+  );
+  return {
+    field: shown,
+    glow: 1,
+    horizon: [projected(sizes, camera, camera.heading).y, HAZE_RAD * focal, spread],
+    lamp: [lerp(lamp.x, hold.x, spread), lerp(lamp.y, hold.y, spread), ...radii],
+    lampLight: [
+      shown * HOLD_LIGHT[0] * spread,
+      shown * lerp(LAMP_LIGHT, HOLD_LIGHT[1], spread),
+      lerp(THROUGH_FORM, 1, spread),
+    ],
+    feet,
+    cleared: [hold.x, hold.y, cleared, Math.max(1, Math.min(EDGE_SHARE * cleared, MOST_EDGE_PX))],
+  };
+}
+
+// the seal stays this large while its letters still read, then shrinks in this part of its glide
 const LEGIBLE_SHARE = 0.78;
 const SHRINK_AT = [0.4, 0.85];
 const ACROSS_LEAD = 1.15;
-// lit so that its face stays in mid squares and the rim toward the light is bright
+// its face stays in mid squares, and its rim is bright toward the light
 const SEAL_GAIN = 1.2;
-const ROBOT_GAIN_FROM = 0.15;
+// the mesh is a disc 1 across, which from here fills the same share of the box as in index.html
+const SEAL_VIEW = {
+  yawDeg: 0,
+  pitchDeg: 0,
+  distance: 1 / (2 * Math.tan((FOV_DEG / 2) * DEG) * DISC_SHARE),
+  fovDeg: FOV_DEG,
+};
 
-const canvas = document.querySelector('canvas.lattice');
-const slot = document.getElementById('seal-slot');
-const skip = document.querySelector('.boot-skip');
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-
-const lerp = (from, to, share) => from + (to - from) * share;
-const along = ([from, to], t) => clamp((t - from) / (to - from));
-const smooth = value => value * value * (3 - 2 * value);
-const smoother = value => value ** 3 * (10 + value * (6 * value - 15));
-const eased = share => (share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2);
-const forward = deg => [Math.sin(deg * DEG), -Math.cos(deg * DEG)];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-function standing(across, deep) {
-  const [fx, fz] = forward(DRIFT_DEG[1]);
-  const x = (deep - ORBIT) * fx - across * fz;
-  const z = (deep - ORBIT) * fz + across * fx;
-  return [Math.round(x / GRID) * GRID, Math.round(z / GRID) * GRID];
+function sealAt(t, { corner, hold }, mesh) {
+  const glide = along(GLIDE_S, t);
+  const box = slot.getBoundingClientRect();
+  const legible = LEGIBLE_SHARE * hold.side;
+  const side =
+    glide < SHRINK_AT[0]
+      ? lerp(hold.side, legible, glide / SHRINK_AT[0])
+      : lerp(legible, box.width, smoother(along(SHRINK_AT, glide)));
+  const across = eased(Math.min(1, ACROSS_LEAD * glide));
+  const x = lerp(hold.x, box.left + box.width / 2 - corner.left, across);
+  const y = lerp(hold.y, box.top + box.height / 2 - corner.top, eased(glide));
+  return {
+    mesh,
+    rect: { x: x - side / 2, y: y - side / 2, w: side, h: side },
+    view: SEAL_VIEW,
+    gain: SEAL_GAIN * smoothstep(...DISC_S, t),
+    settled: t >= DISC_S[1] && !glide,
+  };
 }
 
-// each storey and plinth: when it starts to rise, for how long, how high it stands, and its box
-const today = new Date();
-const forms = [];
-const footprints = TOWERS.map(({ from, to, at }, i) => {
-  const [across, deep, wide, long] = at;
-  const [x, z] = standing(across, deep);
-  const last = to || [today.getFullYear(), today.getMonth() + 1];
-  const storeys = (last[0] - from[0]) * 12 + last[1] - from[1] + 1;
-  for (let k = 0; k < storeys; k++) {
-    const shade = Math.floor(k / 12) % 2 ? ODD_YEAR_GAIN : 1;
-    forms.push({
-      from: RISE_S + k * STOREY_S,
-      span: STOREY_S,
-      base: k,
-      high: STOREY_FILL,
-      place: {
-        at: [x, 0, z],
-        size: [wide, 0, long],
-        gain: !to && k === storeys - 1 ? shade * GROWING_GAIN : shade,
-      },
-    });
-  }
-  return { at: [x, FOOT_HIGH, z], wide, from: FOOT_S + i * FOOT_STEP_S };
-});
-PLINTHS.forEach(([across, deep, wide, long, storeys], k) => {
-  const [x, z] = standing(across, deep);
-  forms.push({
-    from: RISE_S + ((5 * k) % PLINTHS.length) * PLINTH_STEP_S,
-    span: storeys * STOREY_S,
-    base: 0,
-    high: storeys,
-    place: { at: [x, 0, z], size: [wide, 0, long], gain: 1 },
-  });
-});
-
-const field = {
-  mesh: null,
-  rect: { x: 0, y: 0, w: 0, h: 0 },
-  view: { eye: [0, 0, 0], target: [0, 0, 0], fovDeg: 0 },
-  places: [],
-  gain: 0,
-  ceiling: FORM_CEILING,
-  settled: false,
-};
-const lens = { ahead: [0, 0, 0], across: [0, 0, 0], up: [0, 0, 0], heading: [0, 0, 0] };
-const seal = {
-  mesh: null,
-  rect: { x: 0, y: 0, w: 0, h: 0 },
-  view: { yawDeg: 0, pitchDeg: 0, distance: 0, fovDeg: 0 },
-  gain: 0,
-  settled: false,
-};
-const light = {
-  horizon: new Float32Array(3),
-  lamp: new Float32Array(4),
-  lampLight: new Float32Array(3),
-  feet: new Float32Array(4 * TOWERS.length),
-  cleared: new Float32Array(4),
-};
-
-let stage = null;
 let began = 0;
-let phone = false;
-let corner = null;
-const hold = { x: 0, y: 0, w: 0, h: 0 };
-let reach = 0;
-let trial = [];
 let lastFrame = 0;
+let gaps = [];
 
-function begin(picture, now) {
-  stage = picture;
+function begin(now) {
   began = now;
   lastFrame = now;
-  seal.view.fovDeg = FOV_DEG;
-  // face on, the seal's disc is 1 across: here its disc is the symbol's in the box
-  seal.view.distance = 1 / (2 * Math.tan((seal.view.fovDeg / 2) * DEG) * DISC_SHARE);
   dispatchEvent(new Event('startupdrawn'));
   try {
     localStorage.setItem('startup-seen', String(Date.now()));
   } catch {}
 }
 
-function measure(picture) {
-  phone = PHONE.matches;
-  corner = canvas.getBoundingClientRect();
-  const { pitch } = squareSizes(devicePixelRatio, corner.width);
-  const band = (picture.above * pitch) / devicePixelRatio;
-  field.rect.y = band;
-  field.rect.w = corner.width;
-  field.rect.h = corner.height - band;
-  field.view.fovDeg = phone ? PHONE_FOV_DEG : CAMERA_FOV_DEG;
-  const rem = parseFloat(getComputedStyle(root).fontSize);
-  const side = (phone ? PHONE_SEAL_REM : SEAL_REM) * rem;
-  hold.x = innerWidth / 2 - side / 2 - corner.left;
-  hold.y = innerHeight * (phone ? PHONE_SEAL_DOWN : SEAL_DOWN) - side / 2 - corner.top;
-  hold.w = side;
-  hold.h = side;
-  reach = Math.hypot(corner.width, corner.height);
-}
-
 function slow(now, t) {
-  if (!trial) return false;
+  if (!gaps) return false;
   if (t < TRIAL_S) {
-    if (now > lastFrame) trial.push(now - lastFrame);
+    if (now > lastFrame) gaps.push(now - lastFrame);
     lastFrame = now;
     return false;
   }
-  const gaps = trial.sort((a, b) => a - b);
-  trial = null;
-  return Math.round(gaps[gaps.length >> 1]) > SLOW_FRAME_MS;
-}
-
-function cameraAt(t) {
-  const drift = along(DRIFT_S, t);
-  const turn = lerp(DRIFT_DEG[0], DRIFT_DEG[1], drift * (2 - drift));
-  const [fx, fz] = forward(turn + (phone ? PHONE_TURN_DEG : 0));
-  const crane = smooth(along(CRANE_S, t));
-  const dolly = along(DOLLY_S, t) ** DOLLY_EASE;
-  const up = lerp(lerp(EYE_UP[0], EYE_UP[1], crane), DOLLY_UP, dolly);
-  const tilt =
-    lerp(
-      lerp(TILT_DEG[0], TILT_DEG[1], crane) + (phone ? PHONE_TILT_DEG : 0),
-      DOLLY_TILT_DEG,
-      dolly,
-    ) * DEG;
-  const { eye, target } = field.view;
-  eye[0] = (DOLLY * dolly - ORBIT) * fx;
-  eye[1] = up;
-  eye[2] = (DOLLY * dolly - ORBIT) * fz;
-  lens.ahead = [Math.cos(tilt) * fx, Math.sin(tilt), Math.cos(tilt) * fz];
-  lens.across = [-fz, 0, fx];
-  lens.up = [-Math.sin(tilt) * fx, Math.cos(tilt), -Math.sin(tilt) * fz];
-  lens.heading = [fx, 0, fz];
-  for (let k = 0; k < 3; k++) target[k] = eye[k] + FOCUS * lens.ahead[k];
-}
-
-// the lens's focal length in CSS px
-const focal = () => field.rect.h / 2 / Math.tan((field.view.fovDeg / 2) * DEG);
-
-function sight(way) {
-  const { rect } = field;
-  const ahead = dot(way, lens.ahead);
-  return [
-    rect.x + rect.w / 2 + (focal() * dot(way, lens.across)) / ahead,
-    rect.y + rect.h / 2 - (focal() * dot(way, lens.up)) / ahead,
-    ahead,
-  ];
-}
-
-function fieldAt(t) {
-  field.gain = FORM_GAIN * (1 - smooth(along(DOLLY_S, t)));
-  field.places.length = 0;
-  for (const { from, span, base, high, place } of forms) {
-    const risen = high * clamp((t - from) / span);
-    if (!risen) continue;
-    place.size[1] = risen;
-    place.at[1] = base + risen / 2;
-    field.places.push(place);
-  }
-  return field;
-}
-
-function flare(since) {
-  if (since <= 0) return 0;
-  if (since < FLARE_S) return smooth(since / FLARE_S);
-  return FOOT_KEPT + (1 - FOOT_KEPT) * Math.exp(-(since - FLARE_S) / FLARE_FADE_S);
-}
-
-function sealAt(t) {
-  const glide = along(GLIDE_S, t);
-  const across = eased(Math.min(1, ACROSS_LEAD * glide));
-  const up = eased(glide);
-  const box = slot.getBoundingClientRect();
-  const legible = LEGIBLE_SHARE * hold.w;
-  const side =
-    glide < SHRINK_AT[0]
-      ? lerp(hold.w, legible, glide / SHRINK_AT[0])
-      : lerp(legible, box.width, smoother(along(SHRINK_AT, glide)));
-  const { rect } = seal;
-  rect.x = lerp(hold.x + hold.w / 2, box.left + box.width / 2 - corner.left, across) - side / 2;
-  rect.y = lerp(hold.y + hold.h / 2, box.top + box.height / 2 - corner.top, up) - side / 2;
-  rect.w = side;
-  rect.h = side;
-  seal.gain = SEAL_GAIN * smooth(along(DISC_S, t));
-  seal.settled = t >= DISC_S[1] && !glide;
-  return seal;
-}
-
-function fogAt(t, fog) {
-  const shown = smooth(along(FOG_IN_S, t)) * (1 - smooth(along(FOG_OUT_S, t)));
-  const spread = smooth(along(SPREAD_S, t));
-  const middle = [hold.x + hold.w / 2, hold.y + hold.h / 2];
-  const [yaw, height] = LAMP_DEG.map(deg => deg * DEG);
-  const [x, y] = sight([
-    Math.sin(yaw) * Math.cos(height),
-    Math.sin(height),
-    -Math.cos(yaw) * Math.cos(height),
-  ]);
-  const spreadPx = LAMP_SPREAD_DEG.map(deg => focal() * Math.tan(deg * DEG));
-  const { horizon, lamp, lampLight, feet, cleared } = light;
-  horizon[0] = sight(lens.heading)[1];
-  horizon[1] = HAZE_RAD * focal();
-  horizon[2] = spread;
-  lamp[0] = lerp(x, middle[0], spread);
-  lamp[1] = lerp(y, middle[1], spread);
-  const side = Math.min(innerWidth, innerHeight);
-  lamp[2] = lerp(spreadPx[0], HOLD_RADII[0] * side, spread);
-  lamp[3] = lerp(spreadPx[1], HOLD_RADII[1] * side, spread);
-  lampLight[0] = shown * HOLD_LIGHT[0] * spread;
-  lampLight[1] = shown * lerp(LAMP_LIGHT, HOLD_LIGHT[1], spread);
-  lampLight[2] = lerp(THROUGH_FORM, 1, spread);
-  const { eye } = field.view;
-  footprints.forEach(({ at, wide, from }, k) => {
-    const [fx, fy, ahead] = sight(at.map((value, axis) => value - eye[axis]));
-    const lit = flare(t - from) * (1 - spread);
-    const width = (FOOT_WIDTH * wide * focal()) / ahead;
-    feet.set([fx, fy, width, (lit * FOOT_LIGHT) / (1 + ahead / FOOT_FAR)], 4 * k);
-  });
-  const letters = smooth(along(LETTERS_S, t));
-  const disc = (DISC_SHARE * hold.w) / 2;
-  const radius = lerp(1.1 * disc * letters, reach + MOST_EDGE_PX, along(CLEAR_S, t) ** CLEAR_EASE);
-  cleared[0] = middle[0];
-  cleared[1] = middle[1];
-  cleared[2] = radius;
-  cleared[3] = Math.max(1, Math.min(EDGE_SHARE * radius, MOST_EDGE_PX));
-  Object.assign(fog, light);
-  fog.field = shown;
-  fog.glow = 1;
+  const middle = middleOf(gaps);
+  gaps = null;
+  return Math.round(middle) > SLOW_FRAME_MS;
 }
 
 function film(picture, now, solids) {
-  if (!stage) begin(picture, now);
+  if (!began) begin(now);
   let t = (now - began) / 1000;
   if (t >= TOTAL_S || slow(now, t)) {
     finish();
     return false;
   }
-  if (!field.mesh && solids) {
-    field.mesh = solids.get('tower');
-    seal.mesh = solids.get('seal');
-  }
-  if (!field.mesh && t > RISE_S) {
+  // the towers wait for their mesh
+  if (!solids && t > RISE_S) {
     began = now - RISE_S * 1000;
     t = RISE_S;
   }
-  measure(picture);
-  cameraAt(t);
+  const sizes = measure(picture.above);
+  const camera = cameraAt(t, sizes.phone);
   const { items, fog } = picture;
-  const robot = items[0];
+  const [robot] = items;
   items.length = 0;
-  if (t > RISE_S && t < DOLLY_S[1]) items.push(fieldAt(t));
-  fogAt(t, fog);
-  fog.amount *= smooth(along(DOLLY_S, t));
-  if (t >= LETTERS_S[0]) sealAt(t);
-  const risen = robot && t >= ROBOT_S ? lerp(ROBOT_GAIN_FROM, 1, along([ROBOT_S, TOTAL_S], t)) : 0;
+  if (t > RISE_S && t < DOLLY_S[1]) items.push(fieldAt(t, sizes, camera, solids.get('tower')));
+  Object.assign(fog, lightAt(t, sizes, camera));
+  // the menu's fog comes up as the camera pushes in, and its robot as the seal lands
+  fog.amount *= smoothstep(...DOLLY_S, t);
+  const risen = robot && t >= ROBOT_S[0] ? lerp(ROBOT_GAIN_FROM, 1, along(ROBOT_S, t)) : 0;
   fog.well *= risen;
   if (risen) {
     robot.gain *= risen;
     robot.view.yawDeg = 0;
     items.push(robot);
   }
-  if (t >= LETTERS_S[0]) items.push(seal);
+  if (t >= LETTERS_S[0]) items.push(sealAt(t, sizes, solids.get('seal')));
   skip.hidden = t < SKIP_S || t >= GLIDE_S[0];
   if (t >= GLIDE_S[0]) root.style.setProperty('--menu-in', along(GLIDE_S, t) ** 2);
   return true;
 }
 
-const ENDINGS = [
-  [window, 'click'],
-  [window, 'hashchange'],
-  [calm, 'change'],
-  [canvas, 'webglcontextlost'],
-];
+const listening = new AbortController();
+const watcher = new MutationObserver(() => {
+  if (!root.classList.contains('boot')) end();
+});
 
 function finish() {
-  removeEventListener('keydown', onKey, true);
-  for (const [target, type] of ENDINGS) target.removeEventListener(type, end, true);
+  listening.abort();
   watcher.disconnect();
-  if (stage) {
-    stage.fog.field = 0;
-    stage.fog.glow = 0;
-  }
   root.style.removeProperty('--menu-in');
   skip.hidden = true;
   root.classList.remove('boot');
@@ -452,17 +314,31 @@ function end() {
   direct(null);
 }
 
-// the key that ends the film does nothing else on the page
-function onKey(event) {
-  event.stopPropagation();
-  end();
+function listen() {
+  const options = { capture: true, signal: listening.signal };
+  for (const [target, type] of [
+    [window, 'click'],
+    [window, 'hashchange'],
+    [reducedMotion, 'change'],
+    [canvas, 'webglcontextlost'],
+    [document, 'artgone'],
+  ]) {
+    target.addEventListener(type, end, options);
+  }
+  addEventListener(
+    'keydown',
+    event => {
+      // it does nothing else on the page
+      event.stopPropagation();
+      end();
+    },
+    options,
+  );
+  watcher.observe(root, { attributes: true, attributeFilter: ['class'] });
 }
 
-const watcher = new MutationObserver(() => {
-  if (!root.classList.contains('boot')) end();
-});
-
-addEventListener('keydown', onKey, true);
-for (const [target, type] of ENDINGS) target.addEventListener(type, end, true);
-watcher.observe(root, { attributes: true, attributeFilter: ['class'] });
-if (!direct(film)) finish();
+// if this file came too late, html.boot is gone and the menu is on the screen
+if (root.classList.contains('boot')) {
+  if (direct(film)) listen();
+  else finish();
+}

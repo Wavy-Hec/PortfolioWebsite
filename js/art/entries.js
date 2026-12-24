@@ -1,96 +1,84 @@
-// The pictures beside Experience's entries and Research's papers, moving. One lattice off the page
-// draws the ones on the screen, each in a cell of its own, and each cell is copied to a canvas
-// beside its entry, which scrolls with the words. The stills stand there first, and wherever the
-// art cannot run or motion is unwelcome.
+// The moving pictures beside Experience's entries and Research's papers. One renderer off the page
+// draws those in view, each in a cell of its own, and each cell is copied to a canvas over the
+// entry's still, so that it scrolls with the words. The still stays wherever nothing can move.
 import { offFrame, onFrame, reducedMotion } from '../frames.js';
-import { DEG } from '../math.js';
+import { TAU } from '../math.js';
 import { currentRoute, on } from '../screens.js';
+import { widened } from './actors.js';
 import { createLattice, squareSizes } from './lattice.js';
 import { pose } from './motion.js';
-import { hasPictures } from './scenes.js';
+import { colorOf, hasPictures } from './scenes.js';
 import { FOV_DEG, lensDistance, loadSolids, ROCK_DEG } from './solids.js';
 import { artRuns, isStill } from './stage.js';
+import { createTrial } from './trial.js';
 
-const scroller = document.getElementById('main');
-
-// a cell is a picture's box and room round it for the glow to die away in (css/stills.css)
-const ROOM = { x: 0.10345, y: 0.125 };
-// and this much stands between two cells, so that neither's glow reaches the other
+// the share of its box that a picture has more on each side, for its glow (css/stills.css)
+const MARGIN = { x: 0.10345, y: 0.125 };
+// this far apart, no cell's glow reaches the next
 const GAP_PX = 48;
 const COLUMNS = 2;
 const ROCK_SHARE = 0.7;
 const ROCK_S = 11;
 const RESIZE_MS = 150;
-// the middle gap between the first frames, past which this machine is too slow for the art
+// Experience has no other art to time, so these frames get a trial of their own
 const TRIAL_FRAMES = 24;
-const SLOW_GAP_MS = 90;
-const NO_FOG = { amount: 0, pool: null, t: 0 };
+const SLOW_FRAME_MS = 90;
 
+const trial = createTrial(gaps => gaps.length >= TRIAL_FRAMES, SLOW_FRAME_MS);
 const sheet = document.createElement('canvas');
-// every picture seen so far, so that one scrolled away and back goes on from where it was
-const known = new Map();
+let ratio = 1;
 let lattice = null;
 let solids = null;
 let up = false;
+// every picture made so far, by its box: one that comes back into view goes on from where it was
+const made = new Map();
 let pictures = [];
-let ratio = 1;
-let trial = { last: 0, gaps: [] };
 
-function pictureOf(art) {
-  const entry = art.closest('[data-object]');
+function pictureIn(box) {
+  const entry = box.closest('[data-object]');
+  const name = entry.dataset.object;
   const canvas = document.createElement('canvas');
   canvas.className = 'moving';
-  art.append(canvas);
+  box.append(canvas);
   return {
-    art,
+    box,
+    entry,
+    name,
     canvas,
     ink: canvas.getContext('2d', { alpha: false }),
-    name: entry.dataset.object,
-    style: getComputedStyle(entry),
-    seen: false,
+    inView: false,
     seconds: 0,
-    item: {
-      mesh: null,
-      rect: { x: 0, y: 0, w: 0, h: 0 },
-      view: { yawDeg: 0, pitchDeg: 0, distance: 0, fovDeg: 0 },
-      gain: 1,
-      ceiling: 1,
-      settled: false,
-    },
+    item: { mesh: solids.get(name), gain: 1 },
   };
 }
 
-// each picture's cell on the sheet, in CSS px and in whole squares, and the lens that frames the
-// object to its box while the cell's room is drawn too
 function layout() {
-  if (!pictures.length) return;
   ratio = devicePixelRatio;
   const { pitch } = squareSizes(ratio, innerWidth);
   const whole = px => (Math.ceil((px * ratio) / pitch) * pitch) / ratio;
-  for (const picture of pictures) {
-    const { width, height } = picture.art.getBoundingClientRect();
-    const { item, canvas } = picture;
-    item.mesh = solids.get(picture.name);
-    const w = whole(width * (1 + 2 * ROOM.x));
-    const h = whole(height * (1 + 2 * ROOM.y));
-    item.rect.w = w;
-    item.rect.h = h;
-    item.view.pitchDeg = item.mesh.pitchDeg;
-    item.view.distance = lensDistance(item.mesh, width, height);
-    item.view.fovDeg = (2 / DEG) * Math.atan(Math.tan((FOV_DEG / 2) * DEG) * (h / height));
+  const snapped = px => `${Math.round(px * ratio) / ratio}px`;
+  const cells = pictures.map(({ box, canvas, item }) => {
+    const { width, height } = box.getBoundingClientRect();
+    const w = whole(width * (1 + 2 * MARGIN.x));
+    const h = whole(height * (1 + 2 * MARGIN.y));
+    item.view = {
+      yawDeg: 0,
+      pitchDeg: item.mesh.pitchDeg,
+      distance: lensDistance(item.mesh, width, height),
+      fovDeg: widened(FOV_DEG, h / height),
+    };
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
-    const snapped = px => Math.round(px * ratio) / ratio + 'px';
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
     canvas.style.left = snapped((width - w) / 2);
     canvas.style.top = snapped((height - h) / 2);
-  }
-  const across = Math.max(...pictures.map(({ item }) => item.rect.w)) + whole(GAP_PX);
-  const down = Math.max(...pictures.map(({ item }) => item.rect.h)) + whole(GAP_PX);
+    return { w, h };
+  });
+  const across = Math.max(...cells.map(({ w }) => w)) + whole(GAP_PX);
+  const down = Math.max(...cells.map(({ h }) => h)) + whole(GAP_PX);
   pictures.forEach(({ item }, k) => {
-    item.rect.x = (k % COLUMNS) * across;
-    item.rect.y = Math.floor(k / COLUMNS) * down;
+    item.rect = { x: (k % COLUMNS) * across, y: Math.floor(k / COLUMNS) * down, ...cells[k] };
     item.tint = k + 1;
   });
   lattice.resize({
@@ -99,97 +87,72 @@ function layout() {
     dpr: ratio,
     across: innerWidth,
   });
-  // an entry's color is the one its words have
-  lattice.tint(
-    pictures.map(({ style }) => {
-      const hue = style.getPropertyValue('--hue');
-      const chroma = Number(style.getPropertyValue('--tint') || 1);
-      return hue && { hue: Number(hue), chroma };
-    }),
-  );
+  lattice.tint(pictures.map(({ entry }) => colorOf(entry)));
 }
 
 function draw() {
-  const seen = pictures.filter(picture => picture.seen);
-  if (!seen.length || !up) return;
+  const seen = pictures.filter(picture => picture.inView);
+  // a last frame can come after the art has gone
+  if (!seen.length) return;
   for (const { item, name, seconds } of seen) {
-    const ease = Math.min(1, seconds);
-    const swing = Math.sin((2 * Math.PI * seconds) / ROCK_S);
-    item.view.yawDeg = ROCK_DEG * ROCK_SHARE * ease * swing;
+    const swing = Math.sin((TAU * seconds) / ROCK_S);
+    item.view.yawDeg = ROCK_DEG * ROCK_SHARE * Math.min(1, seconds) * swing;
     pose(item, name, item.mesh, seconds);
   }
-  lattice.frame({ items: seen.map(({ item }) => item), fog: NO_FOG });
-  for (const { item, canvas, ink, art } of seen) {
+  lattice.frame({ items: seen.map(({ item }) => item), fog: { amount: 0, pool: null, t: 0 } });
+  for (const { box, canvas, ink, item } of seen) {
     const { width, height } = canvas;
     const [x, y] = [item.rect.x, item.rect.y].map(px => Math.round(px * ratio));
     ink.drawImage(sheet, x, y, width, height, 0, 0, width, height);
-    art.classList.add('live');
+    box.classList.add('live');
   }
 }
 
-// the main art times only its own frames, and Experience has none of those
-function timeFrame(now) {
-  if (trial.last) trial.gaps.push(now - trial.last);
-  trial.last = now;
-  if (trial.gaps.length < TRIAL_FRAMES) return;
-  const gaps = trial.gaps.sort((a, b) => a - b);
-  trial = null;
-  if (gaps[gaps.length >> 1] > SLOW_GAP_MS) dispatchEvent(new Event('framesslow'));
-}
-
 function tick(dt, now) {
-  if (trial) timeFrame(now);
-  for (const picture of pictures) if (picture.seen) picture.seconds += dt;
+  trial.time(now);
+  for (const picture of pictures) if (picture.inView) picture.seconds += dt;
   draw();
 }
 
 function sync() {
-  const run = up && !reducedMotion.matches && !isStill() && pictures.some(picture => picture.seen);
-  if (trial) trial.last = 0;
-  if (run) onFrame(tick);
+  trial.skip();
+  if (!isStill() && pictures.some(picture => picture.inView)) onFrame(tick);
   else offFrame(tick);
 }
 
 const watcher = new IntersectionObserver(
   entries => {
-    for (const { target, isIntersecting } of entries) known.get(target).seen = isIntersecting;
+    for (const { target, isIntersecting } of entries) made.get(target).inView = isIntersecting;
     sync();
   },
-  { root: scroller },
+  { root: document.getElementById('main') },
 );
 
 function leave() {
   watcher.disconnect();
-  for (const picture of pictures) picture.seen = false;
+  for (const picture of pictures) picture.inView = false;
   pictures = [];
   sync();
 }
 
+function backToStills() {
+  leave();
+  for (const { box } of made.values()) box.classList.remove('live');
+}
+
 function enter(route) {
-  leave();
-  if (!up || !hasPictures(route) || reducedMotion.matches) return;
+  if (!artRuns() || !hasPictures(route) || reducedMotion.matches) return;
+  if (!lattice) begin();
+  if (!up) return;
   const screen = document.querySelector(`section.screen[data-route="${route}"]`);
-  // the lead paper's robot stands in its own pool, which the main art draws
-  pictures = [...screen.querySelectorAll('.entry-art')]
-    .filter(art => !art.closest('[data-live]'))
-    .map(art => {
-      if (!known.has(art)) known.set(art, pictureOf(art));
-      return known.get(art);
-    });
+  // the lead paper's robot is on the stage
+  const boxes = [...screen.querySelectorAll('.entry-art:not([data-live] *)')];
+  pictures = boxes.map(box => {
+    if (!made.has(box)) made.set(box, pictureIn(box));
+    return made.get(box);
+  });
   layout();
-  for (const { art } of pictures) watcher.observe(art);
-}
-
-function showStills() {
-  for (const { art } of known.values()) art.classList.remove('live');
-}
-
-function stop() {
-  leave();
-  up = false;
-  showStills();
-  lattice?.destroy();
-  lattice = null;
+  for (const box of boxes) watcher.observe(box);
 }
 
 async function begin() {
@@ -201,8 +164,7 @@ async function begin() {
   up = true;
   lattice.onLost(() => {
     up = false;
-    showStills();
-    sync();
+    backToStills();
   });
   lattice.onRestored(() => {
     up = true;
@@ -211,32 +173,30 @@ async function begin() {
   enter(currentRoute());
 }
 
-// the first of these screens to be opened with the art running brings this up
-function arrive(route) {
-  if (up) enter(route);
-  else if (!lattice && artRuns() && hasPictures(route) && !reducedMotion.matches) begin();
-}
-
 let resizing = 0;
 addEventListener('resize', () => {
   clearTimeout(resizing);
   resizing = setTimeout(() => {
-    if (!up || !pictures.length) return;
+    if (!pictures.length) return;
     layout();
     draw();
   }, RESIZE_MS);
 });
 
 on('leave', /^/, leave);
-on('enter', /^/, arrive);
+on('enter', /^/, enter);
+
 document.addEventListener('stillchange', () => {
-  if (reducedMotion.matches) {
-    leave();
-    showStills();
-  } else if (!pictures.length) {
-    arrive(currentRoute());
-  }
-  sync();
+  if (reducedMotion.matches) backToStills();
+  else if (pictures.length) sync();
+  else enter(currentRoute());
 });
-document.addEventListener('artgone', stop);
-arrive(currentRoute());
+
+document.addEventListener('artgone', () => {
+  up = false;
+  backToStills();
+  lattice?.destroy();
+  lattice = null;
+});
+
+enter(currentRoute());

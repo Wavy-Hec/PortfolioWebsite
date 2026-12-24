@@ -7,19 +7,26 @@
     {
       "imports": {
         "./js/announce.js": "./js/announce.js?v=90887b24",
+        "./js/art/actors.js": "./js/art/actors.js?v=4b904662",
         "./js/art/blue-noise.js": "./js/art/blue-noise.js?v=01f6a806",
         "./js/art/camera.js": "./js/art/camera.js?v=00ccd468",
-        "./js/art/entries.js": "./js/art/entries.js?v=7d58af90",
+        "./js/art/canvas.js": "./js/art/canvas.js?v=3fa0ce0a",
+        "./js/art/entries.js": "./js/art/entries.js?v=ddbf931e",
+        "./js/art/fade.js": "./js/art/fade.js?v=cbd5948a",
         "./js/art/joints.js": "./js/art/joints.js?v=90ea06e7",
         "./js/art/lattice.js": "./js/art/lattice.js?v=836d575f",
         "./js/art/motion.js": "./js/art/motion.js?v=709ba616",
         "./js/art/palette.js": "./js/art/palette.js?v=6d5f8e2f",
         "./js/art/passes.js": "./js/art/passes.js?v=30e9809f",
-        "./js/art/scenes.js": "./js/art/scenes.js?v=391cc3c9",
+        "./js/art/pause.js": "./js/art/pause.js?v=1f3af768",
+        "./js/art/scenes.js": "./js/art/scenes.js?v=71116449",
         "./js/art/shaders.js": "./js/art/shaders.js?v=e440df24",
         "./js/art/solids.js": "./js/art/solids.js?v=12bcefbd",
-        "./js/art/stage.js": "./js/art/stage.js?v=975eb22d",
-        "./js/art/startup.js": "./js/art/startup.js?v=c8a176a1",
+        "./js/art/stage.js": "./js/art/stage.js?v=724317bf",
+        "./js/art/startup.js": "./js/art/startup.js?v=6caaf5a3",
+        "./js/art/stills.js": "./js/art/stills.js?v=b4077c7d",
+        "./js/art/towers.js": "./js/art/towers.js?v=86d0af12",
+        "./js/art/trial.js": "./js/art/trial.js?v=70a50f04",
         "./js/codec.js": "./js/codec.js?v=82c24796",
         "./js/demos/clips.js": "./js/demos/clips.js?v=4296a26b",
         "./js/demos/discs.js": "./js/demos/discs.js?v=da8f657d",
@@ -41,19 +48,26 @@
   </script>
   <!-- js/main.js adds these links to the page when a screen first needs the art -->
   <template id="art-files">
+    <link rel="modulepreload" href="js/art/actors.js?v=4b904662">
     <link rel="modulepreload" href="js/art/blue-noise.js?v=01f6a806">
     <link rel="modulepreload" href="js/art/camera.js?v=00ccd468">
-    <link rel="modulepreload" href="js/art/entries.js?v=7d58af90">
+    <link rel="modulepreload" href="js/art/canvas.js?v=3fa0ce0a">
+    <link rel="modulepreload" href="js/art/entries.js?v=ddbf931e">
+    <link rel="modulepreload" href="js/art/fade.js?v=cbd5948a">
     <link rel="modulepreload" href="js/art/joints.js?v=90ea06e7">
     <link rel="modulepreload" href="js/art/lattice.js?v=836d575f">
     <link rel="modulepreload" href="js/art/motion.js?v=709ba616">
     <link rel="modulepreload" href="js/art/palette.js?v=6d5f8e2f">
     <link rel="modulepreload" href="js/art/passes.js?v=30e9809f">
-    <link rel="modulepreload" href="js/art/scenes.js?v=391cc3c9">
+    <link rel="modulepreload" href="js/art/pause.js?v=1f3af768">
+    <link rel="modulepreload" href="js/art/scenes.js?v=71116449">
     <link rel="modulepreload" href="js/art/shaders.js?v=e440df24">
     <link rel="modulepreload" href="js/art/solids.js?v=12bcefbd">
-    <link rel="modulepreload" href="js/art/stage.js?v=975eb22d">
-    <link rel="modulepreload" href="js/art/startup.js?v=c8a176a1">
+    <link rel="modulepreload" href="js/art/stage.js?v=724317bf">
+    <link rel="modulepreload" href="js/art/startup.js?v=6caaf5a3">
+    <link rel="modulepreload" href="js/art/stills.js?v=b4077c7d">
+    <link rel="modulepreload" href="js/art/towers.js?v=86d0af12">
+    <link rel="modulepreload" href="js/art/trial.js?v=70a50f04">
     <link rel="modulepreload" href="js/frames.js?v=7f4582da">
     <link rel="modulepreload" href="js/math.js?v=6ce9c24e">
     <link rel="preload" as="fetch" href="media/solids.bin?v=1537155a" crossorigin>

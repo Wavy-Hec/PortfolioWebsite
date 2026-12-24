@@ -1,47 +1,43 @@
-// What the art shows on each screen: the selected section's object on the menu, the projects in
-// their slots, an object beside each entry of Experience and Research, and an opened project's in
-// its box. An element names its object in data-object, and a slot the one it shows in its place,
-// drawn to be small, in data-close. sceneOf(route) measures the boxes from the page, in CSS px.
+// What the art shows on each screen: its objects, and place(), which measures where they stand in
+// the window, in CSS px. In index.html data-object names an element's object, and data-close one
+// made to be drawn small.
 import { PHONE, POOLED, selected } from '../screens.js';
+import { remPx } from './canvas.js';
 import { squareSizes } from './lattice.js';
+import { FOV_DEG } from './solids.js';
 
-// a chosen save stands this much larger about its center
 const CHOSEN_GROWTH = 0.08;
-// the lattice ends a pool's fog at one and a half radii
+
+// the renderer ends a pool's fog at one and a half radii
 const FOG_REACH = 1.5;
-// an object's square in its pool, in radii, and in cells at most where the frame stands at its
-// own size, 1rem to 16 px: drawn larger, the squares read as a dithered picture. A pool grows no
-// further than MOST_SPAN of its radii in as many cells
+// an object spans so many radii of its pool, and at most MOST_CELLS cells at the type's usual size,
+// past which its squares read as a dithered picture: there the pool stops growing at LEAST_SPAN
 const OBJECT_SPAN = 2.6;
-const MOST_SPAN = 1.95;
+const LEAST_SPAN = 1.95;
 const MOST_CELLS = 120;
 const REM_PX = 16;
-// the fog stops 16 px before the selection mark, which hangs 19 px left of the type, and a
+// the fog stops 16 px before the menu's selection mark, which hangs 19 px left of the type, and a
 // square reaches a pixel past its cell's center
 const TYPE_CLEAR_PX = 36;
 const EDGE_CLEAR_PX = 8;
-// on a phone the Go2 stands this far over the foot of its pool, and the fog's cells stop this far
-// inside it, since a square reaches half a cell past its cell's center
-const FLOOR_PX = 12;
 const PHONE_CLEAR_PX = 10;
-// each pool stands at its own place in the cloud, so that no two draw the same banks and gaps
+const PHONE_FLOOR_PX = 12;
+
+// each pool is at its own place in the cloud, so that no two show the same banks and gaps
 const CLOUD_STEP = [6, 10.9];
 const NAMES = [
   ...new Set([...document.querySelectorAll('[data-object]')].map(el => el.dataset.object)),
 ];
-// seen edge-on these are a line, so they rock where the others turn, and from its front or its back
-// a robot is hard to make out, so it swings between its sides
-const FLAT = ['book', 'page'];
-const ROBOTS = ['go2-stand', 'g1'];
-const how = name => ({
-  swings: ROBOTS.includes(name),
-  rocks: FLAT.includes(name),
-  turns: !ROBOTS.includes(name) && !FLAT.includes(name),
-});
 
-// an object wears its element's color, a hue and a share of the art's chroma in css/console.css,
-// or the art's own where the element names none
-function colorOf(el) {
+// the menu's objects turn, but a robot is hard to make out from its front or back, and a book or a
+// page is only a line from its side
+const MENU_MOTIONS = { 'go2-stand': 'swings', g1: 'swings', book: 'rocks', page: 'rocks' };
+
+const NOWHERE = { pool: null, boxes: [] };
+const nothing = () => ({ objects: [] });
+
+// from css/console.css; an object without a hue has the art's plain colors
+export function colorOf(el) {
   const style = getComputedStyle(el);
   const hue = style.getPropertyValue('--hue');
   return hue && { hue: Number(hue), chroma: Number(style.getPropertyValue('--tint') || 1) };
@@ -49,15 +45,11 @@ function colorOf(el) {
 
 const object = (el, more) => ({
   name: el.dataset.object,
-  key: null,
   color: colorOf(el),
-  place: CLOUD_STEP.map(step => step * NAMES.indexOf(el.dataset.object)),
-  turns: false,
-  swings: false,
-  rocks: false,
-  grows: 0,
+  cloud: CLOUD_STEP.map(step => step * NAMES.indexOf(el.dataset.object)),
   chosen: true,
-  framed: false,
+  grows: 0,
+  fovDeg: FOV_DEG,
   ...more,
 });
 
@@ -66,21 +58,22 @@ function boxOf(el) {
   return box.width && box.height ? { x: box.left, y: box.top, w: box.width, h: box.height } : null;
 }
 
+const footOf = box => box.y + box.h;
+
 function mostSide() {
   const { pitch } = squareSizes(devicePixelRatio, innerWidth);
-  const grown = parseFloat(getComputedStyle(document.documentElement).fontSize) / REM_PX;
-  return (MOST_CELLS * grown * pitch) / devicePixelRatio;
+  return (MOST_CELLS * (remPx() / REM_PX) * pitch) / devicePixelRatio;
 }
 
-function poolAt(x, y, room) {
-  const r = Math.min(room / FOG_REACH, mostSide() / MOST_SPAN);
+function poolAt(x, y, reach) {
+  const r = Math.min(reach / FOG_REACH, mostSide() / LEAST_SPAN);
   return r > 0 ? { x, y, r } : null;
 }
 
 const poolIn = box =>
   poolAt(box.x + box.w / 2, box.y + box.h / 2, Math.min(box.w, box.h) / 2 - EDGE_CLEAR_PX);
 
-function poolAcross(box) {
+function widePool(box) {
   const across = box.w / 2 - PHONE_CLEAR_PX;
   const down = box.h / 2 - PHONE_CLEAR_PX;
   if (across <= 0 || down <= 0) return null;
@@ -93,86 +86,81 @@ function poolAcross(box) {
 }
 
 function squareIn(pool) {
+  if (!pool) return null;
   const side = Math.min(OBJECT_SPAN * pool.r, mostSide());
   return { x: pool.x - side / 2, y: pool.y - side / 2, w: side, h: side };
 }
 
-function objectIn(box) {
+function middleOf(box) {
   const w = Math.min(box.w, (4 / 3) * box.h);
   return { x: box.x + (box.w - w) / 2, y: box.y, w, h: box.h };
 }
 
+const aboveFloor = box => ({ ...box, h: box.h - PHONE_FLOOR_PX });
+
 function menu(screen) {
-  const room = screen.querySelector('.pool');
   const type = screen.querySelector('.screen-h');
   const items = [...screen.querySelectorAll('.item')];
-  const chosen = selected();
   return {
     objects: items.map(item => {
       const key = item.getAttribute('href').slice(1);
-      return object(item, { key, ...how(item.dataset.object), chosen: key === chosen });
+      const motion = MENU_MOTIONS[item.dataset.object] || 'turns';
+      return object(item, { key, motion, solo: true, chosen: key === selected() });
     }),
-    solo: true,
-    place(area) {
-      const box = boxOf(room);
-      const left = type.getBoundingClientRect().left;
-      let pool = null;
-      if (box && PHONE.matches) {
-        pool = poolAcross(box);
-        const floor = pool && { ...box, h: box.h - FLOOR_PX };
-        return { pool, boxes: items.map(() => floor), foot: box.y + box.h };
+    room: screen.querySelector('.pool'),
+    place(room, area) {
+      if (PHONE.matches) {
+        const box = aboveFloor(room);
+        return { pool: widePool(room), boxes: items.map(() => box), foot: footOf(room) };
       }
-      if (box && box.x + box.w > left + 1) {
-        pool = poolIn(box);
-      } else if (box) {
+      const { left } = type.getBoundingClientRect();
+      let pool;
+      if (room.x + room.w > left + 1) {
+        pool = poolIn(room);
+      } else {
         const x = (area.left + left) / 2;
         const y = screen.getBoundingClientRect().top + area.height / 2;
         pool = poolAt(x, y, Math.min(left - TYPE_CLEAR_PX - x, area.height / 2 - EDGE_CLEAR_PX));
       }
-      const square = pool && squareIn(pool);
-      return { pool, boxes: items.map(() => square) };
+      const box = squareIn(pool);
+      return { pool, boxes: items.map(() => box) };
     },
   };
 }
 
 function work(screen) {
   const slots = [...screen.querySelectorAll('.slot')];
-  const stage = screen.querySelector('.stage');
-  const chosen = selected();
+  const slotObject = (slot, more) =>
+    object(slot, {
+      key: slot.dataset.slug,
+      motion: 'rocks',
+      chosen: slot.dataset.slug === selected(),
+      ...more,
+    });
   if (POOLED.matches) {
     return {
-      objects: slots.map(slot =>
-        object(slot, {
-          key: slot.dataset.slug,
-          rocks: true,
-          framed: true,
-          chosen: slot.dataset.slug === chosen,
-        }),
-      ),
-      solo: true,
-      lid: stage,
-      place() {
-        const box = boxOf(stage);
-        const rect = box && objectIn(box);
+      objects: slots.map(slot => slotObject(slot, { framed: true, solo: true })),
+      room: screen.querySelector('.stage'),
+      place(room) {
+        const box = middleOf(room);
         return {
-          pool: box && poolAcross(box),
-          boxes: slots.map(() => rect),
-          foot: box && box.y + box.h,
+          pool: widePool(room),
+          boxes: slots.map(() => box),
+          foot: footOf(room),
+          held: true,
         };
       },
     };
   }
   return {
     objects: slots.map(slot =>
-      object(slot, {
+      slotObject(slot, {
         name: slot.dataset.close || slot.dataset.object,
-        key: slot.dataset.slug,
-        rocks: true,
         grows: CHOSEN_GROWTH,
-        chosen: slot.dataset.slug === chosen,
       }),
     ),
     fine: true,
+    room: screen,
     place: () => ({
       pool: null,
       boxes: slots.map(slot => boxOf(slot.querySelector('.slot-art'))),
@@ -180,96 +168,94 @@ function work(screen) {
   };
 }
 
-// the lead paper's robot walks beside it, or over it on a phone; js/art/entries.js draws the
-// other entries' pictures
+function project(screen) {
+  const art = screen.querySelector('.save-art');
+  return {
+    objects: [object(screen, { motion: art.matches('.demo') ? null : 'rocks', framed: true })],
+    room: art,
+    place(room) {
+      // a robot stands over the buttons for its moves
+      const buttons = art.querySelector('.moves');
+      const h = buttons ? buttons.getBoundingClientRect().top - room.y : room.h;
+      if (POOLED.matches) {
+        // no taller than the room over the list, so that an object opened there stays where it is
+        const { height } = getComputedStyle(document.querySelector('[data-route="work"] .stage'));
+        const head = { ...room, h: Math.min(h, parseFloat(height)) };
+        return { pool: widePool(head), boxes: [middleOf(head)], foot: footOf(head) };
+      }
+      const pool = poolIn({ ...room, h });
+      const held = getComputedStyle(art).position === 'sticky';
+      return { pool, boxes: [squareIn(pool)], held };
+    },
+  };
+}
+
+// the lead paper's robot, or another entry's object while tools/make-stills.js draws its still
 function entries(screen) {
   const entry = screen.querySelector('[data-live]');
-  const leads = Boolean(entry) && entry.matches('.lead');
+  if (!entry) return nothing();
+  const leads = entry.matches('.lead');
   return {
-    objects: entry ? [object(entry, { swings: leads })] : [],
-    place() {
-      const room = entry && boxOf(entry.querySelector('.entry-art'));
-      if (!room) return { pool: null, boxes: [null] };
-      if (leads && PHONE.matches) {
-        const floor = { ...room, h: room.h - FLOOR_PX };
-        return { pool: poolAcross(room), boxes: [floor], foot: room.y + room.h };
-      }
-      const pool = leads ? poolIn(room) : null;
-      return { pool, boxes: [pool ? squareIn(pool) : room], foot: room.y + room.h };
+    objects: [object(entry, { motion: leads ? 'swings' : null })],
+    room: entry.querySelector('.entry-art'),
+    place(room) {
+      const foot = footOf(room);
+      if (!leads) return { pool: null, boxes: [room], foot };
+      if (PHONE.matches) return { pool: widePool(room), boxes: [aboveFloor(room)], foot };
+      const pool = poolIn(room);
+      return { pool, boxes: [squareIn(pool)], foot };
     },
   };
 }
 
-function save(screen) {
-  const art = screen.querySelector('.save-art');
-  const stage = document.querySelector('[data-route="work"] .stage');
-  return {
-    objects: [
-      object(screen, {
-        rocks: !art.classList.contains('demo'),
-        framed: true,
-      }),
-    ],
-    sticky: art,
-    place() {
-      const box = boxOf(art);
-      // the art stands over its row of buttons
-      const row = art.querySelector('.moves');
-      if (box && row) box.h = row.getBoundingClientRect().top - box.y;
-      if (box && POOLED.matches) {
-        const head = { ...box, h: Math.min(box.h, parseFloat(getComputedStyle(stage).height)) };
-        return { pool: poolAcross(head), boxes: [objectIn(head)], foot: head.y + head.h };
-      }
-      const pool = box && poolIn(box);
-      return { pool, boxes: [pool && squareIn(pool)] };
-    },
-  };
-}
-
-// the range at the foot of About, through a long lens, which keeps its far sides as tall as its
-// middle. Its height is its strip's whatever the window's width; its foot stands below the strip's,
-// in mist
+// a long lens keeps the far mountains at the sides as tall as those in the middle
 const RANGE_FOV_DEG = 8;
 const RANGE_ASPECT = 14;
 const RANGE_TALL = 1.22;
 const RANGE_RAISED = 0.08;
-// the summit stands under the words, or in the middle of a phone
 const SUMMIT_AT = 0.62;
+
 function about(screen) {
-  const strip = screen.querySelector('.range');
+  const range = screen.querySelector('.range');
   return {
-    objects: [object(strip, { fovDeg: RANGE_FOV_DEG })],
+    objects: [object(range, { fovDeg: RANGE_FOV_DEG })],
     misty: true,
-    place() {
-      const box = boxOf(strip);
-      const h = RANGE_TALL * box.h;
+    room: range,
+    place(room) {
+      const h = RANGE_TALL * room.h;
       const w = RANGE_ASPECT * h;
-      const summit = box.x + box.w * (PHONE.matches ? 0.5 : SUMMIT_AT);
-      const r = box.h / 2 / FOG_REACH;
+      const summit = room.x + room.w * (PHONE.matches ? 0.5 : SUMMIT_AT);
       return {
         pool: {
-          x: box.x + box.w / 2,
-          y: box.y + 0.86 * box.h,
-          r,
-          stretch: (1.2 * box.w) / box.h,
+          x: room.x + room.w / 2,
+          y: room.y + 0.86 * room.h,
+          r: room.h / 2 / FOG_REACH,
+          stretch: (1.2 * room.w) / room.h,
         },
-        boxes: [{ x: summit - w / 2, y: box.y - RANGE_RAISED * box.h, w, h }],
-        head: box.y,
-        foot: box.y + box.h,
+        boxes: [{ x: summit - w / 2, y: room.y - RANGE_RAISED * room.h, w, h }],
+        head: room.y,
+        foot: footOf(room),
       };
     },
   };
 }
 
-const nothing = () => ({ objects: [], place: () => ({ pool: null, boxes: [] }) });
-
 const SCENES = { '': menu, work, experience: entries, research: entries, about };
 
 export function sceneOf(route) {
   const screen = document.querySelector(`section.screen[data-route="${route}"]`);
-  const scene = SCENES[route] || (route.startsWith('work/') ? save : nothing);
-  return { ...scene(screen), route, screen };
+  const describe = SCENES[route] || (route.startsWith('work/') ? project : nothing);
+  const { room, place, ...scene } = describe(screen);
+  return {
+    ...scene,
+    route,
+    screen,
+    place(area) {
+      const box = room && boxOf(room);
+      return box ? place(box, area) : NOWHERE;
+    },
+  };
 }
 
-// the screens whose entries have pictures, which entries.js moves
+// the screens whose entries have moving pictures
 export const hasPictures = route => route === 'experience' || route === 'research';

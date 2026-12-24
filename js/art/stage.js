@@ -1,289 +1,120 @@
-// The art's stage: one canvas behind the screens, drawing what scenes.js lays out, on one clock
-// that Pause holds. Where the art cannot run the page shows its stills (html.stills).
+// The art's stage: one canvas behind the screens, which draws each screen's scene (scenes.js),
+// follows the selection and fades with the words.
 import { offFrame, onFrame, reducedMotion } from '../frames.js';
-import { clamp, DEG, smoothstep } from '../math.js';
-import { currentRoute, on, POOLED, SCREEN_IN_MS, SCREEN_OUT_MS, selected } from '../screens.js';
-import { createLattice, squareSizes } from './lattice.js';
-import { pose, startMove } from './motion.js';
+import { clamp, smoothstep } from '../math.js';
+import { currentRoute, on, POOLED, SCREEN_IN_MS, SCREEN_OUT_MS } from '../screens.js';
+import {
+  advance,
+  aim,
+  arrive,
+  arriving,
+  choose,
+  createActor,
+  follow,
+  itemOf,
+  lively,
+  startAfterFilm,
+} from './actors.js';
+import { canvas, placeCanvas } from './canvas.js';
+import { fadeAt } from './fade.js';
+import { createLattice } from './lattice.js';
+import { startMove } from './motion.js';
+import { isPaused, isStill, pauseButton } from './pause.js';
 import { hasPictures, sceneOf } from './scenes.js';
-import { FOV_DEG, frameLens, lensDistance, loadSolids, ROCK_DEG } from './solids.js';
+import { loadSolids } from './solids.js';
+import { showStills } from './stills.js';
+import { createTrial } from './trial.js';
 
-const canvas = document.querySelector('canvas.lattice');
+export { isStill };
 
-const REST_GAIN = 0.6;
-const LIT_GAIN = 1;
-// a save at rest is never brighter than this, under the bright tier's lowest dithered threshold
-const REST_CEILING = 0.56;
-const TURN_DEG_PER_S = 10;
-const ROCK_S = 12;
-const SWING_DEG = 36;
-const SWING_S = 26;
-// a robot that leaps goes past its box, so it is drawn on this much more, at the same size
-const LEAP_ROOM = 1.3;
-// the turn and the rock ease in from rest, the turn more slowly as the startup's film ends
-const EASE_IN_S = 0.6;
-const FILM_EASE_S = 1.2;
-// coming up, the fog is whole by this level and the objects start to light from this one
+// as a screen fades in, its fog is whole from this level on
 const FOG_WHOLE_AT = 0.5;
-const OBJECTS_FROM = 0.3;
-const MESH_IN_MS = 250;
+const MESHES_IN_MS = 250;
 const DEMO_OUT_MS = 150;
-// what follows the selection closes on it with this time constant, and is there this near it
-const FOLLOW_MS = 55;
-const ARRIVED = 0.03;
-const SWAP_OUT_MS = 100;
-const SWAP_IN_MS = 200;
-// under a phone's pool the canvas fades in this many rem
-const LID_FADE_REM = 1.5;
-// left alone this long, the ambient motion rests until the next key, pointer, touch or scroll
-const REST_AFTER_MS = 180000;
-const FOG_AMOUNT = 1;
-const MOST_DEVICE_PX = 4096;
 const RESIZE_MS = 150;
-// a context lost this long without coming back leaves the art for the stills
+// the stills take over once the context has been lost this long
 const LOST_MS = 1000;
-// so do frames over budget: the middle gap between those it draws at the display's rate, over
-// its first second of them once its objects have landed
 const TRIAL_MS = 1000;
 const SLOW_FRAME_MS = 60;
-// the stills of the art's pools and boxes (tools/make-stills.js), and not the reel's poster
-const STILLS =
-  '.pool .still, .slot-art .still, .entry-art .still, .save-art > picture .still, .stage .still';
-const PAUSED_KEY = 'ambient-paused';
 
-const root = document.documentElement;
-const scroller = document.getElementById('main');
-const pause = document.querySelector('.band.top .pause, .band.bottom .pause');
-const workStage = document.querySelector('[data-route="work"] .stage');
-
-const DARK = { from: 0, to: 0, since: 0, ms: 1 };
 const LIT = { from: 0, to: 1, since: -Infinity, ms: 1 };
+
+const scroller = document.getElementById('main');
+const trial = createTrial(
+  gaps => gaps.reduce((sum, gap) => sum + gap, 0) >= TRIAL_MS,
+  SLOW_FRAME_MS,
+);
 
 let lattice = null;
 let solids = null;
-let landed = -Infinity;
 let scene = null;
 let actors = [];
-let pool = null;
-let level = DARK;
-const handed = new Map();
+let placed = null;
+let poolStays = false;
+
+let fade = { from: 0, to: 0, since: 0, ms: 1 };
 let linkedAt = Infinity;
-const fromLink = at => Math.max(at, linkedAt);
-let clock = 0;
-let heading = 0;
-let turnEase = EASE_IN_S;
-let followed = 0;
+let landedAt = -Infinity;
+const demoDrawnAt = new Map();
+
 let rate = '';
-let paused = false;
-let resting = false;
-let restTimer = 0;
+let fogSeconds = 0;
+let followedAt = 0;
 let cloudFrom = null;
+let currentRobotMove;
+
 let film = null;
 let filmed = false;
 let lostTimer = 0;
-let trial = null;
-let stageStill = null;
-let atMove;
-const picture = {
-  items: [],
-  fog: { amount: 0, pool: null, t: 0, well: 0, place: new Float32Array(4), swap: 0 },
-};
 
-// CSS's ease-in, cubic-bezier(0.42, 0, 1, 1), the curve a screen fades out on
-function easeIn(x) {
-  if (x <= 0 || x >= 1) return clamp(x);
-  let low = 0;
-  let high = 1;
-  for (let k = 0; k < 20; k++) {
-    const s = (low + high) / 2;
-    if (s * (1.26 + s * (0.48 - 0.74 * s)) < x) low = s;
-    else high = s;
-  }
-  return low * low * (3 - 2 * low);
-}
+const chosenActor = () => actors.find(actor => actor.chosen);
 
-function levelAt(now) {
-  const done = clamp((now - fromLink(level.since)) / level.ms);
-  if (!level.to) return level.from * (1 - easeIn(done));
-  return 1 - (1 - level.from) * easeIn(1 - done);
-}
+// nothing comes up before the renderer's programs are linked
+const startOf = since => Math.max(since, linkedAt);
 
-const risenAt = now => (solids ? 1 - easeIn(1 - clamp((now - fromLink(landed)) / MESH_IN_MS)) : 0);
+const levelAt = now => fadeAt({ ...fade, since: startOf(fade.since) }, now);
 
-function standingAt(now) {
-  const since = handed.get(scene.route);
-  return since === undefined ? 1 : 1 - clamp((now - since) / DEMO_OUT_MS);
-}
+const objectsAt = now =>
+  solids ? fadeAt({ from: 0, to: 1, since: startOf(landedAt), ms: MESHES_IN_MS }, now) : 0;
 
-// light runs from 0 at rest to 1 when chosen; awake is its seconds of motion since its last rest
-function actorOf(object, k) {
-  // the art's colors are numbered from 1, in the order the scene gives its objects
-  const tint = k + 1;
+// how far a project's demo has taken the place of its object
+const demoAt = now => clamp((now - (demoDrawnAt.get(scene.route) ?? Infinity)) / DEMO_OUT_MS);
+
+// where one object gives way to another, the fog goes over to its color and its place in the cloud
+function fogAt(level, items) {
+  const { pool } = placed;
+  if (!pool) return { pool, amount: 0, well: 0, t: fogSeconds };
+  const coming = chosenActor() || actors[0];
+  const others = actors.filter(actor => actor !== coming);
+  const going = Math.max(0, ...others.map(actor => actor.shown));
+  if (!cloudFrom || (!going && coming.shown === 1)) cloudFrom = coming;
   return {
-    ...object,
-    tint,
-    mesh: solids && solids.get(object.name),
-    box: null,
-    shift: { x: 0, y: 0 },
-    light: object.chosen || scene.solo ? 1 : 0,
-    shown: object.chosen || !scene.solo ? 1 : 0,
-    target: object.chosen ? 1 : 0,
-    awake: 0,
-    fitted: '',
-    room: 1,
-    item: {
-      mesh: null,
-      rect: { x: 0, y: 0, w: 0, h: 0 },
-      view: { yawDeg: 0, pitchDeg: 0, distance: 0, fovDeg: 0 },
-      tint,
-      gain: 0,
-      ceiling: 1,
-      settled: false,
-    },
+    pool,
+    amount: smoothstep(0, FOG_WHOLE_AT, level),
+    // it clears around an object that lights up
+    well: scene.misty ? 0 : Math.max(0, ...items.map(item => item.gain)),
+    t: fogSeconds,
+    place: [...cloudFrom.cloud, ...coming.cloud],
+    from: cloudFrom.item.tint,
+    to: coming.item.tint,
+    swap: cloudFrom === coming ? 0 : (1 - going + coming.shown) / 2,
   };
 }
 
-function aim(actor) {
-  const { box, item } = actor;
-  if (!actor.mesh || !box) return;
-  const fit = box.w + ' x ' + box.h;
-  if (item.mesh && actor.fitted === fit) return;
-  actor.fitted = fit;
-  item.mesh = actor.mesh;
-  item.view.pitchDeg = actor.mesh.pitchDeg;
-  const fov = actor.fovDeg || FOV_DEG;
-  actor.room = actor.mesh.moves ? LEAP_ROOM : 1;
-  item.view.fovDeg = (2 / DEG) * Math.atan(Math.tan((fov / 2) * DEG) * actor.room);
-  if (actor.framed) {
-    const framed = frameLens(actor.mesh, box.w, box.h, wayOf(actor));
-    item.view.distance = framed.distance;
-    actor.shift = { x: -framed.dx, y: -framed.dy };
-  } else {
-    item.view.distance = lensDistance(actor.mesh, box.w, box.h, wayOf(actor), fov);
-  }
-}
-
-// the box is set in whole device pixels, so that the store is exactly its size
-function layout(now = performance.now()) {
-  if (!lattice) return;
-  const dpr = devicePixelRatio;
-  // layout keeps sizes to 1/64 px, so at a whole ratio the box keeps to whole CSS pixels too
-  const step = Number.isInteger(dpr) ? dpr : 1;
-  const whole = px => Math.floor(px / step) * step;
-  const area = scroller.getBoundingClientRect();
-  const content = scene.screen.getBoundingClientRect();
-  const placed = scene.place(area);
-  const draws = placed.pool || placed.boxes.some(Boolean);
-  const sticks = scene.sticky && getComputedStyle(scene.sticky).position === 'sticky';
-  const foot = !film && draws && placed.foot;
-  const fromTop = y => y - area.top + scroller.scrollTop;
-  const lid = Boolean(foot && scene.lid);
-  const held = film || !draws || sticks || lid || (!foot && content.height <= area.height + 0.5);
-  const top = Math.ceil((area.top * dpr) / step) * step;
-  // the scroller's top comes back a hair off a device pixel, which would drop the box by one
-  const inset = Math.round((top - area.top * dpr) * 64) / 64 / dpr;
-  const width = whole(scroller.clientWidth * dpr);
-  const space = whole(area.bottom * dpr - top);
-  const tall = Math.min(whole((content.height - inset) * dpr), whole(MOST_DEVICE_PX));
-  let height = held ? space : tall;
-  // a strip starts at its own top; the rest start at the screen's
-  const strip = Boolean(foot && placed.head);
-  const head = strip ? whole((fromTop(placed.head) - inset) * dpr) : 0;
-  if (strip) {
-    height = whole((fromTop(foot) - inset) * dpr) - head;
-  } else if (foot) {
-    const rem = parseFloat(getComputedStyle(root).fontSize);
-    const below = (lid ? foot - area.top : fromTop(foot)) + LID_FADE_REM * rem;
-    height = whole((below - inset) * dpr);
-  }
-  // whole cells above the screens' own, so that no square moves when the menu's takes its place
-  const { pitch } = squareSizes(dpr, width / dpr, scene.fine);
-  const lead = film ? Math.ceil(top / pitch) * pitch : 0;
-  height += lead;
-  picture.above = lead / pitch;
-  canvas.style.position = held ? 'fixed' : 'absolute';
-  canvas.classList.toggle('pool-only', Boolean(foot) && !strip);
-  canvas.classList.toggle('lid', lid);
-  canvas.classList.toggle('blank', !film && !draws);
-  canvas.style.top = (held ? (top - lead) / dpr : inset + head / dpr) + 'px';
-  canvas.style.width = width / dpr + 'px';
-  canvas.style.height = height / dpr + 'px';
-
-  const corner = canvas.getBoundingClientRect();
-  const fromCorner = box => box && { ...box, x: box.x - corner.left, y: box.y - corner.top };
-  pool = fromCorner(placed.pool);
-  actors.forEach((actor, k) => {
-    actor.box = fromCorner(placed.boxes[k]);
-    aim(actor);
-  });
-  if (canvas.width !== width) canvas.width = width;
-  if (canvas.height !== height) canvas.height = height;
-  lattice.resize(null, scene.fine);
-  draw(now);
-}
-
-const lightGoal = actor => (scene.solo ? 1 : actor.target);
-const shownGoal = actor => (scene.solo ? actor.target : 1);
-const arriving = actor => actor.light !== lightGoal(actor) || actor.shown !== shownGoal(actor);
-
-const lively = actor => (actor.turns || actor.swings || actor.rocks) && actor.target === 1;
-const moves = actor => lively(actor) || arriving(actor);
-
-function yawOf(actor) {
-  if (actor.turns) return heading;
-  const [most, period] = actor.swings ? [SWING_DEG, SWING_S] : [ROCK_DEG, ROCK_S];
-  const ease = smoothstep(0, actor.swings ? turnEase : EASE_IN_S, actor.awake);
-  return most * ease * actor.light * Math.sin((2 * Math.PI * actor.awake) / period);
-}
-const wayOf = actor => (actor.swings ? SWING_DEG : actor.turns);
-
-function placeFog(fog) {
-  const coming = (scene.solo && actors.find(actor => actor.target === 1)) || actors[0];
-  if (!coming) return;
-  const going = Math.max(0, ...actors.map(actor => (actor === coming ? 0 : actor.shown)));
-  if (!cloudFrom || (!going && coming.shown === 1)) cloudFrom = coming;
-  fog.place.set(cloudFrom.place);
-  fog.place.set(coming.place, 2);
-  fog.from = cloudFrom.tint;
-  fog.to = coming.tint;
-  fog.swap = cloudFrom === coming ? 0 : (1 - going + coming.shown) / 2;
+function tellMove(robotMove) {
+  if (robotMove === currentRobotMove) return;
+  currentRobotMove = robotMove;
+  document.dispatchEvent(new CustomEvent('robotmove', { detail: robotMove }));
 }
 
 function draw(now) {
-  const up = Math.min(levelAt(now), standingAt(now));
-  const lit = Math.min(up, risenAt(now));
-  const glow = smoothstep(OBJECTS_FROM, 1, lit);
-  const { items, fog } = picture;
-  items.length = 0;
-  fog.well = 0;
-  for (const actor of up ? actors : []) {
-    const { box, item } = actor;
-    if (!item.mesh || !box || !actor.shown) continue;
-    const size = (1 + actor.grows * actor.light) * actor.room;
-    item.rect.x = box.x - ((size - 1) * box.w) / 2 + actor.shift.x;
-    item.rect.y = box.y - ((size - 1) * box.h) / 2 + actor.shift.y;
-    item.rect.w = box.w * size;
-    item.rect.h = box.h * size;
-    item.view.yawDeg = yawOf(actor);
-    pose(item, actor.name, item.mesh, actor.awake, actor.light);
-    item.gain = (REST_GAIN + (LIT_GAIN - REST_GAIN) * actor.light) * glow * actor.shown;
-    item.ceiling = REST_CEILING + (1 - REST_CEILING) * actor.light;
-    item.settled = lit === 1 && (reducedMotion.matches || !moves(actor));
-    items.push(item);
-    if (!scene.misty) fog.well = Math.max(fog.well, glow * actor.shown);
-    if (actor.target === 1 && item.move !== atMove) {
-      atMove = item.move;
-      document.dispatchEvent(new CustomEvent('robotmove', { detail: atMove }));
-    }
-  }
-  fog.pool = pool;
-  fog.amount = pool ? FOG_AMOUNT * smoothstep(0, FOG_WHOLE_AT, up) : 0;
-  fog.t = clock;
-  if (pool) placeFog(fog);
-  if (film && linkedAt === Infinity) {
-    items.length = 0;
-    fog.amount = 0;
-  } else if (film) {
+  const level = Math.min(levelAt(now), 1 - demoAt(now));
+  const shown = level ? actors.filter(actor => actor.item.mesh && actor.box && actor.shown) : [];
+  const items = shown.map(actor => itemOf(actor, Math.min(level, objectsAt(now))));
+  const chosen = shown.find(actor => actor.chosen);
+  if (chosen) tellMove(chosen.item.move);
+  const picture = { above: placed.above, items, fog: fogAt(level, items) };
+  if (film && linkedAt < Infinity) {
     if (!film(picture, now, solids)) {
       handBack();
       return;
@@ -293,214 +124,80 @@ function draw(now) {
   lattice.frame(picture);
 }
 
+// a screen, an object or a demo is on its way in or out
 function answering(now) {
-  if (!pool && !actors.some(actor => actor.box)) return false;
-  if (!level.to || now - fromLink(level.since) < level.ms) return true;
-  if (now - fromLink(landed) < MESH_IN_MS) return true;
-  if (now - handed.get(scene.route) < DEMO_OUT_MS) return true;
+  if (placed.blank) return false;
+  if (!fade.to || now - startOf(fade.since) < fade.ms) return true;
+  if (now - startOf(landedAt) < MESHES_IN_MS) return true;
+  if (now - demoDrawnAt.get(scene.route) < DEMO_OUT_MS) return true;
   return actors.some(arriving);
 }
 
-export const isStill = () => paused || resting;
+const movesByItself = () => placed.pool || actors.some(actor => actor.box && lively(actor));
 
-function ambient(now) {
-  if (isStill() || !standingAt(now)) return false;
-  return Boolean(pool) || actors.some(actor => actor.box && moves(actor));
+// what moves by itself gets about 30 frames a second, once the trial is over
+function rateAt(now) {
+  if (linkedAt === Infinity || reducedMotion.matches) return '';
+  if (film || answering(now)) return 'display';
+  if (isStill() || demoAt(now) === 1 || !movesByItself()) return '';
+  return trial.running && solids ? 'display' : 'steady';
 }
 
-// until the trial has its second, everything is drawn at the display's rate
 function pace(now) {
-  let wanted = '';
-  if (ambient(now)) wanted = trial && solids ? 'display' : 'steady';
-  if (film || answering(now)) wanted = 'display';
-  // nothing before the link: asked whether it has come, since a frame's time can be from before
-  // a link that ran ahead of the frame
-  if (linkedAt === Infinity) wanted = '';
+  const wanted = rateAt(now);
   if (wanted === rate) return;
   rate = wanted;
-  if (trial) trial.last = 0;
-  if (wanted === 'display') onFrame(tick, { rate: 'display' });
-  else if (wanted) onFrame(tick);
+  trial.skip();
+  if (rate) onFrame(tick, { rate });
   else offFrame(tick);
 }
 
-function timeFrame(now) {
-  if (trial.last) trial.gaps.push(now - trial.last);
-  trial.last = now;
-  if (trial.gaps.reduce((sum, gap) => sum + gap, 0) < TRIAL_MS) return;
-  const gaps = trial.gaps.sort((a, b) => a - b);
-  trial = null;
-  if (gaps[gaps.length >> 1] > SLOW_FRAME_MS) dispatchEvent(new Event('framesslow'));
-}
-
-// the loop held up while the tab is hidden or the game is open is no slow frame
-function pauseTrial() {
-  if (trial) trial.last = 0;
-}
-document.addEventListener('visibilitychange', pauseTrial);
-addEventListener('gameopen', pauseTrial);
-
-function wake(dt) {
-  for (const actor of actors.filter(lively)) {
-    actor.awake += dt;
-    if (actor.turns) heading += TURN_DEG_PER_S * smoothstep(0, turnEase, actor.awake) * dt;
-  }
-}
-
 function tick(dt, now) {
-  if (trial && solids && rate === 'display') timeFrame(now);
+  if (solids && rate === 'display') trial.time(now);
+  // the trial may have ended the art
   if (!lattice) return;
-  if (!paused) {
-    clock += dt;
-    if (levelAt(now) === 1 && risenAt(now) === 1) wake(dt);
-  }
-  const elapsed = Math.max(0, now - followed);
-  const closing = 1 - Math.exp(-elapsed / FOLLOW_MS);
-  followed = now;
-  const leaving = actors.some(actor => actor.shown > shownGoal(actor));
-  for (const actor of actors) {
-    actor.light += (lightGoal(actor) - actor.light) * closing;
-    if (Math.abs(lightGoal(actor) - actor.light) < ARRIVED) actor.light = lightGoal(actor);
-    if (actor.shown > shownGoal(actor)) {
-      actor.shown = Math.max(0, actor.shown - elapsed / SWAP_OUT_MS);
-    } else if (actor.shown < shownGoal(actor) && !leaving) {
-      actor.shown = Math.min(1, actor.shown + elapsed / SWAP_IN_MS);
+  if (!isPaused()) {
+    fogSeconds += dt;
+    if (levelAt(now) === 1 && objectsAt(now) === 1) {
+      for (const actor of actors.filter(lively)) advance(actor, dt);
     }
   }
+  follow(actors, Math.max(0, now - followedAt));
+  followedAt = now;
   draw(now);
   pace(now);
 }
 
+// after a change the frames go on from here, or where there are none, one picture shows it
 function refresh() {
   if (!lattice) return;
   const now = performance.now();
-  followed = now;
-  if (reducedMotion.matches) {
-    for (const actor of actors) {
-      actor.light = lightGoal(actor);
-      actor.shown = shownGoal(actor);
-    }
-    offFrame(tick);
-    rate = '';
-  } else {
-    pace(now);
-  }
+  followedAt = now;
+  if (reducedMotion.matches) actors.forEach(arrive);
+  pace(now);
   if (!rate) draw(now);
 }
 
-function stage(route) {
-  const now = performance.now();
-  const kept = keeping && actors.find(actor => actor.shown && actor.target === 1);
-  keeping = false;
-  if (scene) resized.unobserve(scene.screen);
-  scene = sceneOf(route);
-  resized.observe(scene.screen);
-  actors = scene.objects.map(actorOf);
-  lattice.tint(actors.map(actor => actor.color));
-  cloudFrom = null;
-  turnEase = EASE_IN_S;
-  const same = kept && actors.find(actor => actor.name === kept.name && actor.target === 1);
-  if (same) same.awake = kept.awake;
-  const from = kept && !same ? 0 : levelAt(now);
-  level = reducedMotion.matches || same ? LIT : { from, to: 1, since: now, ms: SCREEN_IN_MS };
-  layout(now);
-  if (!reducedMotion.matches) refresh();
+function place() {
+  placed = placeCanvas(scene, Boolean(film));
+  actors.forEach((actor, k) => {
+    actor.box = placed.boxes[k];
+    aim(actor, solids);
+  });
+  lattice.resize(null, scene.fine);
 }
 
-let keeping = false;
-
-function sharesPool(from, to) {
-  if (!lattice || !POOLED.matches) return false;
-  const save = from === 'work' ? to : from;
-  if ((from === 'work') === (to === 'work') || !save.startsWith('work/')) return false;
-  // a page that opens on its footage has no pool of its own
-  if (document.querySelector(`[data-route="${save}"] > :is(.reel, .clip)`)) return false;
-  if (from === 'work') {
-    const lit = actors.find(actor => actor.name === save.slice(5));
-    return lit.target === 1 && lit.shown === 1 && !handed.has(save);
-  }
-  const art = scene.sticky.getBoundingClientRect().top;
-  return (
-    standingAt(performance.now()) === 1 && Math.abs(art - scroller.getBoundingClientRect().top) < 1
-  );
+// a resized canvas is empty until it is drawn again
+function layout() {
+  if (!lattice) return;
+  place();
+  draw(performance.now());
 }
 
-function landing(found) {
-  solids = found;
-  landed = reducedMotion.matches ? -MESH_IN_MS : performance.now();
-  for (const actor of actors) {
-    actor.mesh = solids.get(actor.name);
-    aim(actor);
-  }
-  refresh();
-}
-
-function linked(ok) {
-  if (!ok) return toStills();
-  linkedAt = reducedMotion.matches ? -Infinity : performance.now();
-  refresh();
-}
-
-const onStills = () => root.classList.contains('stills');
-
-function toStills() {
-  if (onStills()) return;
-  clearTimeout(lostTimer);
-  if (lattice) {
-    offFrame(tick);
-    resized.disconnect();
-    lattice.destroy();
-    lattice = null;
-  }
-  canvas.hidden = true;
-  document.dispatchEvent(new Event('artgone'));
-  root.classList.add('stills');
-  root.classList.remove('boot');
-  stageStill = new Image();
-  stageStill.className = 'still';
-  stageStill.alt = '';
-  stageStill.decoding = 'async';
-  workStage.append(stageStill);
-  showPause();
-  showStills(currentRoute());
-}
-
-function showStills(route) {
-  const screen = document.querySelector(`section.screen[data-route="${route}"]`);
-  for (const still of screen.querySelectorAll(STILLS)) {
-    if (still.getClientRects().length) still.loading = 'eager';
-  }
-  showStage();
-}
-
-function showStage() {
-  const slug = selected();
-  if (!stageStill || currentRoute() !== 'work' || !POOLED.matches || !slug) return;
-  const { srcset } = document.querySelector(`[data-route="work/${slug}"] .save-art source`);
-  if (stageStill.getAttribute('srcset') === srcset) return;
-  workStage.classList.remove('bare');
-  stageStill.srcset = srcset;
-}
-
-document.addEventListener(
-  'error',
-  ({ target }) => {
-    if (target instanceof HTMLImageElement && target.matches(STILLS)) {
-      target.closest('.pool, .stage, .save-art, .slot-art, .entry-art').classList.add('bare');
-    }
-  },
-  true,
-);
-
-let resizing = 0;
+let resizeTimer = 0;
 const resized = new ResizeObserver(() => {
-  clearTimeout(resizing);
-  resizing = setTimeout(layout, RESIZE_MS);
-});
-
-POOLED.addEventListener('change', () => {
-  if (lattice) stage(currentRoute());
-  else if (onStills()) showStills(currentRoute());
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(layout, RESIZE_MS);
 });
 
 function watchRatio() {
@@ -515,37 +212,87 @@ function watchRatio() {
   );
 }
 
+function setScene(route) {
+  const now = performance.now();
+  const kept = poolStays && chosenActor();
+  poolStays = false;
+  if (scene) resized.unobserve(scene.screen);
+  scene = sceneOf(route);
+  resized.observe(scene.screen);
+  actors = scene.objects.map(createActor);
+  lattice.tint(actors.map(actor => actor.color));
+  cloudFrom = null;
+  const same = kept && actors.find(actor => actor.chosen && actor.name === kept.name);
+  if (same) same.seconds = kept.seconds;
+  fade =
+    same || reducedMotion.matches
+      ? LIT
+      : { from: kept ? 0 : levelAt(now), to: 1, since: now, ms: SCREEN_IN_MS };
+  place();
+  draw(now);
+  pace(now);
+}
+
+// on a phone Projects and a project's page have one pool, so the object holds still between them
+function sharesPool(from, to) {
+  if (!lattice || !POOLED.matches || (from === 'work') === (to === 'work')) return false;
+  const opened = from === 'work' ? to : from;
+  if (!opened.startsWith('work/')) return false;
+  // a page that opens on its footage has no pool of its own
+  if (document.querySelector(`[data-route="${opened}"] > :is(.reel, .clip)`)) return false;
+  if (from === 'work') {
+    const actor = actors.find(({ key }) => `work/${key}` === opened);
+    return actor.chosen && actor.shown === 1 && !demoDrawnAt.has(opened);
+  }
+  return demoAt(performance.now()) === 0 && Math.abs(scroller.scrollTop) < 1;
+}
+
+function showPause() {
+  const route = currentRoute();
+  const demo = document.querySelector(`[data-route="${route}"] .save-art.demo`);
+  const art = lattice && (hasPictures(route) || movesByItself());
+  pauseButton.hidden = reducedMotion.matches || !(art || demo);
+}
+
+function linked() {
+  linkedAt = reducedMotion.matches ? -Infinity : performance.now();
+  refresh();
+}
+
+function landing(found) {
+  solids = found;
+  landedAt = reducedMotion.matches ? -Infinity : performance.now();
+  for (const actor of actors) aim(actor, solids);
+  refresh();
+}
+
 function begin() {
   lattice = createLattice(canvas);
-  if (!lattice) return toStills();
-  trial = { gaps: [], last: 0 };
-  lattice.onLost(() => {
-    lostTimer = setTimeout(toStills, LOST_MS);
-  });
+  if (!lattice) {
+    showStills();
+    return;
+  }
+  lattice.onLost(() => (lostTimer = setTimeout(giveUp, LOST_MS)));
   lattice.onRestored(() => clearTimeout(lostTimer));
   canvas.hidden = false;
   resized.observe(scroller);
-  stage(currentRoute());
-  showPause();
+  setScene(currentRoute());
   watchRatio();
-  document.fonts.addEventListener('loadingdone', () => layout());
-  lattice.ready.then(linked);
-  loadSolids().then(landing, toStills);
+  document.fonts.addEventListener('loadingdone', layout);
+  lattice.ready.then(ok => (ok ? linked() : giveUp()));
+  loadSolids().then(landing, giveUp);
 }
 
-// Pause stands only where something moves by itself
-function showPause() {
-  const demo = document.querySelector(`[data-route="${currentRoute()}"] .save-art.demo`);
-  const art =
-    lattice &&
-    scene &&
-    (pool || hasPictures(currentRoute()) || actors.some(actor => actor.box && lively(actor)));
-  pause.hidden = reducedMotion.matches || !(art || demo);
-}
-
-function arrive(route) {
-  if (lattice) stage(route);
-  else showStills(route);
+function giveUp() {
+  if (!lattice) return;
+  clearTimeout(lostTimer);
+  offFrame(tick);
+  resized.disconnect();
+  lattice.destroy();
+  lattice = null;
+  canvas.hidden = true;
+  document.dispatchEvent(new Event('artgone'));
+  showStills();
   showPause();
 }
 
@@ -553,19 +300,17 @@ function handBack() {
   film = null;
   if (!lattice) return;
   if (filmed) {
-    level = LIT;
+    fade = LIT;
     linkedAt = -Infinity;
-    landed = -Infinity;
-    heading = 0;
-    turnEase = FILM_EASE_S;
-    for (const actor of actors) actor.awake = 0;
+    landedAt = -Infinity;
+    actors.forEach(startAfterFilm);
   }
   layout();
   refresh();
 }
 
-// film(picture, now, solids) changes each picture before it is drawn, and returns false once it
-// is over; direct(null) ends it from outside. direct() says whether there is art to play on
+// For the startup's film: director(picture, now, solids) changes each picture before it is drawn,
+// and returns false once the film is over. direct(null) ends it from outside.
 export function direct(director) {
   if (!director) {
     handBack();
@@ -576,94 +321,58 @@ export function direct(director) {
   return artRuns();
 }
 
-const tellDemos = () => document.dispatchEvent(new Event('stillchange'));
-
-function showPaused() {
-  root.classList.toggle('paused', paused);
-  pause.firstElementChild.textContent = paused ? 'Play' : 'Pause';
-  tellDemos();
-}
-
-// the lit robot does its kth move now, or stands in the middle of it where nothing moves by itself
-export function perform(k) {
-  const actor = actors.find(({ target, item }) => target === 1 && item.mesh && item.mesh.moves);
-  if (!actor) return;
-  actor.awake = startMove(actor.item, actor.item.mesh, k, paused || reducedMotion.matches);
-  refresh();
-}
-export const currentMove = () => atMove;
 export const artRuns = () => Boolean(lattice);
-function setPaused(wanted) {
-  paused = wanted;
-  showPaused();
-  try {
-    if (paused) localStorage.setItem(PAUSED_KEY, '1');
-    else localStorage.removeItem(PAUSED_KEY);
-  } catch {}
+
+// the chosen robot starts its kth move, or stands in the middle of it where nothing moves by itself
+export function perform(k) {
+  const actor = chosenActor();
+  if (!actor?.item.mesh?.moves) return;
+  actor.seconds = startMove(actor.item, actor.item.mesh, k, isPaused() || reducedMotion.matches);
   refresh();
 }
-pause.addEventListener('click', () => setPaused(!paused));
 
-function rest(on) {
-  resting = on;
-  refresh();
-  tellDemos();
-}
-
-function stir() {
-  clearTimeout(restTimer);
-  restTimer = setTimeout(rest, REST_AFTER_MS, true);
-  if (resting) rest(false);
-}
-for (const type of ['keydown', 'pointermove', 'pointerdown', 'wheel', 'touchstart']) {
-  addEventListener(type, stir, { passive: true });
-}
-scroller.addEventListener('scroll', stir, { passive: true });
-stir();
-
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
-  showPause();
-  if (reducedMotion.matches) {
-    level = LIT;
-    for (const actor of actors) actor.awake = 0;
-  }
-  refresh();
-  tellDemos();
-});
-
-try {
-  paused = localStorage.getItem(PAUSED_KEY) === '1';
-} catch {}
-showPaused();
+export const currentMove = () => currentRobotMove;
 
 on('leaving', /^/, ({ from, to }) => {
   if (reducedMotion.matches) return;
-  keeping = sharesPool(from, to);
-  if (keeping) return;
+  poolStays = sharesPool(from, to);
+  if (poolStays) return;
   const now = performance.now();
-  level = { from: levelAt(now), to: 0, since: now, ms: SCREEN_OUT_MS };
+  fade = { from: levelAt(now), to: 0, since: now, ms: SCREEN_OUT_MS };
   refresh();
 });
-on('enter', /^/, arrive);
+on('enter', /^/, route => {
+  if (lattice) setScene(route);
+  showPause();
+});
 on('select', /^(work)?$/, key => {
-  for (const actor of actors) {
-    const chosen = actor.key === key;
-    if (chosen && !(scene.solo ? actor.shown : actor.light)) actor.awake = 0;
-    actor.target = chosen ? 1 : 0;
-  }
+  for (const actor of actors) choose(actor, actor.key === key);
   refresh();
-  showStage();
+});
+POOLED.addEventListener('change', () => {
+  if (lattice) setScene(currentRoute());
 });
 
-addEventListener('framesslow', () => {
-  if (lattice) toStills();
+document.addEventListener('stillchange', refresh);
+reducedMotion.addEventListener('change', () => {
+  showPause();
+  if (reducedMotion.matches) {
+    fade = LIT;
+    for (const actor of actors) actor.seconds = 0;
+  }
+  document.dispatchEvent(new Event('stillchange'));
 });
 
 document.addEventListener('demodrawn', event => {
   const { route } = event.target.closest('section.screen').dataset;
-  if (handed.has(route)) return;
-  handed.set(route, reducedMotion.matches ? -DEMO_OUT_MS : performance.now());
+  if (demoDrawnAt.has(route)) return;
+  demoDrawnAt.set(route, reducedMotion.matches ? -Infinity : performance.now());
   refresh();
 });
 
+addEventListener('framesslow', giveUp);
+document.addEventListener('visibilitychange', trial.skip);
+addEventListener('gameopen', trial.skip);
+
 begin();
+showPause();
