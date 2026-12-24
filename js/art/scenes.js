@@ -33,6 +33,8 @@ const NAMES = [
 // page is only a line from its side
 const MENU_MOTIONS = { 'go2-stand': 'swings', g1: 'swings', book: 'rocks', page: 'rocks' };
 
+const BESIDE = matchMedia('(width >= 1025px)');
+
 const NOWHERE = { pool: null, boxes: [] };
 const nothing = () => ({ objects: [] });
 
@@ -45,6 +47,7 @@ export function colorOf(el) {
 
 const object = (el, more) => ({
   name: el.dataset.object,
+  move: el.dataset.object,
   color: colorOf(el),
   cloud: CLOUD_STEP.map(step => step * NAMES.indexOf(el.dataset.object)),
   chosen: true,
@@ -105,7 +108,8 @@ function menu(screen) {
     objects: items.map(item => {
       const key = item.getAttribute('href').slice(1);
       const motion = MENU_MOTIONS[item.dataset.object] || 'turns';
-      return object(item, { key, motion, solo: true, chosen: key === selected() });
+      const chosen = key === selected();
+      return object(item, { key, motion, solo: true, chosen, turnable: true });
     }),
     room: screen.querySelector('.pool'),
     place(room, area) {
@@ -139,7 +143,7 @@ function work(screen) {
     });
   if (POOLED.matches) {
     return {
-      objects: tiles.map(tile => tileObject(tile, { framed: true, solo: true })),
+      objects: tiles.map(tile => tileObject(tile, { framed: true, solo: true, turnable: true })),
       room: screen.querySelector('.stage'),
       place(room) {
         const box = middleOf(room);
@@ -170,8 +174,12 @@ function work(screen) {
 
 function project(screen) {
   const art = screen.querySelector('.project-art');
+  const demo = art.matches('.demo');
+  const shown = object(screen, { motion: demo ? null : 'rocks', framed: true, turnable: !demo });
+  // in its figure (css/demos.css) the duck only stands
+  if (BESIDE.matches && screen.querySelector('.duck-reward')) shown.move = 'microduck-stands';
   return {
-    objects: [object(screen, { motion: art.matches('.demo') ? null : 'rocks', framed: true })],
+    objects: [shown],
     room: art,
     place(room) {
       // a robot stands over the buttons for its moves
@@ -196,7 +204,7 @@ function entries(screen) {
   if (!entry) return nothing();
   const leads = entry.matches('.lead');
   return {
-    objects: [object(entry, { motion: leads ? 'swings' : null })],
+    objects: [object(entry, { motion: leads ? 'swings' : null, turnable: leads })],
     room: entry.querySelector('.entry-art'),
     place(room) {
       const foot = footOf(room);

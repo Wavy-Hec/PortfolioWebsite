@@ -1,5 +1,6 @@
 // Builds media/solids.bin, the 3D models of the art: the robots in solids-robots.js, made from their
-// own models, and the objects drawn in solids-shapes.js.
+// own models, and the objects drawn in solids-shapes.js. Those that a first visit shows go into
+// media/solids-first.bin, which is there much sooner.
 //
 //   node tools/make-solids.js                 all of them
 //   node tools/make-solids.js desktop page    only these, the rest staying as they are in the file
@@ -7,6 +8,7 @@ import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { encoded, joined, split } from './solids-file.js';
 import { fitted } from './solids-fit.js';
 import { withRoom } from './solids-moves.js';
@@ -14,7 +16,11 @@ import { withNormals } from './solids-normals.js';
 import { robotMesh, ROBOTS, withFillLight } from './solids-robots.js';
 import { shapeMesh, SHAPES } from './solids-shapes.js';
 
+const FIRST = ['go2-stand', 'seal', 'tower'];
+const FIRST_OUT = new URL('../media/solids-first.bin', import.meta.url);
 const OUT = new URL('../media/solids.bin', import.meta.url);
+
+const meshesIn = file => split(gunzipSync(readFileSync(file)));
 
 // an object's bytes for the file
 function build(name) {
@@ -35,7 +41,7 @@ async function main() {
   const unknown = asked.filter(name => !names.includes(name));
   if (unknown.length) throw new Error(`no object is called ${unknown.join(' or ')}`);
 
-  const meshes = asked.length ? split(readFileSync(OUT)) : {};
+  const meshes = asked.length ? { ...meshesIn(FIRST_OUT), ...meshesIn(OUT) } : {};
   const waiting = asked.length ? asked : [...names];
   const work = async () => {
     while (waiting.length) {
@@ -46,10 +52,17 @@ async function main() {
   };
   await Promise.all(Array.from({ length: availableParallelism() }, work));
 
-  // one that has never been built is left out
-  const file = joined(names.map(name => meshes[name]).filter(Boolean));
-  writeFileSync(OUT, file);
-  console.log(`media/solids.bin: ${file.length} bytes`);
+  const write = (out, chosen) => {
+    // one that has never been built is left out
+    const file = gzipSync(joined(chosen.map(name => meshes[name]).filter(Boolean)), { level: 9 });
+    writeFileSync(out, file);
+    console.log(`${out.pathname.split('/').pop()}: ${file.length} bytes`);
+  };
+  write(FIRST_OUT, FIRST);
+  write(
+    OUT,
+    names.filter(name => !FIRST.includes(name)),
+  );
 }
 
 if (isMainThread) main();

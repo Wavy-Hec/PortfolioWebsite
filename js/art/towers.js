@@ -61,11 +61,18 @@ export const footprints = TOWERS.map(({ at, size: [wide] }) => {
   return { x, z, wide };
 });
 
-const forms = [];
 const today = new Date();
-for (const { from, to, at, size } of TOWERS) {
+function storeysOf({ from, to }) {
   const last = to || [today.getFullYear(), today.getMonth() + 1];
-  const storeys = (last[0] - from[0]) * 12 + last[1] - from[1] + 1;
+  return (last[0] - from[0]) * 12 + last[1] - from[1] + 1;
+}
+// the height of each tower, for the skyline of the walk (js/walk/)
+export const heights = TOWERS.map(storeysOf);
+
+const forms = [];
+for (const tower of TOWERS) {
+  const { to, at, size } = tower;
+  const storeys = storeysOf(tower);
   for (let k = 0; k < storeys; k++) {
     const shade = Math.floor(k / 12) % 2 ? ODD_YEAR_GAIN : 1;
     forms.push({

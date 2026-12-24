@@ -1,5 +1,7 @@
 export const DEG = Math.PI / 180;
 export const TAU = 2 * Math.PI;
+// the same direction, as at most half a turn to either side
+export const wrapAngle = angle => angle - TAU * Math.round(angle / TAU);
 
 export const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 

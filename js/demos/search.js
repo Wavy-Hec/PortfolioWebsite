@@ -85,7 +85,7 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function outcome({ found, steps, staleRevisits }) {
   let text = 'not found';
   if (found) text = steps ? count(steps, 'step') : 'in view';
-  return staleRevisits ? `${text}, ${count(staleRevisits, 'stale revisit')}` : text;
+  return staleRevisits ? `${text}, ${count(staleRevisits, 'return')} to the empty spot` : text;
 }
 
 function report() {

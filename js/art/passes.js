@@ -6,12 +6,14 @@
 // All that is made here is lost with the context, and made again when it returns.
 import { BLUE_SIZE } from './blue-noise.js';
 import { depthsOf, focusOf, projection, viewOf } from './camera.js';
+import { LIGHT_FROM } from './light.js';
 import { MOST_JOINTS, SAMPLES } from './shaders.js';
 
 // for an item that names no places, and one that motion.js does not move
 const HERE = [{ at: [0, 0, 0], size: [1, 1, 1], gain: 1 }];
-const UNMOVED = new Float32Array(16 * MOST_JOINTS).map((_, i) => ((i % 16) % 5 ? 0 : 1));
+export const UNMOVED = new Float32Array(16 * MOST_JOINTS).map((_, i) => ((i % 16) % 5 ? 0 : 1));
 const EVENLY = new Float32Array(MOST_JOINTS).fill(1);
+const NO_FOG = { pool: null, amount: 0, t: 0 };
 
 function uniformsOf(gl, program) {
   const uniforms = {};
@@ -43,9 +45,9 @@ function bounds(positions) {
 
 export function createPasses(gl, linked, noise) {
   const programs = {};
-  for (const [name, program] of Object.entries(linked)) {
-    programs[name] = { program, uniforms: uniformsOf(gl, program) };
-  }
+  const addProgram = (name, program) =>
+    (programs[name] = { program, uniforms: uniformsOf(gl, program) });
+  for (const [name, program] of Object.entries(linked)) addProgram(name, program);
 
   const RG8 = [gl.RG8, gl.RG, gl.UNSIGNED_BYTE];
   const RGBA8 = [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
@@ -112,11 +114,15 @@ export function createPasses(gl, linked, noise) {
     return uniforms;
   }
 
-  function attribute(location, values, size, type) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  // whole numbers reach the shader as floats, unless they are to stay whole
+  function attribute(location, values, size, type, whole = false) {
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location, size, type, false, 0, 0);
+    if (whole) gl.vertexAttribIPointer(location, size, type, 0, 0);
+    else gl.vertexAttribPointer(location, size, type, false, 0, 0);
+    return buffer;
   }
 
   function upload({ positions, normals, parts, indices }) {
@@ -157,16 +163,19 @@ export function createPasses(gl, linked, noise) {
       bandGain = 0,
       ceiling = 1,
       tint = 0,
+      lightFrom = LIGHT_FROM,
+      // how near and how far the lens sees, the same for all items of one world
+      world = null,
     } = item;
     const mesh = uploaded(item.mesh);
     const view = viewOf(item.view);
     // a part that moves can stand out of the mesh's own sphere
     const radius = (joints === UNMOVED ? 1 : 1.6) * mesh.radius;
-    const depths = depthsOf(view, mesh.center, radius, places);
+    const depths = world ?? depthsOf(view, mesh.center, radius, places);
     const rect = inCells(item.rect);
     scissorTo(rect, SAMPLES);
-    // an item covers those before it, whatever its depth
-    gl.clear(gl.DEPTH_BUFFER_BIT);
+    // an item covers those before it, whatever its depth, unless they share a world
+    if (!world) gl.clear(gl.DEPTH_BUFFER_BIT);
     const lens = projection(item.view.fovDeg, depths, rect, layout.cols, layout.rows);
     gl.uniformMatrix4fv(uniforms.view, false, view);
     gl.uniformMatrix4fv(uniforms.projection, false, lens);
@@ -177,6 +186,7 @@ export function createPasses(gl, linked, noise) {
     gl.uniform1f(uniforms.tint, tint / 255);
     gl.uniform4fv(uniforms.band, band);
     gl.uniform1f(uniforms.bandGain, bandGain);
+    gl.uniform3fv(uniforms.lightFrom, lightFrom);
     gl.bindVertexArray(mesh.vao);
     for (const { at, size, gain } of places) {
       gl.uniform3fv(uniforms.at, at);
@@ -268,7 +278,70 @@ export function createPasses(gl, linked, noise) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  // the squares on the canvas, or those of items at rest, each [x, y, code, tint]
+  function squares(items) {
+    if (items) {
+      gl.clearColor(0, 0, 0, 0);
+      drawTones(items);
+      // no tier from the last frame
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cells[1].framebuffer);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      drawCells(NO_FOG, 0);
+    }
+    const { cols, rows } = layout;
+    const pixels = new Uint8Array(4 * cols * rows);
+    // the last frame's cells have changed places with this frame's
+    gl.bindFramebuffer(gl.FRAMEBUFFER, cells[items ? 0 : 1].framebuffer);
+    gl.readPixels(0, 0, cols, rows, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    const found = [];
+    for (let i = 0; i < cols * rows; i++) {
+      const code = pixels[4 * i];
+      // codes 0 and 1 have no square
+      if (code > 1) found.push([i % cols, Math.floor(i / cols), code, pixels[4 * i + 1]]);
+    }
+    return found;
+  }
+
+  // a flight's path (flight.js) in buffers of its own, which unload() frees
+  function load({ way, looks, count, middle }) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const buffers = [
+      attribute(0, way, 4, gl.FLOAT),
+      attribute(1, looks, 4, gl.UNSIGNED_BYTE, true),
+    ];
+    gl.bindVertexArray(null);
+    return { vao, buffers, count, middle };
+  }
+
+  function unload({ vao, buffers }) {
+    gl.deleteVertexArray(vao);
+    for (const buffer of buffers) gl.deleteBuffer(buffer);
+  }
+
+  // a frame of a flight, t of the way from 0 to 1: the fog, then the squares where they are
+  function fly({ vao, count, middle }, t, { fog, above = 0 }) {
+    gl.clearColor(0, 0, 0, 0);
+    drawTones([]);
+    drawCells(fog, above);
+    const uniforms = beginPass('flight', cells[0]);
+    gl.uniform2f(uniforms.grid, layout.cols, layout.rows);
+    gl.uniform2fv(uniforms.middle, middle);
+    gl.uniform1f(uniforms.t, t);
+    gl.bindVertexArray(vao);
+    gl.drawArrays(gl.POINTS, 0, count);
+    gl.bindVertexArray(null);
+    drawGlow();
+    drawSquares(above);
+    cells.reverse();
+  }
+
   return {
+    addProgram,
+    squares,
+    load,
+    unload,
+    fly,
     setPalette({ width, height, pixels }) {
       store(palette, width, height, pixels);
     },

@@ -38,7 +38,7 @@ void main() {
   gl_Position = projection * placed;
 }`;
 
-// how light an item is: one light from the upper left, a rim, and fog that thickens with depth
+// how light an item is: one light, a rim, and fog that thickens with depth
 const TONE_FRAGMENT = `#version 300 es
 precision highp float;
 uniform float gain;
@@ -49,13 +49,14 @@ uniform float tint;
 // a band of light through the object: the way it runs, and how far along it is
 uniform vec4 band;
 uniform float bandGain;
+// the way to the light, as the lens sees it
+uniform vec3 lightFrom;
 in vec3 viewPosition;
 in vec3 viewNormal;
 in vec3 restPosition;
 in float light;
 out vec4 tone;
 
-const vec3 LIGHT_FROM = normalize(vec3(-0.55, 0.7, 0.45));
 const float BAND_WIDE = 0.1;
 
 void main() {
@@ -63,7 +64,7 @@ void main() {
   vec3 normal = normalize(viewNormal);
   if (dot(normal, toEye) < 0.0) normal = -normal;
   float rim = pow(1.0 - dot(normal, toEye), 3.0);
-  float shade = 0.16 + 0.66 * max(dot(normal, LIGHT_FROM), 0.0) + 0.45 * rim;
+  float shade = 0.16 + 0.66 * max(dot(normal, lightFrom), 0.0) + 0.45 * rim;
   float off = (dot(restPosition, band.xyz) - band.w) / BAND_WIDE;
   shade *= 1.0 + bandGain * exp(-off * off);
   float depth = clamp((length(viewPosition) / focus - 0.85) * 0.4, 0.0, 1.0);
@@ -379,3 +380,59 @@ export const SHADERS = {
   blur: [FULL_VERTEX, BLUR_FRAGMENT],
   squares: [FULL_VERTEX, SQUARE_FRAGMENT],
 };
+
+// a square on its way (flight.js), as one point of the cells' texture. It leaves in its own time,
+// goes round the middle of what it was a part of, and takes its new look halfway
+const FLIGHT_VERTEX = `#version 300 es
+precision highp float;
+precision highp int;
+layout(location = 0) in vec4 way;
+layout(location = 1) in uvec4 looks;
+uniform vec2 grid;
+uniform vec2 middle;
+uniform float t;
+flat out vec2 cell;
+
+// the share of the flight that the last square waits
+const float WAITS = 0.3;
+// how far a square swings round the middle, in radians, and out from it, as a share
+const float ROUND = 0.35;
+const float OUT = 0.17;
+
+float hash(uint n) {
+  n = (n ^ (n >> 15u)) * 2246822519u;
+  n = (n ^ (n >> 13u)) * 3266489917u;
+  return float(n ^ (n >> 16u)) / 4294967295.0;
+}
+
+void main() {
+  float s = clamp((t - WAITS * hash(uint(gl_VertexID))) / (1.0 - WAITS), 0.0, 1.0);
+  float air = sin(3.14159265 * s);
+  vec2 at = mix(way.xy, way.zw, s * s * (3.0 - 2.0 * s)) - middle;
+  float turn = ROUND * air;
+  at = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * at;
+  at = middle + at * (1.0 + OUT * (0.3 + hash(uint(gl_VertexID) + 7919u)) * air);
+  uvec2 look = s < 0.5 ? looks.xy : looks.zw;
+  // fog goes out early
+  if (looks.z == 0u && s > 0.2) look = uvec2(0u);
+  float code = float(look.x);
+  // a mid or a bright square is a tier down at its fastest
+  if ((look.x == 3u || look.x == 4u) && s > 0.3 && s < 0.7) code -= 1.0;
+  cell = vec2(code, float(look.y)) / 255.0;
+  // a square that is out is put outside the picture
+  vec2 put = look.x == 0u ? vec2(-2.0) : floor(at + 0.5) + 0.5;
+  gl_Position = vec4(put / grid * 2.0 - 1.0, 0.0, 1.0);
+  gl_PointSize = 1.0;
+}`;
+
+const FLIGHT_FRAGMENT = `#version 300 es
+precision highp float;
+flat in vec2 cell;
+out vec4 result;
+
+void main() {
+  result = vec4(cell, 0.0, 1.0);
+}`;
+
+// not one of SHADERS: lattice.js links it later, so that the first picture does not wait for it
+export const FLIGHT = [FLIGHT_VERTEX, FLIGHT_FRAGMENT];

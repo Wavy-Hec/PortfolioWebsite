@@ -13,7 +13,7 @@ const bump = (at, wide, value) => Math.exp(-(((value - at) / wide) ** 2));
 
 // the gaits, in meters and seconds. A foot runs back along the floor for half the cycle and swings
 // forward over it for the other half; rest is where in the cycle the robot stands still
-const GO2 = { link: 0.213, height: 0.338, step: 0.23, lift: 0.07, rest: 0.4, period: 0.92 };
+export const GO2 = { link: 0.213, height: 0.338, step: 0.23, lift: 0.07, rest: 0.4, period: 0.92 };
 const DUCK = { link: 0.1544, height: 0.277, step: 0.13, lift: 0.055, rest: 0.72, period: 0.8 };
 const GO2_LEGS = { FL: 0, FR: 0.5, RL: 0.5, RR: 0 };
 
@@ -33,13 +33,17 @@ function leansTo(link, ahead, below) {
   return { thigh: lean - half, shin: lean + half };
 }
 
-export const go2Pose = (on = 0) =>
-  Object.fromEntries(
-    Object.entries(GO2_LEGS).map(([name, phase]) => {
-      const { ahead, below } = footAt(GO2, GO2.rest + phase + on);
+// the legs a share of the way through a stride, whose steps are this much of a full one
+export const go2Stride = (phase, size) => {
+  const gait = { ...GO2, step: GO2.step * size, lift: GO2.lift * Math.sqrt(size) };
+  return Object.fromEntries(
+    Object.entries(GO2_LEGS).map(([name, on]) => {
+      const { ahead, below } = footAt(gait, phase + on);
       return [name, leansTo(GO2.link, ahead, below)];
     }),
   );
+};
+export const go2Pose = (on = 0) => go2Stride(GO2.rest + on, 1);
 
 // standing still, the legs away from the lens a little ahead of those near it
 const farLeg = leansTo(GO2.link, 0.055, 0.3);
@@ -54,6 +58,9 @@ export const duckPose = (on = 0) => ({
   right: duckLeg(DUCK.rest + on),
   left: duckLeg(DUCK.rest + 0.5 + on),
 });
+
+const duckStance = { ...leansTo(DUCK.link, 0.01, 0.285), foot: 0 };
+const LOOKS_DOWN = { neck: 16 * DEG, head: 20 * DEG };
 
 // what a move sets for each part: its turn about its axis and slide along it, its size and light
 const makeParts = count => ({
@@ -94,6 +101,13 @@ const trot =
     parts.light.fill(ROBOT_LIGHT);
   };
 
+// the beak opens twice, halfway through its turn
+function quack(parts, p) {
+  parts.turn[3] = -20 * DEG * (bump(0.5, 0.022, p) + bump(0.58, 0.022, p));
+  parts.light.fill(ROBOT_LIGHT);
+  parts.light[4] = 2.4 * ROBOT_LIGHT;
+}
+
 // the body rolls over the foot that stands, and the neck bobs with each step under a level head. The
 // parts are the body, neck, head, beak and eyes, then the thigh, shin and foot of either leg
 function waddle(parts, t) {
@@ -106,11 +120,19 @@ function waddle(parts, t) {
   parts.turn[0] = 7 * DEG * up * Math.sin(step);
   parts.turn[1] = 4 * DEG * up * Math.sin(2 * step);
   parts.turn[2] = -parts.turn[1];
-  // the beak opens twice, now and then
-  const call = wrapped(t / 4.8);
-  parts.turn[3] = -20 * DEG * (bump(0.5, 0.022, call) + bump(0.58, 0.022, call));
-  parts.light.fill(ROBOT_LIGHT);
-  parts.light[4] = 2.4 * ROBOT_LIGHT;
+  quack(parts, wrapped(t / 4.8));
+}
+
+// told to walk, it looks down at its feet and up again, and stays where it is
+function standAbout(parts, t) {
+  const from = duckPose();
+  bend(parts, 5, from.right, duckStance);
+  bend(parts, 8, from.left, duckStance);
+  const p = wrapped(t / 6.4);
+  const down = smoothstep(0.08, 0.2, p) - smoothstep(0.38, 0.5, p);
+  parts.turn[1] = LOOKS_DOWN.neck * down;
+  parts.turn[2] = LOOKS_DOWN.head * down;
+  quack(parts, p - 0.14);
 }
 
 // out to one side, over to the other and back, with a rest at each end
@@ -120,12 +142,20 @@ function pan(t, one, other) {
   return there - other * smoothstep(0.78, 0.98, p);
 }
 
+const BAR_LIGHT = 1.3;
+// the belt stands out from the jacket
+const JACKET_LIGHT = 0.72;
+const BELT_LIGHT = 1.45;
+// what the team in the bubble says, 0 being nothing
+const WORDS_SAID = [4, 4, 0, 2, 6, 5, 0, 1, 7, 7, 3, 0];
+
 const MOVES = {
   'go2-stand': trot(0),
   go2: trot(0.5),
   'go2-side': trot(0.5, go2Stance),
   microduck: waddle,
   'microduck-small': waddle,
+  'microduck-stands': standAbout,
   // the rotors spin, and it hovers
   drone(parts, t) {
     for (let k = 1; k <= 4; k++) parts.turn[k] = (k % 2 ? 1 : -1) * TAU * 1.35 * t;
@@ -188,6 +218,71 @@ const MOVES = {
   },
   desktop(parts, t) {
     parts.turn[0] = -2.6 * t;
+  },
+  // a scanner's line runs down the bars, and then the small ones light. The bars are so narrow that
+  // each fills only a part of its squares, so they are lit more than other objects
+  barcode(parts, t) {
+    const p = wrapped(t / 2.8);
+    sweep(parts, [0, -1, 0], -0.36, 0.4, t, 2.8, 1.8);
+    parts.slide[1] = 0.05 * bump(0.72, 0.06, p);
+    parts.light[0] = BAR_LIGHT;
+    parts.light[1] = BAR_LIGHT + 1.4 * bump(0.76, 0.11, p);
+  },
+  // the ball bounces up and drops through the net, which stretches, and the board lights
+  hoop(parts, t) {
+    const p = 2.7 * wrapped(t / 2.7);
+    const s = clamp(p - 0.2, 0, 1.1);
+    parts.slide[3] = 1.55 * s * s - 0.72 * s;
+    parts.turn[3] = 3 * s;
+    parts.size[3] = p < 1.7 ? 1 - smoothstep(1.2, 1.3, p) : smoothstep(2.1, 2.6, p);
+    if (p > 1.7) parts.slide[3] = 0;
+    const scored = bump(1.1, 0.13, p);
+    parts.size[2] = 1 + 0.1 * scored;
+    parts.light[2] = 1 + 0.9 * scored;
+    parts.light[0] = 1 + 1.3 * bump(1.35, 0.2, p);
+  },
+  // it lets go and feels again: the cube is still there and lights up, or it is gone
+  gripper(parts, t) {
+    const at = 5.2 * wrapped(t / 5.2);
+    const isGone = at > 2.6;
+    const p = isGone ? at - 2.6 : at;
+    const open = smoothstep(0.2, 0.6, p) * (1 - smoothstep(1.3, 1.7, p));
+    const shut = smoothstep(1.5, 1.8, p) * (1 - smoothstep(2.3, 2.6, p));
+    parts.turn[1] = 0.3 * open - (isGone ? 0.16 * shut : 0);
+    parts.turn[2] = parts.turn[1];
+    parts.size[3] = isGone ? 1 - smoothstep(0.75, 0.9, p) * (1 - smoothstep(2.35, 2.6, p)) : 1;
+    parts.light[3] = 1.25 + (isGone ? 0 : 1.2 * bump(1.75, 0.22, p));
+  },
+  // one word after another, with a pause now and then
+  bubble(parts, t) {
+    const at = t / 0.42;
+    const word = WORDS_SAID[Math.floor(at) % WORDS_SAID.length];
+    // it rests with its first word half said
+    const said = t ? Math.sin(Math.PI * wrapped(at)) ** 0.6 : 0.7;
+    for (let k = 1; k <= 7; k++) parts.light[k] = 0.75;
+    if (!word) return;
+    parts.light[word] += 2 * said;
+    parts.slide[word] = 0.035 * said;
+  },
+  // the burst goes off
+  comic(parts, t) {
+    const p = wrapped(t / 2.4);
+    const up = smoothstep(0, 0.2, t);
+    const out = 1 - Math.exp(-9 * p) * Math.cos(15 * p);
+    parts.size[1] = 1 + 0.38 * up * (out - 1);
+    parts.turn[1] = 0.18 * up * Math.sin(TAU * p) * (1 - p);
+    parts.light[1] = 1.45 + 1.1 * up * bump(0.05, 0.08, p);
+  },
+  // the belt's ends swing, and now and then it is pulled tight
+  dobok(parts, t) {
+    const p = 4.2 * wrapped(t / 4.2);
+    const up = smoothstep(0, 0.6, t);
+    const flick = p > 1 ? Math.exp(-2.4 * (p - 1)) * Math.sin(7.5 * (p - 1)) : 0;
+    parts.turn[2] = up * (0.05 * Math.sin((TAU * t) / 2.1) + 0.26 * flick);
+    parts.turn[3] = up * (0.05 * Math.sin((TAU * t) / 2.1 + 1.4) - 0.26 * flick);
+    parts.light.fill(BELT_LIGHT);
+    parts.light[0] = JACKET_LIGHT;
+    parts.light[1] = BELT_LIGHT + 0.9 * bump(1.04, 0.13, p);
   },
   // current climbs the tower, and the light on its top blinks
   pylon(parts, t) {
@@ -304,9 +399,10 @@ function play(item, { moves, joints }, t, share) {
 
 // a move comes up to speed over its first moments, so its own time runs behind the clock's
 const SPEED_UP_S = 0.8;
-const moveTime = seconds =>
+export const moveTime = seconds =>
   seconds < SPEED_UP_S ? seconds ** 2 / (2 * SPEED_UP_S) : seconds - SPEED_UP_S / 2;
-const clockTime = t => (t < SPEED_UP_S / 2 ? Math.sqrt(2 * SPEED_UP_S * t) : t + SPEED_UP_S / 2);
+export const clockTime = t =>
+  t < SPEED_UP_S / 2 ? Math.sqrt(2 * SPEED_UP_S * t) : t + SPEED_UP_S / 2;
 
 // starts a robot's kth move, or for a still stands it where that move shows best. Returns the
 // seconds for pose() to go on from

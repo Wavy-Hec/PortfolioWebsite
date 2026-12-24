@@ -43,7 +43,8 @@ function isForNext(key) {
 
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (event.target.matches('input, textarea, [contenteditable]')) return;
+  // a slider takes the arrows, but Esc still goes back from it
+  if (event.target.matches('input:not([type="range"]), textarea, [contenteditable]')) return;
   if (event.key === 'Escape' || event.key === 'Backspace') {
     event.preventDefault();
     back();

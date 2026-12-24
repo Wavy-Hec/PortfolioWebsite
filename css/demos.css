@@ -12,17 +12,17 @@
   line-height: 1.45;
 }
 
-/* Footage (js/demos/clips.js): the drone's reel of four clips, and one clip for some of the others */
-.reel .screen,
-.clip video {
+/* Footage (js/demos/clips.js): the drone's reel of five clips, and one clip for some of the others */
+:is(.reel, .clip) .screen {
+  position: relative;
   border: 1px solid var(--fog-low);
   background: var(--void);
 }
 .reel .screen {
-  position: relative;
   aspect-ratio: 16 / 9;
 }
-.reel :is(.still, video) {
+/* the picture lies under the video, which covers it once it plays */
+:is(.reel, .clip) :is(.still, video) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -30,35 +30,32 @@
   object-fit: contain;
 }
 .reel.live .still,
-.reel:not(.live) video {
+:is(.reel, .clip):not(.live) video {
   display: none;
 }
 /* a clip and its caption fit the height of the window; --shape is the clip's width over its height */
 .clip {
   width: min(100%, (var(--area) - 2 * var(--pad) - 4.5rem) * var(--shape), 52rem);
 }
-.clip video {
-  width: 100%;
+.clip .screen {
+  aspect-ratio: var(--shape);
 }
 .clip figcaption {
   max-width: 34rem;
 }
-.reel figcaption {
-  display: none;
-}
 .clip-pause {
   float: right;
-  margin-top: 0.125rem;
+  margin: 0.125rem 0 0 1rem;
   font-size: var(--t-info);
 }
 :is(.reel, .clip):not(.live) .clip-pause {
   visibility: hidden;
 }
-/* the four clips are the steps of one mission. Their captions share one place under the row of steps,
+/* the clips are the steps of one mission. Their captions share one place under the row of steps,
    which is as tall as the longest */
 .steps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0 1rem;
   clear: both;
   padding-top: 0.75rem;
@@ -110,6 +107,59 @@
 }
 .reel.live .step:not([aria-pressed='true']) + .caption {
   visibility: hidden;
+}
+
+/* The poker table (js/demos/poker.js) is a clip until the visitor sits down at it. The button lies on
+   the empty cloth under the cards */
+.felt .deal {
+  position: absolute;
+  inset: 53% 0 auto;
+  width: max-content;
+  margin-inline: auto;
+}
+.felt iframe {
+  display: block;
+  width: 100%;
+  height: clamp(30rem, var(--area) - 2 * var(--pad), 42rem);
+  border: 0;
+}
+.seated {
+  width: 100%;
+  scroll-margin-top: var(--pad);
+}
+.seated .screen {
+  aspect-ratio: auto;
+}
+.seated :is(.clip-pause, figcaption) {
+  display: none;
+}
+/* a phone needs all the height there is for the whole table */
+@media (width < 720px) {
+  .felt iframe {
+    height: clamp(30rem, var(--area), 42rem);
+  }
+  .seated {
+    scroll-margin-top: 0;
+  }
+  /* a finger's button is taller here than the cloth under the cards */
+  .felt .deal {
+    top: 50%;
+  }
+}
+/* where there is room for the table of the clip, it goes across the page, over the words */
+@media (width >= 1120px) and (height >= 750px) and (aspect-ratio >= 1) {
+  .seated {
+    grid-column: 1 / -1;
+    margin-bottom: 3rem;
+  }
+  .seated iframe {
+    height: min(var(--area) - 1.3 * var(--pad), 52rem);
+  }
+  .project-text:has(~ .seated) {
+    grid-area: 2 / 1 / 3 / -1;
+    max-width: 66ch;
+    padding-top: 0;
+  }
 }
 
 /* The search sketch (js/demos/search.js): three plans of one room, drawn in the color of .search */
@@ -216,6 +266,177 @@
   }
 }
 
+/* Be the model (js/demos/you.js): the camera's view, a note, three buttons, and at the end the plan */
+.you {
+  margin-top: 4rem;
+  color: var(--ink);
+  scroll-margin-top: 1.5rem;
+}
+/* a click anywhere in it gives it the arrow keys; it is not a control */
+.you:focus {
+  outline: none;
+}
+/* without scripts or the art there is no game */
+html:not(.js) :is(.you, a[href='#you']),
+html.stills :is(.you, a[href='#you']) {
+  display: none;
+}
+.you-intro {
+  max-width: 62ch;
+  margin-top: 0.625rem;
+  text-wrap: balance;
+}
+.you-frame {
+  position: relative;
+  /* narrower in a low window, so that the view and the buttons are on the screen together */
+  max-width: min(64rem, max(20rem, (100svh - 22rem) * 1.5));
+  margin-top: 1.25rem;
+  aspect-ratio: 3 / 2;
+  outline: 1px solid var(--fog-low);
+}
+.you-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.you-note {
+  min-height: 2lh;
+  margin-top: 0.75rem;
+  color: var(--ink-hi);
+  line-height: 1.4;
+}
+.you-note.struck .you-clue {
+  color: var(--ink-dim);
+  text-decoration: line-through var(--accent) 2px;
+}
+.you-gone {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.you-moves {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.625rem;
+  max-width: 64rem;
+  margin-top: 0.5rem;
+}
+.you-moves .button {
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3.5rem;
+  padding-inline: 0.25rem;
+  font-size: var(--t-body);
+  white-space: nowrap;
+  touch-action: manipulation;
+  user-select: none;
+}
+.you-moves .button[aria-disabled='true'] {
+  border-color: var(--fog);
+  background: var(--field);
+  color: var(--ink-dim);
+}
+.you-steps {
+  margin-top: 0.75rem;
+}
+.you-steps b,
+.you-counts dd {
+  font-variant-numeric: tabular-nums;
+}
+.you-end {
+  max-width: 28rem;
+  margin-top: 1rem;
+  scroll-margin-bottom: 1rem;
+}
+.you-result {
+  color: var(--ink-hi);
+  font-size: var(--t-part);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.you-counts {
+  margin-top: 0.75rem;
+}
+.you-counts div {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 0.375rem;
+  border-bottom: 1px solid var(--fog-low);
+}
+/* your way on the plan is the bright one */
+.you-counts [data-who='you'] {
+  color: var(--sq-bright);
+  font-weight: 600;
+}
+.you-key {
+  margin-top: 0.75rem;
+  font-size: var(--t-info);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.you-after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+.you-after .button {
+  justify-content: center;
+  min-width: 9rem;
+}
+.you-toy {
+  margin-top: 1rem;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+}
+/* a wide window has the view beside the words, as tall as the window allows */
+@media (width >= 1025px) and (aspect-ratio >= 1) {
+  .you {
+    display: grid;
+    grid-template:
+      'view head' auto
+      'view play' 1fr
+      'view toy' auto
+      / minmax(0, min(64rem, (var(--area) - 3rem) * 1.5)) minmax(19rem, 1fr);
+    column-gap: calc(var(--column-gap) * 0.75);
+  }
+  .you-head {
+    grid-area: head;
+  }
+  .you-frame {
+    grid-area: view;
+    align-self: start;
+    max-width: none;
+    margin-top: 0;
+  }
+  .you-play,
+  .you-end {
+    grid-area: play;
+    align-self: end;
+    max-width: 28rem;
+  }
+  .you-toy {
+    grid-area: toy;
+  }
+  .you-note {
+    min-height: 3lh;
+    font-size: var(--t-part);
+    line-height: 1.3;
+  }
+  .you-clue {
+    white-space: pre-line;
+  }
+  .you-moves {
+    grid-template-areas: 'walk walk' 'left right';
+    grid-template-columns: 1fr 1fr;
+    margin-top: 1rem;
+  }
+  .you-moves [data-move='walk'] {
+    grid-area: walk;
+  }
+}
+
 /* The Go2 sketch (js/demos/drive.js): the robot, the two commands it takes, and what answers them */
 .drive {
   display: grid;
@@ -237,6 +458,10 @@
 /* the canvas is hidden until the script places it: seen, its move would count as a layout shift */
 .drive:not(.live) :is(.sketch canvas, .drive-pause, .command) {
   visibility: hidden;
+}
+/* without scripts there is nothing to drive */
+html:not(.js) a[href='#drive'] {
+  display: none;
 }
 .tags {
   position: absolute;
@@ -311,7 +536,7 @@
   color: var(--ink-dim);
 }
 /* the thumb is a 12 px square in a 40 px target, so the input reaches 14 px past the column each way */
-.field input {
+:is(.field, .scrub) input {
   --groove: repeating-linear-gradient(90deg, var(--fog-lit) 0 3px, transparent 3px 5px) 14px 0 /
     calc(100% - 28px) 100% no-repeat;
   appearance: none;
@@ -323,15 +548,15 @@
   touch-action: pan-y;
   cursor: pointer;
 }
-.field input::-webkit-slider-runnable-track {
+:is(.field, .scrub) input::-webkit-slider-runnable-track {
   height: 3px;
   background: var(--groove);
 }
-.field input::-moz-range-track {
+:is(.field, .scrub) input::-moz-range-track {
   height: 3px;
   background: var(--groove);
 }
-.field input::-webkit-slider-thumb {
+:is(.field, .scrub) input::-webkit-slider-thumb {
   appearance: none;
   box-sizing: border-box;
   width: 40px;
@@ -341,7 +566,7 @@
   border-radius: 0;
   background: var(--accent) padding-box;
 }
-.field input::-moz-range-thumb {
+:is(.field, .scrub) input::-moz-range-thumb {
   box-sizing: border-box;
   width: 40px;
   height: 40px;
@@ -349,14 +574,14 @@
   border-radius: 0;
   background: var(--accent) padding-box;
 }
-.field input:focus-visible {
+:is(.field, .scrub) input:focus-visible {
   outline: none;
 }
-.field input:focus-visible::-webkit-slider-thumb {
+:is(.field, .scrub) input:focus-visible::-webkit-slider-thumb {
   outline: 1px solid var(--accent);
   outline-offset: -10px;
 }
-.field input:focus-visible::-moz-range-thumb {
+:is(.field, .scrub) input:focus-visible::-moz-range-thumb {
   outline: 1px solid var(--accent);
   outline-offset: -10px;
 }
@@ -487,7 +712,8 @@
   }
 }
 
-/* The G1's moves (js/demos/moves.js): a button for each, under the robot */
+/* The G1's moves (js/demos/moves.js): a button for each under the robot, and a range that stops it, which the
+   kicks of Taekwondo G1 have too */
 .moves {
   display: none;
 }
@@ -495,11 +721,42 @@ html.js:not(.stills) .moves {
   position: absolute;
   inset: auto 0 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
+}
+.scrub {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+.scrub input {
+  flex: 0 1 22rem;
+  min-width: 0;
+  margin-block: 0;
+}
+/* wide enough for Pause and for Play, so that the range never moves */
+.scrub .hold {
+  min-width: 5.25rem;
+  text-align: center;
+}
+.scrub-hint {
+  flex-basis: 100%;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+  text-align: center;
+}
+/* nothing plays by itself */
+@media (prefers-reduced-motion: reduce) {
+  .scrub .hold {
+    display: none;
+  }
 }
 /* the tabs of the paper's results look the same */
-:is(.moves, .res-tabs) button {
+:is(.moves, .scrub, .res-tabs) button {
   min-height: 2.25rem;
   padding: 0 0.875rem;
   border: 1px solid var(--fog);
@@ -509,6 +766,11 @@ html.js:not(.stills) .moves {
     color var(--select-ms),
     border-color var(--select-ms);
 }
+@media (pointer: coarse) {
+  :is(.moves, .scrub, .res-tabs) button {
+    min-height: 2.75rem;
+  }
+}
 .moves .on,
 .res-tabs [aria-selected='true'] {
   border-color: var(--accent);
@@ -516,7 +778,7 @@ html.js:not(.stills) .moves {
   color: var(--ink-hi);
 }
 @media (hover: hover) {
-  :is(.moves, .res-tabs) button:hover {
+  :is(.moves, .scrub, .res-tabs) button:hover {
     border-color: var(--accent-mid);
     color: var(--ink-hi);
   }
@@ -530,7 +792,7 @@ html.js:not(.stills) .moves {
 }
 @media (width < 720px) and (height >= 480px) {
   html.js:not(.stills) .project-art:has(> .moves) {
-    height: calc(var(--stage) + 3.25rem);
+    height: calc(var(--stage) + 7.5rem);
     margin-bottom: 1rem;
   }
 }
@@ -575,6 +837,316 @@ html.js:not(.stills) .moves {
 }
 .hundred figcaption {
   margin-top: 1.25rem;
+}
+
+/* Microduck (js/demos/microduck.js): a standing duck, and the squares of reward it gets for that */
+.duck-reward {
+  /* one square of the duck and of the columns */
+  --p: 7px;
+}
+.duck-reward > * {
+  max-width: 34rem;
+  margin-inline: auto;
+}
+.duck-reward .field {
+  position: relative;
+  margin-top: 0.75rem;
+}
+/* under the slider, the speeds my reward pays for: 0.05 to 0.25 of its 0.05 to 0.40 */
+.duck-reward.added .field::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  bottom: 7px;
+  width: calc((100% - 12px) * 20 / 35);
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--accent-mid) 0 3px, transparent 3px 5px);
+}
+.duck-scene {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.duck-scene svg {
+  display: block;
+  margin-inline: auto;
+  fill: none;
+}
+.duck-robot {
+  flex: none;
+  width: calc(22 * var(--p));
+  height: calc(24 * var(--p));
+  /* its feet stand level with the foot of the columns */
+  margin-bottom: 3.125rem;
+  stroke-width: 0.78;
+  stroke-dasharray: 0.78 0.22;
+  stroke-dashoffset: -0.11;
+}
+.duck-far {
+  stroke: var(--accent-dim);
+}
+.duck-leg {
+  stroke: var(--accent-mid);
+}
+.duck-body {
+  stroke: var(--accent);
+}
+.duck-eye,
+.duck-lid {
+  stroke: var(--sq-bright);
+}
+.duck-lid,
+.blinking .duck-eye {
+  display: none;
+}
+.blinking .duck-lid {
+  display: inline;
+}
+.duck-column {
+  flex: 1;
+  max-width: 9rem;
+  text-align: center;
+  line-height: 1.5rem;
+}
+.duck-column svg {
+  margin-bottom: 0.375rem;
+  width: calc(5 * var(--p));
+  height: calc(20 * var(--p));
+}
+.duck-column:last-child svg {
+  height: calc(10 * var(--p));
+}
+.duck-share {
+  color: var(--ink-hi);
+  font-size: var(--t-part);
+  font-variant-numeric: tabular-nums;
+}
+/* the name under a column and the button under the other stand on one line */
+.duck-name,
+.duck-add {
+  height: 2.75rem;
+  font-size: var(--t-info);
+}
+.duck-name {
+  color: var(--ink-dim);
+  line-height: 2.75rem;
+  white-space: nowrap;
+}
+.duck-mine .duck-share {
+  min-height: 1.5rem;
+}
+.duck-reward.past .duck-mine .duck-share {
+  color: var(--ink);
+  font-size: var(--t-info);
+  line-height: 1.35;
+}
+.duck-lit {
+  stroke: var(--accent);
+  stroke-width: 0.76;
+  stroke-dasharray: 0.76 0.24;
+  stroke-dashoffset: -0.12;
+}
+.duck-unlit {
+  stroke: var(--accent-dim);
+  stroke-width: 0.24;
+  stroke-dasharray: 0.24 0.76;
+  stroke-dashoffset: -0.38;
+}
+.duck-open {
+  stroke: var(--accent-mid);
+  stroke-width: 0.14;
+}
+/* my column shows when it is added, and has no squares at speeds it does not pay for */
+.duck-reward:not(.added) .duck-mine :is(.duck-share, svg),
+.duck-reward.past .duck-open {
+  visibility: hidden;
+}
+.duck-line {
+  margin-top: 0.75rem;
+  color: var(--ink-hi);
+}
+/* one line or two, what is under it stays in its place */
+@media (width < 720px) {
+  .duck-line {
+    min-height: 2lh;
+  }
+}
+.duck-line b {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.duck-reward .duck-add {
+  padding: 0 0.75rem;
+}
+.duck-add[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 24%, var(--field));
+}
+.duck-reward figcaption {
+  margin-top: 0.5rem;
+  line-height: 1.45;
+}
+html:not(.js) .duck-reward :is(input, button) {
+  display: none;
+}
+/* in a wide window the robot itself stands where its drawing is */
+@media (width >= 1025px) {
+  .duck-reward,
+  [data-route='work/microduck'] .project-art {
+    --p: clamp(8px, (var(--area) - 2 * var(--pad) - 15.5rem) / 21, 17px);
+    --scene: calc(20 * var(--p) + 5.25rem);
+  }
+  .duck-reward > * {
+    max-width: none;
+  }
+  .duck-scene {
+    height: var(--scene);
+    padding-left: 58%;
+  }
+  .duck-scene .duck-robot {
+    display: none;
+  }
+  [data-route='work/microduck'] .project-art {
+    display: flex;
+    /* over the figure, so that a hand can turn the duck */
+    position: relative;
+    top: 0;
+    z-index: 1;
+    width: 58%;
+    height: var(--scene);
+    min-height: 0;
+    /* under the figure's title and slider */
+    margin-top: 6.25rem;
+  }
+  /* no slider without scripts, so the scene starts higher */
+  html:not(.js) [data-route='work/microduck'] .project-art {
+    margin-top: 4.375rem;
+  }
+}
+@media (width >= 1025px) and (aspect-ratio < 1) {
+  [data-route='work/microduck'] {
+    display: grid;
+    align-content: start;
+  }
+  [data-route='work/microduck'] > :is(.project-art, .project-figure) {
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: start;
+    order: 0;
+  }
+}
+
+/* The taekwondo figure (js/demos/taekwondo.js): three kicks in squares, their heights, and a time line */
+.tkd .figure-title {
+  margin-bottom: 0.5rem;
+}
+/* the shape of its three panels in js/demos/taekwondo/draw.js, unless the window is too low */
+.tkd-stage {
+  position: relative;
+  width: 100%;
+  min-height: 14rem;
+  max-height: calc(100dvh - 27rem);
+  aspect-ratio: 2;
+  touch-action: pan-y;
+  user-select: none;
+}
+.tkd-stage:focus-visible {
+  outline-offset: 0;
+}
+.tkd-stage :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tkd-stage img {
+  object-fit: contain;
+  object-position: bottom;
+}
+.tkd.ready .tkd-stage {
+  cursor: ew-resize;
+}
+.tkd.ready .tkd-stage img {
+  display: none;
+}
+.tkd-stage p {
+  position: absolute;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.3;
+  pointer-events: none;
+}
+.tkd-mark {
+  left: 0;
+  translate: 0 -100%;
+}
+.tkd-slow {
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+.tkd-slow.on {
+  visibility: visible;
+}
+.tkd-hint {
+  top: 0;
+  right: 0;
+}
+.tkd-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 0.75rem;
+  margin-top: 0.5rem;
+  list-style: none;
+  text-align: center;
+}
+.tkd-name {
+  color: var(--ink-hi);
+  font-size: var(--t-body);
+  line-height: 1.35;
+}
+.tkd-rise {
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
+}
+.tkd-rise b {
+  color: var(--ink-hi);
+}
+.tkd-lanes canvas {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 0.375rem;
+}
+.tkd-time {
+  margin-top: 0.5rem;
+}
+.tkd-time input {
+  flex: 1;
+}
+.tkd figcaption {
+  margin-top: 0.5rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.tkd figcaption a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* on a phone */
+@media (width < 720px) {
+  .tkd-stage {
+    min-height: 0;
+    max-height: none;
+  }
+  /* two lines in every column, so that the height lines stay level */
+  .tkd-rise b {
+    display: block;
+  }
+}
+html:not(.js) .tkd :is(canvas, .tkd-time, .tkd-mark, .tkd-slow, .tkd-hint) {
+  display: none;
 }
 
 /* FlowCount's plate (js/demos/flowcount.js); its box keeps its place until the first frame */
@@ -771,6 +1343,394 @@ html.js:not(.stills) .moves {
   }
 }
 
+/* Play the season (js/demos/fullcourt.js): 30 columns of title chances, and the button that plays */
+.fc {
+  --tall: clamp(10rem, 100dvh - 27.5rem, 34rem);
+  position: relative;
+}
+.fc-stage {
+  margin-top: 0.75rem;
+}
+.fc:not(.ready) .fc-stage {
+  visibility: hidden;
+}
+.fc-key {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink);
+  font-size: var(--t-info);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.fc-what {
+  display: none;
+}
+.fc[data-view='rest'] .fc-what.rest,
+.fc[data-view='titles'] .fc-what.titles,
+.fc[data-view='wins'] .fc-what.wins,
+.fc[data-view='playoffs'] .fc-what.playoffs {
+  display: block;
+}
+.fc-what i {
+  display: inline-block;
+  margin: 0 0.5rem 0 0;
+  vertical-align: middle;
+}
+.fc-what .fc-square {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+}
+.fc-what .fc-rule {
+  width: 14px;
+  height: 1px;
+  background: var(--ink-hi);
+}
+.fc-what .fc-square ~ .fc-rule {
+  margin-left: 1.25rem;
+}
+.fc-count {
+  margin-left: auto;
+  color: var(--ink-hi);
+}
+.fc-chart {
+  margin-top: 0.5rem;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+.fc-chart:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 4px;
+}
+.fc-chart canvas {
+  display: block;
+  width: 100%;
+  height: var(--tall);
+}
+/* the abbreviations read upwards, one under each column */
+.fc-teams {
+  position: relative;
+  height: 2.75rem;
+  margin-top: 0.25rem;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1;
+}
+.fc-teams span {
+  position: absolute;
+  top: 0;
+  translate: -50%;
+  rotate: 180deg;
+  writing-mode: vertical-rl;
+}
+.fc-teams .on {
+  color: var(--ink-hi);
+  font-weight: 600;
+}
+.fc-line {
+  min-height: 1lh;
+  margin-top: 0.375rem;
+  color: var(--ink-hi);
+  font-size: var(--t-body);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.fc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+}
+/* wide enough for all their words, so that they never move */
+.fc-controls .button {
+  justify-content: center;
+  min-width: 9.75rem;
+}
+.fc figcaption {
+  margin-top: 1rem;
+  line-height: 1.45;
+}
+/* the likeliest champions: for screen readers, and in place of the chart without scripts */
+.fc-table table {
+  border-collapse: collapse;
+  font-size: var(--t-info);
+}
+.fc-table:not(.sr-only) {
+  position: absolute;
+  top: 3rem;
+  left: 0;
+}
+.fc-table caption {
+  color: var(--ink-dim);
+  text-align: left;
+}
+.fc-table :is(th, td) {
+  padding: 0.5rem 2rem 0.5rem 0;
+  border-bottom: 1px solid var(--fog-low);
+  font-weight: 400;
+  text-align: left;
+}
+.fc-table td {
+  color: var(--ink-hi);
+  text-align: right;
+}
+html:not(.js) .fc-stage {
+  display: none;
+}
+html:not(.js) .fc-table {
+  position: static;
+  margin-top: 1rem;
+}
+@media (width < 720px) {
+  .fc {
+    --tall: 13rem;
+  }
+  .fc-line {
+    min-height: 2lh;
+  }
+}
+
+/* The chess position; the pieces are drawn in squares too, and White is lit */
+.board svg {
+  display: block;
+  width: min(100%, 30rem, 62vh);
+}
+.board .light {
+  fill: #2a2f38;
+}
+.board .dark {
+  fill: #14151a;
+}
+.board .white {
+  fill: var(--sq-bright);
+}
+.board .black {
+  fill: color-mix(in oklab, var(--accent) 84%, black);
+}
+.board .names text {
+  fill: var(--ink-dim);
+  font-size: 3px;
+  text-anchor: middle;
+}
+
+/* Say the word (js/demos/fighters.js): the arena, the seven words, and how the two teams did */
+.talk {
+  container-type: inline-size;
+  /* the arena is 11 by 8, and what stands over and under it takes --rest of the window's height */
+  --rest: 17rem;
+  --arena: min(100%, 44rem, max(18rem, (var(--area) - 2 * var(--pad) - var(--rest)) * 11 / 8));
+}
+/* the game needs the script, and so does the caption's sentence about it */
+html:not(.js) :is(.talk-game, .talk-yours) {
+  display: none;
+}
+.talk:not(.ready) .talk-game {
+  visibility: hidden;
+}
+.talk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.talk-meanings {
+  font-size: var(--t-info);
+}
+.talk-arena,
+.talk-ask,
+.talk-words {
+  width: var(--arena);
+  margin-inline: auto;
+}
+.talk-arena {
+  position: relative;
+  margin-top: 0.5rem;
+}
+.talk-arena canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 11 / 8;
+}
+.talk-end {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.875rem;
+  width: max-content;
+  max-width: 90%;
+  padding: 1rem 1.25rem;
+  background: var(--void);
+  color: var(--ink-hi);
+  text-align: center;
+  text-wrap: balance;
+  translate: -50% -50%;
+}
+.talk-ask {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-block: 0.5rem;
+  color: var(--ink);
+  font-size: var(--t-info);
+  line-height: 1.4;
+}
+.talk-tally {
+  display: flex;
+  gap: 0.375rem;
+}
+.talk-tally i {
+  width: 6px;
+  height: 6px;
+  background: var(--fog);
+}
+.talk-tally i.on {
+  background: var(--accent);
+}
+/* the black strip on top of an agent's picture, with a place for each word */
+.talk-words {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--void);
+  border: 1px solid var(--fog);
+}
+.talk-word {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.25rem;
+  min-height: 3rem;
+  color: var(--ink-hi);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  touch-action: manipulation;
+}
+/* a word's block is 8 wide and 5 high in the picture */
+.talk-block {
+  width: min(70%, 2.25rem);
+  height: 0.75rem;
+  background: var(--accent-dim);
+}
+.talk-word:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .talk-word:hover .talk-block {
+    background: var(--accent-mid);
+  }
+}
+.talk-word:active .talk-block {
+  background: var(--accent);
+}
+.talk-word[aria-pressed='true'] .talk-block {
+  background: var(--sq-bright);
+}
+.talk-results {
+  margin-top: 1rem;
+  font-size: var(--t-info);
+  line-height: 1.4;
+}
+.talk-against {
+  color: var(--ink-dim);
+}
+.talk-team {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.125rem 1rem;
+  margin-top: 0.375rem;
+  color: var(--ink-hi);
+}
+.talk-score {
+  display: flex;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.talk-score .won {
+  color: var(--accent);
+}
+.talk-score .drawn {
+  color: var(--sq-bright);
+}
+.talk-score .lost {
+  color: var(--ink-dim);
+}
+/* one square a match: 64 columns of 4 */
+.talk-team svg {
+  order: 1;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 1;
+  mask: conic-gradient(from 270deg at 76% 76%, #000 90deg, #0000 0) 0 0 / calc(100% / 64) 25%;
+}
+/* a team in one line: its name, its matches and its score */
+@container (width >= 36rem) {
+  .talk-results {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0.375rem 1rem;
+  }
+  .talk-against {
+    grid-column: 1 / -1;
+  }
+  .talk-team {
+    display: contents;
+  }
+  .talk-team svg {
+    order: 0;
+  }
+  .talk-score {
+    justify-content: flex-end;
+  }
+}
+.talk-team .won {
+  fill: var(--accent);
+}
+.talk-team .drawn {
+  fill: var(--sq-bright);
+}
+.talk-team .lost {
+  fill: var(--fog-lit);
+}
+.talk figcaption {
+  margin-top: 0.75rem;
+  line-height: 1.45;
+}
+@media (width < 1025px), (aspect-ratio < 1) {
+  .talk {
+    --arena: min(100%, 44rem);
+  }
+}
+/* a low window: lower rows and less space between the parts, so that the caption stays on it */
+@media (width >= 1025px) and (aspect-ratio >= 1) and (height < 720px) {
+  .talk {
+    --rest: 15rem;
+  }
+  .talk-arena {
+    margin-top: 0.25rem;
+  }
+  .talk-ask {
+    padding-block: 0.25rem;
+  }
+  .talk-word {
+    min-height: 2.75rem;
+  }
+  .talk-results,
+  .talk figcaption {
+    margin-top: 0.5rem;
+  }
+}
+
 /* The disc browser (js/demos/discs.js): three shelves of discs over a tray with the name of the chosen
    one. Behind them the script draws silver towers in fog of that disc's color */
 .machine {
@@ -871,9 +1831,9 @@ html.js:not(.stills) .moves {
     );
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* 36 pictures to a turn, as the discs on the desktop have */
+  /* two turns once it is chosen, of 36 pictures each, as the discs on the desktop have */
   .disc.on .face {
-    animation: disc-spin 2.4s steps(36) infinite;
+    animation: disc-spin 2.4s steps(36) 2;
   }
   .disc.loads .face {
     animation: disc-load 0.52s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
@@ -924,16 +1884,9 @@ html.js:not(.stills) .moves {
 .tray-keys kbd + kbd {
   margin-left: 0.75rem;
 }
-.for-touch {
-  display: none;
-}
 @media (pointer: coarse) {
-  .tray-keys,
-  .for-mouse {
+  .tray-keys {
     display: none;
-  }
-  .for-touch {
-    display: inline;
   }
 }
 @media (width < 720px) {
@@ -951,27 +1904,205 @@ html.js:not(.stills) .moves {
   }
 }
 
-/* The chess position; the pieces are drawn in squares too, and White is lit */
-.board svg {
+/* Barcomic (js/demos/barcomic.js): a wall of covers, and the barcode of the chosen one */
+.barcomic {
+  container-type: inline-size;
+  --bc-cell: min(100cqw / 42, 18px);
+  /* columns stand a little further apart than rows, which makes each issue read as a row */
+  --bc-col: min(100cqw / 42, 1.3 * var(--bc-cell));
+  --bc-width: calc(42 * var(--bc-col));
+}
+.bc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  max-width: max(36rem, var(--bc-width));
+}
+.bc-another {
+  font-size: var(--t-info);
+}
+.bc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin-top: 0.5rem;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+}
+.bc-key :is(.bc-bright, .bc-dim)::before {
+  content: '';
+  display: inline-block;
+  width: 0.625em;
+  height: 0.625em;
+  margin-right: 0.5em;
+  background: var(--accent);
+}
+.bc-key .bc-bright {
+  color: var(--ink-hi);
+}
+.bc-key .bc-dim::before {
+  background: var(--accent-dim);
+}
+/* 42 squares by 25, and 4px around them for the ring of the chosen one */
+.bc-wall {
   display: block;
-  width: min(100%, 30rem, 62vh);
+  width: calc(var(--bc-width) + 8px);
+  height: calc(25 * var(--bc-cell) + 8px);
+  margin: 0.375rem -4px 0;
+  touch-action: pan-y;
+  cursor: crosshair;
 }
-.board .light {
-  fill: #2a2f38;
+.bc-wall:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
 }
-.board .dark {
-  fill: #14151a;
+.bc-read {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: clamp(36rem, var(--bc-width), 44rem);
+  margin-top: 0.75rem;
 }
-.board .white {
+.bc-code {
+  flex: 1;
+  min-width: 0;
+  height: 4.25rem;
+  /* slices the bars into squares of light */
+  mask-image: repeating-linear-gradient(#000 0 3px, transparent 3px 4px);
+}
+.bc-main {
+  fill: var(--ink-dim);
+}
+.bc-small {
   fill: var(--sq-bright);
 }
-.board .black {
-  fill: color-mix(in oklab, var(--accent) 84%, black);
+.bc-beam {
+  fill: var(--accent);
+  visibility: hidden;
 }
-.board .names text {
-  fill: var(--ink-dim);
-  font-size: 3px;
-  text-anchor: middle;
+.bc-beam.on {
+  visibility: visible;
+}
+.bc-digits {
+  display: flex;
+  color: var(--sq-bright);
+  font-size: clamp(1.75rem, 1.33vw + 1.425rem, 2.25rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.bc-digit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 2.25rem;
+  padding: 0.25rem 0;
+  user-select: none;
+}
+.bc-digit.bc-off {
+  color: var(--accent);
+}
+.bc-digit[role] {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bc-digit:focus-visible {
+  outline: 1px solid var(--accent);
+}
+/* a small arrow of squares over the digit and under it */
+.bc-digit[role]::before,
+.bc-digit[role]::after {
+  content: '';
+  width: 3px;
+  height: 3px;
+  margin: 0.375rem 0;
+  color: var(--ink-dim);
+  background: currentColor;
+  box-shadow:
+    -3px 3px,
+    3px 3px;
+}
+.bc-digit[role]::after {
+  box-shadow:
+    -3px -3px,
+    3px -3px;
+}
+@media (hover: hover) {
+  .bc-digit[role]:hover::before,
+  .bc-digit[role]:hover::after {
+    color: var(--accent);
+  }
+}
+.bc-lines {
+  margin-top: 0.5rem;
+  color: var(--ink-hi);
+  font-size: var(--t-info);
+  line-height: 1.45;
+}
+.bc-lines > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+}
+.bc-lines dt {
+  color: var(--ink-dim);
+}
+.bc-listed {
+  min-height: 2lh;
+}
+.bc-wrong {
+  color: var(--ink-dim);
+  text-decoration: line-through;
+}
+.bc-right {
+  color: var(--accent);
+  font-weight: 600;
+}
+.barcomic figcaption {
+  max-width: 62ch;
+  margin-top: 0.625rem;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.45;
+}
+.barcomic figcaption a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* beside the words the wall gives up height, so that the figure fits the window */
+@media (width >= 1025px) and (aspect-ratio >= 1) {
+  .barcomic {
+    --bc-cell: min(100cqw / 42, 18px, max(7px, (var(--area) - 2 * var(--pad) - 19rem) / 25));
+  }
+}
+@container (width < 32rem) {
+  .bc-read {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .bc-code {
+    flex: none;
+    width: 100%;
+  }
+  .bc-digits {
+    justify-content: center;
+  }
+  /* each half is a target for a finger */
+  .bc-digit {
+    width: 3rem;
+    padding-block: 0.9375rem;
+  }
+  .bc-lines > div {
+    display: block;
+    margin-top: 0.375rem;
+  }
+  .bc-listed {
+    min-height: 3lh;
+  }
+}
+html:not(.js) :is(.bc-another, .bc-key, .bc-wall) {
+  display: none;
 }
 
 /* The paper's results (js/demos/results.js): each bar is a column of squares, --pitch from one row to the

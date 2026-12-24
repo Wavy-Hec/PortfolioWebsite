@@ -464,6 +464,147 @@ function chip(x, y, z) {
 }
 const die = (x, y, z) => box(x, y, z - 0.05, 0.16, 0.16, 0.06, 0.012);
 
+// a barcode as a comic has it: the main bars, the guards at either end longer than the rest, and to
+// the right the small ones that name the issue. Each is given by its middle and its width
+const GUARDS = [-1.68, -1.4, 0.38, 0.66].map(at => [at, 0.14]);
+const MAIN_BARS = [
+  [-0.98, 0.36],
+  [-0.54, 0.16],
+  [-0.09, 0.28],
+];
+const SMALL_BARS = [
+  [1.12, 0.14],
+  [1.46, 0.26],
+  [1.8, 0.14],
+];
+const barsOf = (list, middle, half) => (x, y, z) =>
+  Math.min(...list.map(([at, wide]) => box(x - at, y - middle, z, wide / 2, half, 0.05, 0.01)));
+const guards = barsOf(GUARDS, 0, 1.15);
+const longBars = barsOf(MAIN_BARS, 0.12, 1.03);
+const mainBars = (x, y, z) => Math.min(guards(x, y, z), longBars(x, y, z));
+const smallBars = barsOf(SMALL_BARS, -0.22, 0.75);
+
+// a basketball hoop: the board, the rim, the net and a ball over them
+const BOARD_Z = -0.45;
+const boardFrame = (x, y, half, high, wide) =>
+  Math.max(roundRect(x, y, half, high, 0.03), -roundRect(x, y, half - wide, high - wide, 0.01));
+function backboard(x, y, z) {
+  const frame = boardFrame(x, y - 0.4, 0.8, 0.5, 0.11);
+  const square = boardFrame(x, y - 0.26, 0.29, 0.22, 0.09);
+  return Math.min(
+    extrude(Math.min(frame, square), z - BOARD_Z, 0.05),
+    box(x, y, z - BOARD_Z - 0.09, 0.12, 0.06, 0.1, 0.01),
+  );
+}
+const rim = (x, y, z) => Math.hypot(Math.hypot(x, z) - 0.33, y) - 0.045;
+// strings that cross one another on their way down and in
+const NET_DEEP = 0.62;
+const NET_STRINGS = 8;
+function net(x, y, z) {
+  const down = clamp(-y / NET_DEEP);
+  const r = 0.32 - 0.13 * down;
+  const away = Math.hypot(x, z) - r;
+  const strings = [1, -1].map(way => {
+    const at = (NET_STRINGS * (Math.atan2(z, x) + 0.8 * way * down)) / TAU;
+    return Math.hypot((0.85 * (at - Math.round(at)) * TAU * r) / NET_STRINGS, away) - 0.028;
+  });
+  return Math.max(...[Math.min(...strings), y, -y - NET_DEEP]);
+}
+const BALL_Y = 0.62;
+function ball(x, y, z) {
+  const up = y - BALL_Y;
+  const seams = [x, up, Math.hypot(Math.abs(x) - 0.27, up) - 0.2];
+  const cut = Math.min(...seams.map(Math.abs)) < 0.022 ? 0.03 : 0;
+  return Math.hypot(x, up, z) - 0.24 + cut;
+}
+
+// a robot's gripper, its two bent fingers around a cube
+const CUBE_Y = -0.56;
+const wrist = (x, y, z) =>
+  Math.min(cylinder(x, y - 0.86, z, 0.16, 0.2, 0.03), cylinder(x, y - 0.53, z, 0.37, 0.14, 0.04));
+const finger = side => ({
+  field: (x, y, z) =>
+    Math.min(
+      bar(side * x, y, z, [0.3, 0.42, 0], [0.64, 0.02, 0], 0.17, 0.22),
+      bar(side * x, y, z, [0.64, 0.02, 0], [0.37, -0.44, 0], 0.15, 0.22),
+    ),
+  pivot: [0.3 * side, 0.42, 0],
+  axis: [0, 0, side],
+  most: 260,
+});
+const cube = turned((x, y, z) => box(x, y - CUBE_Y, z, 0.235, 0.235, 0.235, 0.025), 28);
+
+// a speech bubble with seven words in it, a block for each
+const WORD_COUNT = 7;
+function bubble(x, y, z) {
+  const tail = polygon(x, y, [-0.75, -0.3, -0.2, -0.3, -0.85, -0.95]);
+  const outside = Math.min(roundRect(x, y - 0.28, 1.25, 0.66, 0.3), tail);
+  return extrude(Math.max(outside, -roundRect(x, y - 0.28, 1.1, 0.51, 0.18)), z, 0.1);
+}
+const WORDS = Array.from({ length: WORD_COUNT }, (_, k) => ({
+  field: (x, y, z) => box(x - 0.29 * (k - 3), y - 0.28, z, 0.095, 0.27, 0.08, 0.02),
+  most: 60,
+}));
+
+// a comic with a burst at its corner, and a gap in the cover around that
+const BURST_AT = [0.42, 0.5];
+const starPoints = (count, inner, outer) =>
+  Array.from({ length: 2 * count }, (_, k) => {
+    // points of uneven length
+    const r = (k % 2 ? inner : outer) * (1 + 0.1 * Math.sin(5.1 * k + 0.6));
+    const angle = (Math.PI * (k + 0.5)) / count;
+    return [r * Math.cos(angle), r * Math.sin(angle)];
+  }).flat();
+const BURST = starPoints(8, 0.32, 0.6);
+const BURST_GAP = starPoints(8, 0.41, 0.69);
+function comic(x, y, z) {
+  const [cx, cy] = [x + 0.18, y + 0.1];
+  const title = roundRect(cx, cy - 0.42, 0.45, 0.045, 0.005);
+  const frame = Math.abs(roundRect(cx, cy + 0.18, 0.4, 0.44, 0.02)) - 0.028;
+  const cover = Math.max(roundRect(cx, cy, 0.54, 0.8, 0.02), -title, -frame);
+  const gap = polygon(x - BURST_AT[0], y - BURST_AT[1], BURST_GAP);
+  return Math.max(extrude(cover, z, 0.09) - 0.004, -gap);
+}
+const burst = (x, y, z) =>
+  beveled(polygon(x - BURST_AT[0], y - BURST_AT[1], BURST), z - 0.06, 0.11, 0.05);
+
+// a martial artist's jacket, and over it the belt with its two ends hanging from the knot
+const BELT_Y = -0.1;
+const JACKET = [
+  -0.21, 0.98, -0.62, 0.88, -1.08, 0.24, -0.78, 0.02, -0.55, 0.3, -0.6, -0.92, 0.6, -0.92, 0.55,
+  0.3, 0.78, 0.02, 1.08, 0.24, 0.62, 0.88, 0.21, 0.98, 0, 0.4,
+];
+const BELT_ENDS = [
+  [-0.06, -0.28, 0.14, -0.28, 0.44, -0.86, 0.2, -0.97],
+  [0.06, -0.28, -0.14, -0.28, -0.4, -0.97, -0.17, -1.03],
+];
+// the jacket is cut away under the belt, a little wider than that is
+const UNDER_ENDS = [
+  [-0.1, -0.2, 0.2, -0.2, 0.52, -1, 0.12, -1],
+  [0.1, -0.2, -0.2, -0.2, -0.5, -1, -0.1, -1],
+];
+function jacket(x, y, z) {
+  const collar = bar(Math.abs(x), y, 0, [0.4, 0.95, 0], [0.03, 0.2, 0], 0.06, 1);
+  const cuts = [
+    collar,
+    roundRect(x, y - BELT_Y, 0.8, 0.185, 0.01),
+    ...UNDER_ENDS.map(end => polygon(x, y, end)),
+  ];
+  return extrude(Math.max(polygon(x, y, JACKET), -Math.min(...cuts)), z, 0.1) - 0.004;
+}
+function belt(x, y, z) {
+  const middle = [x, y - BELT_Y - 0.01];
+  const band = extrude(roundRect(x, y - BELT_Y, 0.64, 0.125, 0.02), z - 0.04, 0.12) - 0.004;
+  const knot = beveled(roundRect(...middle, 0.18, 0.165, 0.05), z - 0.14, 0.12, 0.05);
+  return Math.min(Math.max(band, -roundRect(...middle, 0.235, 0.215, 0.05)), knot);
+}
+const beltEnd = points => ({
+  field: (x, y, z) => extrude(polygon(x, y, points), z - 0.08, 0.07) - 0.004,
+  pivot: [0, BELT_Y, 0.08],
+  axis: [0, 0, 1],
+  most: 140,
+});
+
 // pitchDeg: how far down the lens looks at it
 // rollDeg, turnDeg, tipDeg: the turns, in that order, that show its designed side at yaw 0
 // field, or mesh: how it is drawn, if it is in one piece
@@ -561,6 +702,48 @@ export const SHAPES = {
       { field: chip, most: 1620 },
       { field: die, most: 80 },
     ],
+  },
+  barcode: {
+    pitchDeg: 6,
+    turnDeg: -14,
+    parts: [
+      { field: mainBars, most: 900 },
+      { field: smallBars, most: 240 },
+    ],
+  },
+  hoop: {
+    pitchDeg: 14,
+    turnDeg: -20,
+    parts: [
+      { field: backboard, most: 420 },
+      { field: rim, most: 300 },
+      { field: net, most: 900 },
+      { field: ball, pivot: [0, BALL_Y, 0], axis: [0, -1, 0], upright: true, most: 700 },
+    ],
+  },
+  gripper: {
+    pitchDeg: 12,
+    turnDeg: -20,
+    parts: [
+      { field: wrist, most: 560 },
+      finger(-1),
+      finger(1),
+      { field: cube, pivot: [0, CUBE_Y, 0], most: 150 },
+    ],
+  },
+  bubble: { pitchDeg: 8, turnDeg: -16, parts: [{ field: bubble, most: 700 }, ...WORDS] },
+  comic: {
+    pitchDeg: 8,
+    turnDeg: -16,
+    parts: [
+      { field: comic, most: 700 },
+      { field: burst, pivot: [...BURST_AT, 0.06], axis: [0, 0, 1], most: 420 },
+    ],
+  },
+  dobok: {
+    pitchDeg: 8,
+    turnDeg: -10,
+    parts: [{ field: jacket, most: 760 }, { field: belt, most: 420 }, ...BELT_ENDS.map(beltEnd)],
   },
   desktop: {
     pitchDeg: 10,

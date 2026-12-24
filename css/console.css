@@ -99,6 +99,18 @@
 :is([data-object='planet'], [data-color='planet']) {
   --hue: 305;
 }
+:is([data-object='dobok'], [data-color='taekwondo']) {
+  --hue: 0;
+}
+:is([data-object='hoop'], [data-color='fullcourt']) {
+  --hue: 48;
+}
+:is([data-object='bubble'], [data-color='fighters']) {
+  --hue: 215;
+}
+:is([data-object='barcode'], [data-color='barcomic']) {
+  --hue: 128;
+}
 :is([data-object='cap'], [data-color='experience']) {
   --hue: 190;
 }
@@ -241,6 +253,18 @@ main:focus {
 }
 .line {
   display: block;
+}
+/* words for keys and a mouse, or for a finger. The pointer decides, as some phones say that they hover */
+.for-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  :is(.for-keys, .for-mouse) {
+    display: none;
+  }
+  .for-touch {
+    display: inline;
+  }
 }
 .defs {
   position: absolute;
@@ -688,7 +712,7 @@ html.js .screen-title {
     order: 2;
     gap: 1.125rem;
   }
-  /* Back takes the place of the name */
+  /* Back takes the place of the name, which screen readers still read */
   .band.top .back {
     --control-rest: var(--ink-hi);
     order: 1;
@@ -696,7 +720,12 @@ html.js .screen-title {
     margin-left: 0.25rem;
   }
   .band.top:has(.back:not([hidden])) .name {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .band.top .pause {
     padding-left: 0;
@@ -913,6 +942,12 @@ figcaption {
     padding-block: calc((var(--pitch) - 1.1em) / 2);
   }
 }
+/* on a short phone the items stand closer, so that the last one is in sight */
+@media (width < 720px) and (height < 700px) {
+  .item {
+    --pitch: 1.28em;
+  }
+}
 /* a phone too short for a pool of 6rem goes without */
 @media (width < 720px) and (height < 660px), (width < 350px) and (height < 680px) {
   .pool {
@@ -942,6 +977,16 @@ figcaption {
 }
 html.js .item:is(:active, .pressed) {
   color: var(--accent);
+}
+
+/* an object that a drag turns (js/art/touch.js). Up and down, a finger still scrolls the page */
+html.js:not(.stills) :is(.pool, .stage, .project-art:not(.demo), .lead .entry-art) {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+html.js:not(.stills) :is(.pool, .stage, .project-art:not(.demo), .lead .entry-art).grabbed {
+  cursor: grabbing;
 }
 
 /* Projects: three shelves of tiles, one for each project, with its art, its title and on a phone a line
@@ -1226,6 +1271,12 @@ html.js :is(.tile, .next-project):is(:active, .pressed) .tile-title {
 .project-text > .points {
   margin-top: 1.625rem;
 }
+/* a button to a figure that is under the words. In a wide window it is beside them, and needs none */
+@media (width >= 1025px) {
+  .to-figure {
+    display: none;
+  }
+}
 .project-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -1364,6 +1415,9 @@ html.js :is(.tile, .next-project):is(:active, .pressed) .tile-title {
   }
   .project-text {
     max-width: 66ch;
+  }
+  .project-more {
+    width: 100%;
   }
 }
 /* a phone's link to the next project */

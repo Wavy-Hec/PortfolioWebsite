@@ -4,6 +4,7 @@ import { reducedMotion } from '../frames.js';
 import { DEG, smoothstep, TAU } from '../math.js';
 import { pose } from './motion.js';
 import { frameLens, lensDistance, ROCK_DEG } from './solids.js';
+import { createTurn, isTurned } from './touch.js';
 
 const REST_GAIN = 0.6;
 // bright squares start at a tone of 0.62, give or take the dither: an object at rest has none
@@ -23,7 +24,8 @@ const ARRIVED = 0.03;
 const SWAP_OUT_MS = 100;
 const SWAP_IN_MS = 200;
 
-// a robot that leaps goes past its box, so the lens takes in this much more around it
+// a robot that leaps goes past its box, and so does an object turned by hand, so the lens takes in
+// this much more around it
 const LEAP_ROOM = 1.3;
 
 let heading = 0;
@@ -34,7 +36,7 @@ const shownGoal = actor => (!actor.solo || actor.chosen ? 1 : 0);
 
 export const arriving = actor =>
   actor.light !== lightGoal(actor) || actor.shown !== shownGoal(actor);
-export const lively = actor => actor.motion && actor.chosen;
+export const lively = actor => actor.motion && actor.chosen && !actor.held;
 
 export function arrive(actor) {
   actor.light = lightGoal(actor);
@@ -47,7 +49,12 @@ export function createActor(object, k) {
     box: null,
     fitted: '',
     easeS: EASE_IN_S,
+    // the clock of its own movements, and the one its lens sways by, which run together unless the
+    // visitor sets the first
     seconds: 0,
+    swayed: 0,
+    held: false,
+    turn: createTurn(),
     // the renderer numbers its colors from 1
     item: { mesh: null, tint: k + 1 },
   };
@@ -55,17 +62,40 @@ export function createActor(object, k) {
   return actor;
 }
 
+export function restart(actor) {
+  actor.seconds = 0;
+  actor.swayed = 0;
+  actor.held = false;
+}
+
+// as an actor is before it first moves
+function renew(actor) {
+  restart(actor);
+  actor.turn = createTurn();
+}
+
+// all the way to what the choice asks of it, and if chosen at rest
+export function stand(actor) {
+  arrive(actor);
+  if (actor.chosen) renew(actor);
+}
+
 export function choose(actor, chosen) {
-  if (chosen && !(actor.light && actor.shown)) actor.seconds = 0;
+  if (chosen && !(actor.light && actor.shown)) renew(actor);
   actor.chosen = chosen;
 }
 
+// what an actor goes on with where the next screen has the same object in the same place
+export function carryOn(actor, { seconds, swayed, turn }) {
+  Object.assign(actor, { seconds, swayed, turn });
+}
+
 export function startAfterFilm(actor) {
-  actor.seconds = 0;
+  restart(actor);
   if (actor.motion !== 'rocks') actor.easeS = FILM_EASE_S;
 }
 
-const roomOf = mesh => (mesh.moves ? LEAP_ROOM : 1);
+const roomOf = ({ turnable, item }) => (turnable || item.mesh.moves ? LEAP_ROOM : 1);
 
 export const widened = (fovDeg, times) =>
   (2 / DEG) * Math.atan(Math.tan((fovDeg / 2) * DEG) * times);
@@ -73,11 +103,11 @@ export const widened = (fovDeg, times) =>
 // this reads the whole mesh, so it is done again only when the size of the box changes
 export function aim(actor, solids) {
   const { box, item, motion, fovDeg } = actor;
-  if (!solids || !box) return;
+  const mesh = solids?.get(actor.name);
+  if (!mesh || !box) return;
   const fit = `${box.w} x ${box.h}`;
   if (actor.fitted === fit) return;
   actor.fitted = fit;
-  const mesh = solids.get(actor.name);
   // lensDistance() takes the degrees to either side, or true for a whole turn
   const around = motion === 'turns' || SWAYS[motion]?.[0];
   const { distance, dx, dy } = actor.framed
@@ -89,15 +119,15 @@ export function aim(actor, solids) {
     yawDeg: 0,
     pitchDeg: mesh.pitchDeg,
     distance,
-    fovDeg: widened(fovDeg, roomOf(mesh)),
+    fovDeg: widened(fovDeg, roomOf(actor)),
   };
 }
 
-function yawOf({ motion, seconds, light, easeS }) {
+function yawOf({ motion, swayed, light, easeS }) {
   if (motion === 'turns') return heading;
   if (!motion) return 0;
   const [most, period] = SWAYS[motion];
-  return most * smoothstep(0, easeS, seconds) * light * Math.sin((TAU * seconds) / period);
+  return most * smoothstep(0, easeS, swayed) * light * Math.sin((TAU * swayed) / period);
 }
 
 export function follow(actors, elapsedMs) {
@@ -117,25 +147,29 @@ export function follow(actors, elapsedMs) {
 
 export function advance(actor, dt) {
   actor.seconds += dt;
+  actor.swayed += dt;
   if (actor.motion === 'turns') {
-    heading += TURN_DEG_PER_S * smoothstep(0, actor.easeS, actor.seconds) * dt;
+    heading += TURN_DEG_PER_S * smoothstep(0, actor.easeS, actor.swayed) * dt;
   }
 }
 
 export function itemOf(actor, level) {
-  const { box, item, light, offset } = actor;
-  const size = (1 + actor.grows * light) * roomOf(item.mesh);
+  const { box, item, light, offset, turn } = actor;
+  item.room = roomOf(actor);
+  const size = (1 + actor.grows * light) * item.room;
   item.rect = {
     x: box.x - ((size - 1) * box.w) / 2 + offset.x,
     y: box.y - ((size - 1) * box.h) / 2 + offset.y,
     w: box.w * size,
     h: box.h * size,
   };
-  item.view.yawDeg = yawOf(actor);
-  pose(item, actor.name, item.mesh, actor.seconds, light);
+  item.view.yawDeg = yawOf(actor) + turn.yaw;
+  item.view.pitchDeg = item.mesh.pitchDeg + turn.pitch;
+  pose(item, actor.move, item.mesh, actor.seconds, light);
   item.gain =
     (REST_GAIN + (1 - REST_GAIN) * light) * smoothstep(LIGHTS_FROM_LEVEL, 1, level) * actor.shown;
   item.ceiling = REST_CEILING + (1 - REST_CEILING) * light;
-  item.settled = level === 1 && (reducedMotion.matches || !(lively(actor) || arriving(actor)));
+  const changing = lively(actor) || arriving(actor) || isTurned(turn);
+  item.settled = level === 1 && (reducedMotion.matches || !changing);
   return item;
 }

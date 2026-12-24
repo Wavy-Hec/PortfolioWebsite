@@ -8,9 +8,10 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
 const SITE = new URL('../', import.meta.url);
+const SOLIDS_FIRST = 'media/solids-first.bin';
 const SOLIDS = 'media/solids.bin';
 // what the scripts ask for by name, with import.meta.resolve()
-const FETCHED = [SOLIDS, 'css/game.css'];
+const FETCHED = [SOLIDS_FIRST, SOLIDS, 'css/game.css'];
 
 const read = file => readFileSync(new URL(file, SITE));
 
@@ -61,7 +62,8 @@ const html = readFileSync(page, 'utf8')
   .replace(/(<script type="importmap">\n)[^<]*?( *<\/script>)/, `$1${importMap}\n$2`)
   .replace(
     /(<template id="art-files">\n)[^]*?( *<\/template>)/,
-    `$1${artFiles}    <link rel="preload" as="fetch" href="${versioned(SOLIDS)}" crossorigin>\n$2`,
+    `$1    <link rel="preload" as="fetch" href="${versioned(SOLIDS_FIRST)}" crossorigin>
+${artFiles}    <link rel="preload" as="fetch" href="${versioned(SOLIDS)}" fetchpriority="low" crossorigin>\n$2`,
   )
   .replace(
     /(?: *<link rel="modulepreload"[^>]*>\n)*( *)<script type="module"[^>]*>/,

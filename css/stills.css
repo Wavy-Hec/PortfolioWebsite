@@ -68,12 +68,6 @@ html.js .project-art.demo > picture,
 .project-art > picture .still {
   width: 100%;
 }
-/* a project with footage keeps its picture too */
-@media (width < 1025px) {
-  html.stills .project-art:not(.demo) {
-    display: flex;
-  }
-}
 html.stills .project-art > picture {
   display: contents;
 }

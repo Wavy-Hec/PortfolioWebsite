@@ -2,10 +2,10 @@ The robots in the art are made from their makers' own 3D models. tools/robot-sou
 model into its moving parts and snaps its vertices to a grid, and tools/make-solids.js poses the
 parts, wraps each in a skin of its own, thins and scales it.
 
-go2-stand, go2 and go2-side in media/solids.bin come from unitree_go2, kept in
-tools/go2-home.json.gz, and g1 and g1-small from unitree_g1, kept in tools/g1-home.json.gz. Both are
-from MuJoCo Menagerie (https://github.com/google-deepmind/mujoco_menagerie). The Go2's license
-follows; the G1's is the same, its copyright 2016-2023.
+go2 and go2-side in media/solids.bin and go2-stand in media/solids-first.bin come from unitree_go2,
+kept in tools/go2-home.json.gz, and g1 and g1-small from unitree_g1, kept in tools/g1-home.json.gz.
+Both are from MuJoCo Menagerie (https://github.com/google-deepmind/mujoco_menagerie). The Go2's
+license follows; the G1's is the same, its copyright 2016-2023.
 
 ---
 

@@ -1,6 +1,6 @@
 // Draws the room as one robot knows it. A dot is a cell of open floor: small at first, larger once
 // the robot has seen it, and lit while it is in view.
-import { clamp, smoothstep, TAU } from '../../math.js';
+import { clamp, smoothstep, TAU, wrapAngle } from '../../math.js';
 import {
   between,
   CELLS,
@@ -15,7 +15,6 @@ import {
   ROOM_W_M,
   sees,
   viewFrom,
-  wrapAngle,
 } from './room.js';
 
 const DPR = Math.min(2, devicePixelRatio);

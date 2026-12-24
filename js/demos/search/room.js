@@ -1,8 +1,8 @@
 // The room the robots search, seen from above. Positions are { x, y } in meters, and a cell of the
 // 0.25 m grid is a number, counted along the rows.
-import { DEG, TAU } from '../../math.js';
+import { DEG } from '../../math.js';
 
-const CELL_M = 0.25;
+export const CELL_M = 0.25;
 const COLS = 48;
 const ROWS = 32;
 export const CELLS = COLS * ROWS;
@@ -25,16 +25,16 @@ export const pointAt = (from, angle, reach) => ({
   x: from.x + Math.cos(angle) * reach,
   y: from.y + Math.sin(angle) * reach,
 });
-export const wrapAngle = angle => angle - TAU * Math.round(angle / TAU);
 
 export const FURNITURE = [
-  { left: 5, top: 0, right: 5.5, bottom: 2.5 }, // bookshelf
-  { left: 7, top: 5.5, right: 9.5, bottom: 6.5 }, // couch
-  { left: 8.5, top: 2, right: 10, bottom: 3 }, // table
-  { left: 2.5, top: 5.5, right: 3.25, bottom: 6.25 }, // cardboard box
-  { left: 10.25, top: 4.5, right: 10.75, bottom: 5 }, // trash can
+  { name: 'bookshelf', left: 5, top: 0, right: 5.5, bottom: 2.5 },
+  { name: 'couch', left: 7, top: 5.5, right: 9.5, bottom: 6.5 },
+  { name: 'table', left: 8.5, top: 2, right: 10, bottom: 3 },
+  { name: 'box', left: 2.5, top: 5.5, right: 3.25, bottom: 6.25 },
+  { name: 'trash can', left: 10.25, top: 4.5, right: 10.75, bottom: 5 },
 ];
-const gapTo = (box, { x, y }) => Math.max(box.left - x, x - box.right, box.top - y, y - box.bottom);
+export const gapTo = (box, { x, y }) =>
+  Math.max(box.left - x, x - box.right, box.top - y, y - box.bottom);
 
 const CLEARANCE_M = 0.5;
 export const clearOfWalls = ({ x, y }) =>
@@ -47,6 +47,7 @@ centers.forEach((center, cell) => {
   floorCells.push(cell);
   if (clearOfWalls(center)) walkable[cell] = 1;
 });
+export const canStandOn = spot => walkable[cellAt(spot)] === 1;
 
 export const RANGE_M = 7;
 export const HALF_FOV_RAD = 35 * DEG;

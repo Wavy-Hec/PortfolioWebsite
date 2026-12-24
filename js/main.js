@@ -23,6 +23,8 @@ function loadArt() {
   Promise.all([stage, import('./art/entries.js')]).catch(() => root.classList.add('stills'));
 }
 
+const loadWalk = () => import('./walk/walk.js').catch(() => root.classList.add('no-walk'));
+
 function afterFirstPaint(then) {
   const painted = new PerformanceObserver(list => {
     if (!list.getEntriesByName('first-contentful-paint').length) return;
@@ -46,3 +48,6 @@ land();
 on('enter', ROUTES_WITH_ART, loadArt);
 if (root.classList.contains('boot')) loadArt();
 else if (ROUTES_WITH_ART.test(currentRoute())) afterFirstPaint(loadArt);
+
+on('enter', 'walk', loadWalk);
+if (currentRoute() === 'walk') loadWalk();

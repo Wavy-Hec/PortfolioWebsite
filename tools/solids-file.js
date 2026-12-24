@@ -1,5 +1,5 @@
-// The format of media/solids.bin, which js/art/solids.js reads: the number of meshes, then the
-// bytes of each. All numbers are little-endian.
+// The format of media/solids.bin and media/solids-first.bin, which js/art/solids.js reads: the
+// number of meshes, then the bytes of each, all of it in gzip. All numbers are little-endian.
 
 const SIZES = { UInt8: 1, Int8: 1, UInt16LE: 2, Int16LE: 2, UInt32LE: 4, FloatLE: 4 };
 // a mesh with the same moves as the one before it has this for its number of frames

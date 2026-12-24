@@ -47,3 +47,13 @@ export function placeParts(item, joints, turns, slides) {
     item.joints[16 * k + 15] = 1;
   });
 }
+
+// the same matrices with the whole object turned after its parts, by a 3 x 3 matrix, and written to out
+export function turnParts(joints, [a, b, c], out) {
+  for (let i = 0; i < joints.length; i += 4) {
+    const [x, y, z] = [joints[i], joints[i + 1], joints[i + 2]];
+    for (let row = 0; row < 3; row++) out[i + row] = a[row] * x + b[row] * y + c[row] * z;
+    out[i + 3] = joints[i + 3];
+  }
+  return out;
+}

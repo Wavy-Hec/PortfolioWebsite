@@ -1,6 +1,6 @@
 // How the robots look for the chair. All three move by the same rules. One remembers nothing, one
 // never revises what it remembers, and one strikes out a memory that turns out to be wrong.
-import { clamp, mulberry32, TAU } from '../../math.js';
+import { clamp, mulberry32, TAU, wrapAngle } from '../../math.js';
 import {
   canWalkStraight,
   cellAt,
@@ -20,7 +20,6 @@ import {
   sees,
   viewFrom,
   wayFrom,
-  wrapAngle,
 } from './room.js';
 
 export const STEP_S = 0.2;
@@ -28,6 +27,9 @@ const SUBSTEPS = 4;
 export const MAX_STEPS = 450;
 const MAX_SPEED_MPS = 1;
 const MAX_TURN_RADPS = 1.6;
+// how far one step takes a robot, walking or turning
+export const STEP_M = MAX_SPEED_MPS * STEP_S;
+export const STEP_RAD = MAX_TURN_RADPS * STEP_S;
 const ALIGNED_RAD = 0.5;
 const STANDOFF_M = 0.9;
 const AWAY_M = 1.5;
@@ -41,15 +43,17 @@ const FIRST_CHAIR = cellOf(17, 16);
 const PRESETS = [cellOf(31, 13), cellOf(34, 29), cellOf(34, 14), cellOf(23, 27)];
 const SEED = 281;
 
-export const robots = [
-  { remembers: false, revises: false },
-  { remembers: true, revises: false },
-  { remembers: true, revises: true },
-].map(memory => ({
+export const MEMORIES = {
+  none: { remembers: false, revises: false },
+  kept: { remembers: true, revises: false },
+  revised: { remembers: true, revises: true },
+};
+const createRobot = memory => ({
   ...memory,
   seen: new Uint8Array(CELLS),
   faced: new Uint8Array(HEADING_BINS),
-}));
+});
+export const robots = Object.values(MEMORIES).map(createRobot);
 let chair;
 let random;
 let nextPreset;
@@ -247,6 +251,20 @@ export function moveChair(cell) {
   if (resting.every(robot => robot.found && seesChair(robot))) return false;
   for (const robot of resting) startSearch(robot, seesChair(robot));
   return true;
+}
+
+// One search from `start` by a robot of its own, told the chair was at the cell `note`. The robots and
+// the chair above are left as they were.
+export function race(memory, { start, note, chair: cell }, seed) {
+  const saved = { chair, random };
+  chair = cell;
+  random = mulberry32(seed);
+  const robot = Object.assign(createRobot(memory), start, { before: start, lastSeen: note });
+  startSearch(robot, false);
+  while (isSearching(robot)) move(robot, navigate(robot));
+  ({ chair, random } = saved);
+  const { found, steps, x, y, trail } = robot;
+  return { found, steps, way: [...trail, { x, y }] };
 }
 
 const isHidden = spot =>

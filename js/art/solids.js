@@ -1,5 +1,5 @@
-// The art's objects, from media/solids.bin, which tools/make-solids.js writes, and how far away a
-// lens stands to fit one in a box. An object is 1 long on its largest side, shows its designed side
+// The art's objects, from the two files that tools/make-solids.js writes, and how far away a lens
+// stands to fit one in a box. An object is 1 long on its largest side, shows its designed side
 // to a lens at yaw 0 from its pitchDeg, and comes in parts where motion.js moves it.
 import { DEG } from '../math.js';
 
@@ -58,28 +58,41 @@ function read(buffer) {
     const own = frameCount ? moves : null;
     meshes.set(name, { positions, normals, parts, indices, joints, pitchDeg, moves: own });
   }
-  if (at !== buffer.byteLength) throw new Error('media/solids.bin goes on past its meshes');
+  if (at !== buffer.byteLength) throw new Error('a file of meshes goes on past them');
   return meshes;
 }
 
-async function fetchSolids() {
-  const response = await fetch(import.meta.resolve('../../media/solids.bin'), {
-    signal: AbortSignal.timeout(GIVE_UP_MS),
-  });
-  if (!response.ok) throw new Error(`media/solids.bin: ${response.status}`);
-  return read(await response.arrayBuffer());
+async function fetchMeshes(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(GIVE_UP_MS) });
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  // the host sends a file of this kind as it is, so it is stored compressed
+  const file = response.body.pipeThrough(new DecompressionStream('gzip'));
+  return read(await new Response(file).arrayBuffer());
 }
 
-let loading = null;
-
-// every mesh by its name. A load that fails is forgotten, so that a later call tries again
-export function loadSolids() {
-  loading ??= fetchSolids().catch(error => {
-    loading = null;
-    throw error;
-  });
-  return loading;
+// a load that fails is forgotten, so that a later call tries again
+function once(load) {
+  let loading = null;
+  return () => {
+    loading ??= load().catch(error => {
+      loading = null;
+      throw error;
+    });
+    return loading;
+  };
 }
+
+// what a first visit shows, the opening's pieces and the menu's robot, in a small file of their own
+export const loadFirst = once(() =>
+  fetchMeshes(import.meta.resolve('../../media/solids-first.bin')),
+);
+
+// every mesh by its name
+export const loadSolids = once(async () => {
+  const rest = fetchMeshes(import.meta.resolve('../../media/solids.bin'));
+  const files = await Promise.all([loadFirst(), rest]);
+  return new Map(files.flatMap(meshes => [...meshes]));
+});
 
 // each vertex at each yaw as a lens sees it from the mesh's pitch, z toward the lens
 function eachTurned({ positions, pitchDeg }, yaws, visit) {

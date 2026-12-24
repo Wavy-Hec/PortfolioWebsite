@@ -2,8 +2,8 @@
 import { make } from './dom.js';
 import { reducedMotion } from './frames.js';
 import { lists, projects } from './lists.js';
-import { addressOf, parentOf, screens } from './routes.js';
-import { back, on, PHONE } from './screens.js';
+import { addressOf, screens } from './routes.js';
+import { back, on, PHONE, wayBack } from './screens.js';
 
 // Firefox gives a wheel's turn in lines, each about this long
 const WHEEL_LINE_PX = 40;
@@ -44,9 +44,9 @@ on('enter', /^/, route => {
     if (here) link.setAttribute('aria-current', route === section ? 'page' : 'true');
     else link.removeAttribute('aria-current');
   }
-  keyHints.classList.toggle('picks', lists.has(route));
+  keyHints.classList.toggle('picks', lists.has(route) || route === 'walk');
   backControl.hidden = !route;
-  backControl.href = addressOf(parentOf(route));
+  backControl.href = addressOf(wayBack());
 });
 
 on('enter', /^/, route => {

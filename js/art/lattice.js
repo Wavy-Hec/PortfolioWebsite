@@ -3,7 +3,7 @@
 import { blueNoise } from './blue-noise.js';
 import { FIELD, paletteOf } from './palette.js';
 import { createPasses } from './passes.js';
-import { GLOW_TEXEL_PX, SHADERS } from './shaders.js';
+import { FLIGHT, GLOW_TEXEL_PX, SHADERS } from './shaders.js';
 
 export { MOST_JOINTS } from './shaders.js';
 
@@ -111,29 +111,36 @@ export function createLattice(canvas) {
   let palette = paletteOf([]);
   let lastScene = null;
   let linking = 0;
+  // the program for squares in flight: { program, linked, added }
+  let flightProgram = null;
   // null until the programs have linked, and again while the context is lost
   let passes = null;
 
-  // links the programs, draws the scene that waits for them, and resolves to whether they work. An
-  // extension or a fence says when they are done, as asking for a link any sooner stops the page
-  function start() {
-    const programs = {};
-    for (const [name, sources] of Object.entries(SHADERS)) programs[name] = compile(gl, ...sources);
-    const all = status =>
-      Object.values(programs).every(program => gl.getProgramParameter(program, status));
+  // tells without waiting whether programs have linked: an extension says so, or a fence, as asking
+  // for a link any sooner stops the page
+  function watch(programs) {
     const parallel = gl.getExtension('KHR_parallel_shader_compile');
     const fence = parallel ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
-    const linked = () =>
+    return () =>
       parallel
-        ? all(parallel.COMPLETION_STATUS_KHR)
+        ? programs.every(program => gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))
         : gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED;
+  }
+
+  // links the programs, draws the scene that waits for them, and resolves to whether they work
+  function start() {
+    const programs = {};
+    for (const [name, sources] of Object.entries(SHADERS)) programs[name] = compile(gl, ...sources);
+    const linked = watch(Object.values(programs));
 
     return new Promise(resolve => {
       linking = setInterval(() => {
         if (!linked()) return;
         clearInterval(linking);
-        const ok = all(gl.LINK_STATUS);
+        const ok = Object.values(programs).every(program =>
+          gl.getProgramParameter(program, gl.LINK_STATUS),
+        );
         if (ok) {
           passes = createPasses(gl, programs, noise);
           passes.setPalette(palette);
@@ -143,6 +150,23 @@ export function createLattice(canvas) {
         resolve(ok);
       }, LINK_POLL_MS);
     });
+  }
+
+  function prepareFlights() {
+    if (!passes) return;
+    const program = compile(gl, ...FLIGHT);
+    flightProgram = { program, linked: watch([program]), added: false };
+  }
+
+  // whether squares can fly by now. It never waits for the link
+  function canFly() {
+    if (!passes || !flightProgram) return false;
+    if (flightProgram.added) return true;
+    const { program, linked } = flightProgram;
+    if (!linked() || !gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
+    passes.addProgram('flight', program);
+    flightProgram.added = true;
+    return true;
   }
 
   // the field alone, under a black band where the rows above the screen lie
@@ -171,6 +195,7 @@ export function createLattice(canvas) {
     event.preventDefault();
     clearInterval(linking);
     passes = null;
+    flightProgram = null;
     for (const listener of lostListeners) listener();
   }
 
@@ -198,6 +223,21 @@ export function createLattice(canvas) {
       lastScene = scene;
       if (passes) passes.draw(scene);
       else blank(scene.above);
+    },
+    // for a flight (flight.js): readies the program, then reads squares, loads a path and draws it
+    prepareFlights,
+    canFly,
+    squares: items => passes.squares(items),
+    load: path => passes.load(path),
+    unload: loaded => passes?.unload(loaded),
+    // a frame of a flight, t of the way, over the fog of a scene
+    fly(loaded, t, scene) {
+      lastScene = scene;
+      passes?.fly(loaded, t, scene);
+    },
+    // the side of a cell in CSS px
+    get pitch() {
+      return layout.pitch / layout.dpr;
     },
     onLost: listener => lostListeners.push(listener),
     onRestored: listener => restoredListeners.push(listener),

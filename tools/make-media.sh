@@ -26,7 +26,12 @@ clip "$drone/flight.gif" drone-search 'crop=944:530:0:0,hqdn3d=2:2:6:6' 28 0.5
 clip "$drone/detection.gif" drone-detect 'crop=640:506:1:1,hqdn3d=2:2:6:6' 30 0.55
 clip "$drone/hero.gif" drone-map 'crop=1386:1300:0:0,hqdn3d=1.5:1.5:5:5' 28 0.93
 clip "$drone/finale.gif" drone-rescue 'scale=884:496:flags=lanczos,hqdn3d=1.5:1.5:5:5' 28 0.86
-clip "$poker/demo.gif" poker-table 'scale=880:618:flags=lanczos' 26 0.55
+# the map is black on white, which would glare here: negated, with the colors turned back, the gray of
+# what the robot has not seen taken out, and the floors lit. The line of text over it stays on black
+clip "$drone/slam.gif" drone-indoors "negate,hue=h=180,eq=saturation=1.25,split=3[a][b][c];\
+[a]lutrgb=7:6:12[dark];[b]format=rgba,colorkey=0x212120:0.03:0.02,curves=all='0/0.22 1/1'[lit];\
+[c]crop=744:54:0:0[text];[dark][lit]overlay=format=gbrp[map];[map][text]overlay=format=gbrp" 24 0.97
+clip "$poker/demo.gif" poker-table 'crop=900:562:0:0,scale=880:550:flags=lanczos' 26 0.3
 clip "$planet/run.gif" planet-run 'hqdn3d=1:1:2:2' 27 0.35
 # the last frame, the robot at its chair, stays for another second
 clip "$vlm/go2-camera.gif" go2-camera 'hqdn3d=2:2:5:5,tpad=stop_mode=clone:stop_duration=1.1' 27 0.46

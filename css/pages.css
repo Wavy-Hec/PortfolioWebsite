@@ -193,7 +193,7 @@
     margin-bottom: auto;
   }
 }
-[data-route='research'] > .entry {
+[data-route='research'] > .part-title + .entry {
   margin-top: 1.25rem;
 }
 [data-route='research'] > .entry p:not([class]) {
@@ -368,4 +368,222 @@
     column-gap: var(--column-gap);
     align-items: start;
   }
+}
+
+/* The ways into the walk: under the menu's robot, and at the end of Projects */
+[data-route=''] > .walk-in {
+  /* right after the pool */
+  order: -1;
+  place-self: center;
+  z-index: 1;
+  margin-bottom: clamp(0.5rem, 2vh, 1.5rem);
+}
+[data-route='work'] > .walk-in {
+  margin-top: 2rem;
+}
+/* on a phone or a tablet it is a quiet word in the corner over the robot, and takes no height from it */
+@media (width < 900px) {
+  [data-route=''] {
+    position: relative;
+  }
+  [data-route=''] > .walk-in {
+    position: absolute;
+    top: 0;
+    right: calc(var(--gutter) - 6px);
+    margin: 0;
+  }
+  [data-route=''] > .walk-in .button {
+    padding: 0 6px;
+    border-color: transparent;
+    background: none;
+    color: var(--ink);
+  }
+  [data-route=''] > .walk-in span {
+    display: none;
+  }
+}
+/* where the menu has no room for the robot (css/console.css), it has none for the walk */
+@media (height < 420px),
+  (width < 900px) and (height < 500px),
+  (width < 720px) and (height < 660px),
+  (width < 350px) and (height < 680px) {
+  [data-route=''] > .walk-in {
+    display: none;
+  }
+}
+@media (width >= 900px) and (height >= 420px) and (aspect-ratio > 3 / 4) {
+  [data-route=''] > .walk-in {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    align-self: end;
+    /* the robot stands in the middle of all the room beside the type, the gutter too */
+    margin: 0 var(--gutter) 0.5rem 0;
+  }
+}
+/* with the panels beside the shelves, it stands under them */
+@media (width >= 1025px) and (aspect-ratio >= 1) and (hover: hover) and (pointer: fine) {
+  [data-route='work'] > :is(.panels, .walk-in) {
+    grid-area: -2 / 2 / -1 / 3;
+  }
+  [data-route='work'] > .walk-in {
+    align-self: end;
+    margin: 0;
+  }
+}
+/* a short window has no room for it under the longest panel */
+@media (width >= 1025px) and (height < 740px) and (aspect-ratio >= 1) and (hover: hover) and (pointer: fine) {
+  [data-route='work'] > .walk-in {
+    display: none;
+  }
+}
+/* where the art cannot run there is no walk */
+html:not(.js) :is([data-route='walk'], .walk-in),
+html:is(.stills, .no-walk) .walk-in {
+  display: none;
+}
+
+/* The walk (js/walk/): its canvas fills the screen, and the names of the projects follow them over it */
+[data-route='walk'] {
+  position: relative;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+/* a click anywhere sends the dog there */
+[data-route='walk'].live {
+  cursor: pointer;
+}
+[data-route='walk'] canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+[data-route='walk'] .screen-title {
+  position: absolute;
+  top: 1.25rem;
+  left: var(--gutter);
+  font-size: var(--t-part);
+}
+/* the names say enough once they are there */
+[data-route='walk'].live .screen-title {
+  clip-path: inset(50%);
+}
+.walk-help {
+  position: absolute;
+  bottom: 0.875rem;
+  left: var(--gutter);
+  right: var(--gutter);
+  z-index: 1;
+  color: var(--ink);
+  font-size: var(--t-info);
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 600ms;
+}
+.walk-help > span {
+  padding: 0.25rem 0.625rem;
+  background: rgb(5 5 10 / 0.72);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.underway .walk-help {
+  opacity: 0;
+}
+html:not(.no-walk) .walk-gone,
+[data-route='walk']:not(.live) .walk-help {
+  display: none;
+}
+.walk-gone {
+  position: absolute;
+  top: 4rem;
+  left: var(--gutter);
+  max-width: 34rem;
+}
+.walk-gone p + p {
+  margin-top: 1.375rem;
+}
+/* without the walk the arrows and Enter have nothing to do there */
+html.no-walk:has([data-route='walk']:not([hidden])) .band-keys > :not(:last-child) {
+  display: none;
+}
+.for-pad,
+.with-pad :is(.for-keys, .for-touch) {
+  display: none;
+}
+.with-pad .for-pad {
+  display: inline;
+}
+.walk-tag,
+.walk-gate {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 17rem;
+  padding: 0.25rem 0.625rem;
+  color: var(--ink);
+  font-size: var(--t-info);
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  /* the light behind it is as pale as the words */
+  background: rgb(5 5 10 / 0.72);
+  border-radius: 2px;
+  transition:
+    opacity 150ms,
+    visibility 150ms;
+  will-change: transform;
+}
+.is-away {
+  visibility: hidden;
+}
+.walk-gate {
+  color: var(--ink-hi);
+  font-weight: 600;
+  pointer-events: none;
+}
+.walk-tag b {
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .walk-tag:hover {
+    color: var(--ink-hi);
+  }
+}
+.walk-line {
+  display: none;
+  margin-top: 0.125rem;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.walk-tag.is-near {
+  z-index: 1;
+  border: 1px solid color-mix(in oklab, var(--accent) 60%, transparent);
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--accent-dim) 30%, rgb(5 5 10 / 0.86));
+}
+.walk-tag.is-near b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.walk-tag.is-near .walk-line {
+  display: block;
+}
+/* a square for each project, in its color once the dog has been there */
+.walk-seen {
+  position: absolute;
+  top: 1rem;
+  right: var(--gutter);
+  display: flex;
+  gap: 4px;
+}
+.walk-seen i {
+  width: 7px;
+  height: 7px;
+  background: var(--fog);
+  transition: background 400ms;
+}
+.walk-seen .on {
+  background: var(--accent);
 }

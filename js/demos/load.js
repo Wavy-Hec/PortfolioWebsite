@@ -3,12 +3,20 @@ const DEMOS = [
   ['.reel, .clip', () => import('./clips.js')],
   ['.results', () => import('./results.js')],
   ['.search', () => import('./search.js')],
+  ['.you', () => import('./you.js')],
   ['.drive', () => import('./drive.js')],
   ['.discs', () => import('./discs.js')],
   ['.moves', () => import('./moves.js')],
   ['.track', () => import('./flowcount.js')],
+  ['.table', () => import('./poker.js')],
+  ['.duck-reward', () => import('./microduck.js')],
+  ['.barcomic', () => import('./barcomic.js')],
+  ['.talk', () => import('./fighters.js')],
+  ['.tkd', () => import('./taekwondo.js')],
+  ['.fc', () => import('./fullcourt.js')],
 ];
-const APPROACH = { rootMargin: '0px 0px 600px 0px' };
+// main is what scrolls: measured from the window, a figure below its edge would count as out of sight
+const APPROACH = { root: document.getElementById('main'), rootMargin: '0px 0px 600px 0px' };
 
 for (const [selector, load] of DEMOS) {
   const nearby = new IntersectionObserver(entries => {

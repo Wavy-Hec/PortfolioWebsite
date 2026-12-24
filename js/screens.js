@@ -142,12 +142,19 @@ function go(fragment, replace = false) {
   change(route, 0, place);
 }
 
-// goes up a level, by a step back in history only if that leads there, so never off the site
+// the walk, and what was opened on it, lead back to where the visitor came from, and anything else up
+// a level
+export function wayBack() {
+  const { prev = '' } = history.state ?? {};
+  return [current, prev].includes('walk') ? prev : parentOf(current);
+}
+
+// goes that way, by a step back in history only if that leads there, so never off the site
 export function back() {
   if (stepBack || (nextRoute() !== null && fading.isBack)) return;
   finishFade();
   if (!current) return;
-  const parent = parentOf(current);
+  const parent = wayBack();
   const { prev, prevY } = history.state ?? {};
   if (prev === parent) {
     saveScroll();
@@ -171,6 +178,11 @@ export function land() {
   history.scrollRestoration = 'manual';
   const { route, place } = readAddress();
   show(route, savedY(), place);
+  // as the page finishes loading, the browser scrolls to what the address now names, the heading
+  if (place && document.readyState !== 'complete') {
+    const stay = () => scroller.scrollTo({ top: topOf(place), behavior: 'instant' });
+    addEventListener('load', () => setTimeout(stay), { once: true });
+  }
   // the script in the page's head kept the other screens out of the first paint until now
   document.getElementById('first-paint')?.remove();
 }

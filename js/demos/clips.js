@@ -1,4 +1,4 @@
-// Project footage: the drone's reel, four clips that play in turn, and the projects with one clip.
+// Project footage: the drone's reel, five clips that play in turn, and the projects with one clip.
 import { offFrame, onFrame, reducedMotion } from '../frames.js';
 
 const autoplay = !reducedMotion.matches && !navigator.connection?.saveData;
