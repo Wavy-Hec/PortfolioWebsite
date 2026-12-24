@@ -281,8 +281,8 @@ forcedColors.addEventListener('change', () => {
   redraw();
 });
 
-// the tags are placed by their width: again once the web font is in
-document.fonts.ready.then(redraw);
+// the tags are placed by their width, which changes when the web font arrives
+document.fonts.addEventListener('loadingdone', redraw);
 
 let resizeTimer = 0;
 addEventListener('resize', () => {

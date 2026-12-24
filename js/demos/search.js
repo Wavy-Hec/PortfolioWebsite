@@ -335,7 +335,7 @@ setTimeout(() => {
 
 matchMedia('(forced-colors: active)').addEventListener('change', layout);
 // the hint's font can arrive after the hint is placed
-document.fonts.ready.then(() => {
+document.fonts.addEventListener('loadingdone', () => {
   if (!hintBox) return;
   placeHint();
   paint();

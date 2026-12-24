@@ -30,13 +30,13 @@ const LIT_SHARE = 0.25;
 const PATTERNS = 2;
 const NAMES = { car: 'Car', truck: 'Truck' };
 
-// the page's own colors (css/console.css)
+// the page's grays, and the vehicles in the color of the project (css/console.css)
 const COLORS = {
   field: '--field',
   fog: '--fog',
   fogLit: '--fog-lit',
-  dim: '--sq-dim',
-  mid: '--sq-mid',
+  dim: '--accent-mid',
+  mid: '--accent',
   bright: '--sq-bright',
   accent: '--accent',
   inkDim: '--ink-dim',
@@ -59,7 +59,7 @@ let sprites = null;
 const at = value => Math.round(value * scale);
 
 function readColors() {
-  const style = getComputedStyle(document.documentElement);
+  const style = getComputedStyle(canvas);
   for (const [name, property] of Object.entries(COLORS)) {
     color[name] = style.getPropertyValue(property);
   }

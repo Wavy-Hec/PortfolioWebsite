@@ -54,6 +54,9 @@ const yPx = y => (y * height) / ROOM_H_M;
 const toPx = ({ x, y }) => [xPx(x), yPx(y)];
 const mix = (from, to, share) => from + (to - from) * share;
 
+const forcedColors = matchMedia('(forced-colors: active)');
+let chairColor = '';
+
 // the whole floor lit, of which each plan shows the part in view
 const lit = document.createElement('canvas').getContext('2d');
 
@@ -83,7 +86,9 @@ export function sizePlans(plans, w, h) {
   height = h;
   scale = width / ROOM_W_M;
   // forced colors repaint the page but not a canvas, so the drawing takes the color of the text
-  const { color } = getComputedStyle(plans[0].ctx.canvas);
+  const style = getComputedStyle(plans[0].ctx.canvas);
+  const { color } = style;
+  chairColor = forcedColors.matches ? color : style.getPropertyValue('--accent');
   for (const ctx of [lit, ...plans.flatMap(plan => [plan.ctx, plan.floor])]) {
     ctx.canvas.width = Math.round(width * DPR);
     ctx.canvas.height = Math.round(height * DPR);
@@ -285,11 +290,16 @@ export function drawPlan(plan, stepShare, chair, hintBox) {
   ctx.fill();
   ctx.restore();
 
+  // color marks the chair, and where the robot thinks it is
+  ctx.save();
+  ctx.fillStyle = chairColor;
+  ctx.strokeStyle = chairColor;
   drawBelief(plan, x, y);
   const [chairX, chairY] = toPx(chair);
   const side = CHAIR_M * scale;
   ctx.globalAlpha = 1;
   ctx.fillRect(chairX - side / 2, chairY - side / 2, side, side);
+  ctx.restore();
   drawRobot(ctx, robot, x, y, heading);
 }
 

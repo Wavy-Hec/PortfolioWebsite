@@ -8,20 +8,26 @@ and vision systems for robots. Plain HTML, CSS and JavaScript modules: no framew
 ## What is where
 
 `index.html` holds every screen: the menu, Projects and a page for each, Experience, Research, About and the résumé. It
-reads as one page without scripts.
+reads as one page without scripts. `js/main.js` starts everything, so it is the place to begin reading.
 
-| Path            | What it holds                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------- |
-| `css/`          | `console.css` for the frame, the menu and the project pages, then the read pages, demos and stills |
-| `js/main.js`    | What the page runs, in order                                                                       |
-| `js/screens.js` | One screen at a time, each with an address, and the keys, pointer and touch that move between them |
-| `js/art/`       | The moving pictures: a WebGL2 renderer that draws 3D models as squares of light                    |
-| `js/demos/`     | The figures on the project pages, each loaded when it nears the screen                             |
-| `js/game/`      | A hidden game, loaded only when someone finds it                                                   |
-| `media/`        | Clips, and the 3D models with their licenses                                                       |
-| `img/stills/`   | The art as pictures, for browsers without WebGL2 and for the page without scripts                  |
-| `papers/`       | The ICMLA 2026 paper, the accepted version with IEEE's notice                                      |
-| `tools/`        | What makes the models, the stills and the clips; none of it is needed to serve the site            |
+| Path          | What it holds                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `css/`        | `console.css` for the frame, the menu and the project pages, then the other pages, figures and stills |
+| `js/`         | Moving around the site: one screen at a time, each with an address, by keys, mouse or touch           |
+| `js/art/`     | The moving pictures: a WebGL2 renderer that draws 3D models as squares of light                       |
+| `js/demos/`   | The figures on the project pages, each loaded when it nears the screen                                |
+| `js/game/`    | A hidden game, loaded only when someone finds it                                                      |
+| `media/`      | Clips, and the 3D models with their licenses                                                          |
+| `img/stills/` | The art as pictures, for browsers without WebGL2 and for the page without scripts                     |
+| `papers/`     | The ICMLA 2026 paper, the accepted version with IEEE's notice                                         |
+| `tools/`      | What makes the models, the stills and the clips; none of it is needed to serve the site               |
+
+Three of the figures are small versions of real work, and their logic is kept apart from the drawing:
+
+- `js/demos/flowcount/` has FlowCount's tracker, ported from Python: a Kalman filter, Hungarian assignment and the line
+  counter.
+- `js/demos/search/robots.js` is how three robots look for a chair, with no memory, a fixed one, and one they revise.
+- `js/demos/drive/gait.js` is the Go2's trot and the inverse kinematics of its legs.
 
 ## Run it
 
