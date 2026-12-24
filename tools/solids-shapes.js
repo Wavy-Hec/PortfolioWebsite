@@ -573,7 +573,6 @@ export const SHAPES = {
   // the startup docks the seal by the middle of its box
   seal: { pitchDeg: 15, field: seal, most: 1700, centered: true },
   tower: { pitchDeg: 15, mesh: unitBox, centered: true },
-  plinth: { pitchDeg: 15, mesh: unitBox, centered: true },
 };
 
 export function shapeMesh(shape) {

@@ -25,8 +25,6 @@ import { loadSolids } from './solids.js';
 import { showStills } from './stills.js';
 import { createTrial } from './trial.js';
 
-export { isStill };
-
 // as a screen fades in, its fog is whole from this level on
 const FOG_WHOLE_AT = 0.5;
 const MESHES_IN_MS = 250;

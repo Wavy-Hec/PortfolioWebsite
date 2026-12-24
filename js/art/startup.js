@@ -9,7 +9,7 @@ import { squareSizes } from './lattice.js';
 import { FOV_DEG } from './solids.js';
 import { direct } from './stage.js';
 import { boxesAt, footprints, forward, LAST_HEADING_DEG, ORBIT, RISE_S } from './towers.js';
-import { middleOf } from './trial.js';
+import { median } from './trial.js';
 
 // the film, in seconds
 const TOTAL_S = 5.2;
@@ -257,7 +257,7 @@ function slow(now, t) {
     lastFrame = now;
     return false;
   }
-  const middle = middleOf(gaps);
+  const middle = median(gaps);
   gaps = null;
   return Math.round(middle) > SLOW_FRAME_MS;
 }

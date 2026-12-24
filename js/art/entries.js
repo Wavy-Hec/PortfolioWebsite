@@ -7,9 +7,10 @@ import { currentRoute, on } from '../screens.js';
 import { widened } from './actors.js';
 import { createLattice, squareSizes } from './lattice.js';
 import { pose } from './motion.js';
+import { isStill } from './pause.js';
 import { colorOf, hasPictures } from './scenes.js';
 import { FOV_DEG, lensDistance, loadSolids, ROCK_DEG } from './solids.js';
-import { artRuns, isStill } from './stage.js';
+import { artRuns } from './stage.js';
 import { createTrial } from './trial.js';
 
 // the share of its box that a picture has more on each side, for its glow (css/stills.css)

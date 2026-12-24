@@ -1,7 +1,9 @@
 // The FlowCount figure: FlowCount's tracker and line counter, ported from Python, follow made-up
-// traffic. It moves while its page shows, and stands still with the art (isStill() in
-// js/art/stage.js) and under reduced motion.
-import { isStill } from '../art/stage.js';
+// traffic. It moves while its page shows, and stands still with the art (js/art/pause.js)
+// and under reduced motion.
+import { isStill } from '../art/pause.js';
+// the stage has to be listening before the figure says that it is drawn
+import '../art/stage.js';
 import { offFrame, onFrame, reducedMotion } from '../frames.js';
 import { currentRoute, on } from '../screens.js';
 import { LineCrossingCounter } from './flowcount/line-counter.js';

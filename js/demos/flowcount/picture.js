@@ -48,7 +48,7 @@ const color = {};
 // device pixels for a pixel of the video
 let scale = 1;
 let hairline = 1;
-let squares = null;
+let squares = squareSizes(DPR, innerWidth);
 let laidOutWidth = 0;
 let bareIds = false;
 let tagType = null;
