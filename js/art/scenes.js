@@ -99,7 +99,7 @@ function middleOf(box) {
 const aboveFloor = box => ({ ...box, h: box.h - PHONE_FLOOR_PX });
 
 function menu(screen) {
-  const type = screen.querySelector('.screen-h');
+  const type = screen.querySelector('.screen-title');
   const items = [...screen.querySelectorAll('.item')];
   return {
     objects: items.map(item => {
@@ -129,23 +129,23 @@ function menu(screen) {
 }
 
 function work(screen) {
-  const slots = [...screen.querySelectorAll('.slot')];
-  const slotObject = (slot, more) =>
-    object(slot, {
-      key: slot.dataset.slug,
+  const tiles = [...screen.querySelectorAll('.tile')];
+  const tileObject = (tile, more) =>
+    object(tile, {
+      key: tile.dataset.slug,
       motion: 'rocks',
-      chosen: slot.dataset.slug === selected(),
+      chosen: tile.dataset.slug === selected(),
       ...more,
     });
   if (POOLED.matches) {
     return {
-      objects: slots.map(slot => slotObject(slot, { framed: true, solo: true })),
+      objects: tiles.map(tile => tileObject(tile, { framed: true, solo: true })),
       room: screen.querySelector('.stage'),
       place(room) {
         const box = middleOf(room);
         return {
           pool: widePool(room),
-          boxes: slots.map(() => box),
+          boxes: tiles.map(() => box),
           foot: footOf(room),
           held: true,
         };
@@ -153,9 +153,9 @@ function work(screen) {
     };
   }
   return {
-    objects: slots.map(slot =>
-      slotObject(slot, {
-        name: slot.dataset.close || slot.dataset.object,
+    objects: tiles.map(tile =>
+      tileObject(tile, {
+        name: tile.dataset.close || tile.dataset.object,
         grows: CHOSEN_GROWTH,
       }),
     ),
@@ -163,13 +163,13 @@ function work(screen) {
     room: screen,
     place: () => ({
       pool: null,
-      boxes: slots.map(slot => boxOf(slot.querySelector('.slot-art'))),
+      boxes: tiles.map(tile => boxOf(tile.querySelector('.tile-art'))),
     }),
   };
 }
 
 function project(screen) {
-  const art = screen.querySelector('.save-art');
+  const art = screen.querySelector('.project-art');
   return {
     objects: [object(screen, { motion: art.matches('.demo') ? null : 'rocks', framed: true })],
     room: art,

@@ -5,7 +5,7 @@ import { currentRoute, FINE, on } from './screens.js';
 const REST_MS = 120;
 const TREMBLE_PX = 4;
 
-const side = document.querySelector('.save-data');
+const side = document.querySelector('.panels');
 let resting = null;
 
 function stop() {

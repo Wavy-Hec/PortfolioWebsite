@@ -3,7 +3,7 @@ import { showPanel } from './panels.js';
 import { currentRoute, FINE, notify, on, PHONE, POOLED, selected } from './screens.js';
 
 export const menu = [...document.querySelectorAll('.item')];
-export const projects = [...document.querySelectorAll('.slot')];
+export const projects = [...document.querySelectorAll('.tile')];
 export const lists = new Map([
   ['', menu],
   ['work', projects],
@@ -11,7 +11,7 @@ export const lists = new Map([
 const pictures = document.querySelectorAll('.pool > picture');
 
 export const litIn = list => list?.find(item => item.classList.contains('is-selected')) ?? null;
-export const projectAt = route => projects.find(slot => slot.hash === '#' + route) ?? null;
+export const projectAt = route => projects.find(tile => tile.hash === '#' + route) ?? null;
 
 function markCurrent(section) {
   for (const item of menu) item.removeAttribute('aria-current');

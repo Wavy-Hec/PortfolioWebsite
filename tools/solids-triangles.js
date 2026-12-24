@@ -126,7 +126,7 @@ const LOW_SUN = [-0.77, 0.45, 0.45];
 const SNOW_FROM = 0.42;
 const MIST_TO = 0.42;
 
-// the site's own light (js/art/lattice.js), and the way to the lens square to it
+// the site's own light (js/art/shaders.js), and the way to the lens square to it
 const LIGHT = [-0.55, 0.7, 0.45].map(value => value / Math.hypot(0.55, 0.7, 0.45));
 const toLens = [0, 0, 1].map((value, axis) => value - LIGHT[2] * LIGHT[axis]);
 const TO_LENS = toLens.map(value => value / Math.hypot(...toLens));

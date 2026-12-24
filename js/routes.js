@@ -6,7 +6,7 @@ for (const screen of document.querySelectorAll('section.screen')) {
   screens.set(screen.dataset.route, screen);
 }
 
-export const headingOf = route => screens.get(route).querySelector('.screen-h');
+export const headingOf = route => screens.get(route).querySelector('.screen-title');
 export const parentOf = route => route.split('/').slice(0, -1).join('/');
 export const addressOf = route => (route ? '#' + route : location.pathname + location.search);
 
@@ -34,5 +34,5 @@ export function routeOf(fragment) {
 
 export function placeOf(fragment) {
   const el = document.getElementById(fragment);
-  return el?.closest('section.screen') && !el.matches('.screen-h') ? el : null;
+  return el?.closest('section.screen') && !el.matches('.screen-title') ? el : null;
 }

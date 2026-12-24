@@ -249,7 +249,7 @@ function sharesPool(from, to) {
 
 function showPause() {
   const route = currentRoute();
-  const demo = document.querySelector(`[data-route="${route}"] .save-art.demo`);
+  const demo = document.querySelector(`[data-route="${route}"] .project-art.demo`);
   const art = lattice && (hasPictures(route) || movesByItself());
   pauseButton.hidden = reducedMotion.matches || !(art || demo);
 }

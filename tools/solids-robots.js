@@ -173,7 +173,7 @@ export function robotMesh(robot) {
   return yUp(moves ? withMoves(mesh, load(moves)) : mesh, headDeg);
 }
 
-// The site's one light is at the upper left, and shades as js/art/lattice.js does. A robot that
+// The site's one light is at the upper left, and shades as js/art/shaders.js does. A robot that
 // stands has a second, softer one from the right baked in, as longer normals on its dark side
 const KEY_LIGHT = [-0.552, 0.703, 0.452];
 const FILL_LIGHT = [0.86, 0.13, 0.49];

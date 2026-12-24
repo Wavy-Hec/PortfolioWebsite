@@ -1,6 +1,6 @@
 /* The figures: those of the projects, in the order of the projects, then the paper's results on Research
    and the alert of the hidden game */
-.fig-h {
+.figure-title {
   scroll-margin-top: 1.5rem;
   color: var(--ink-hi);
   font-size: var(--t-part);
@@ -46,12 +46,12 @@
 .reel figcaption {
   display: none;
 }
-.hold {
+.clip-pause {
   float: right;
   margin-top: 0.125rem;
   font-size: var(--t-info);
 }
-:is(.reel, .clip):not(.live) .hold {
+:is(.reel, .clip):not(.live) .clip-pause {
   visibility: hidden;
 }
 /* the four clips are the steps of one mission. Their captions share one place under the row of steps,
@@ -101,14 +101,14 @@
   );
   clip-path: inset(0 calc(100% - 100% * var(--played, 0)) 0 0);
 }
-.cap {
+.caption {
   grid-area: 2 / 1 / 3 / -1;
   max-width: 62ch;
   margin-top: 0.375rem;
   line-height: 1.5;
   text-wrap: pretty;
 }
-.reel.live .step:not([aria-pressed='true']) + .cap {
+.reel.live .step:not([aria-pressed='true']) + .caption {
   visibility: hidden;
 }
 
@@ -117,7 +117,7 @@
   color: var(--ink-hi);
   scroll-margin-top: 1.5rem;
 }
-.search-d {
+.search-intro {
   max-width: 62ch;
   margin-top: 0.625rem;
   color: var(--ink);
@@ -179,13 +179,13 @@
 .search-hint.on {
   opacity: 1;
 }
-.search-act {
+.search-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
   margin-top: 1.25rem;
 }
-.search:not(.ready) :is(.search-count, .search-act) {
+.search:not(.ready) :is(.search-count, .search-controls) {
   visibility: hidden;
 }
 .search-result {
@@ -193,9 +193,6 @@
   margin-top: 0.75rem;
   color: var(--ink);
   font-size: var(--t-info);
-}
-.search .cl {
-  display: block;
 }
 .search figcaption {
   margin-top: 1rem;
@@ -225,7 +222,7 @@
   gap: 1.75rem var(--column-gap);
   margin-top: 1rem;
 }
-.xray {
+.drive-sketch {
   position: relative;
 }
 /* its color is the one the robot is drawn in */
@@ -238,7 +235,7 @@
   position: absolute;
 }
 /* the canvas is hidden until the script places it: seen, its move would count as a layout shift */
-.drive:not(.live) :is(.sketch canvas, .drive-pause, .cmd) {
+.drive:not(.live) :is(.sketch canvas, .drive-pause, .command) {
   visibility: hidden;
 }
 .tags {
@@ -277,13 +274,13 @@
 .tag:focus-visible {
   opacity: 1;
 }
-.tag.l .tx {
+.tag.left .tag-text {
   text-align: right;
 }
-.tag .sep {
+.tag .separator {
   display: none;
 }
-.tag .l2 {
+.tag .second-line {
   display: block;
 }
 .drive-side {
@@ -293,7 +290,7 @@
   font-size: var(--t-info);
   line-height: 1.5;
 }
-.drive-h {
+.drive-title {
   margin-bottom: 0.625rem;
   color: var(--ink-hi);
   font-size: var(--t-body);
@@ -418,7 +415,7 @@
   vertical-align: middle;
   background: var(--fog-lit);
 }
-.drive-cap {
+.drive-notes {
   max-width: 70ch;
   color: var(--ink-dim);
   font-size: var(--t-info);
@@ -438,7 +435,7 @@
     white-space: normal;
     opacity: 1;
   }
-  .tag :is(.sep, .l2) {
+  .tag :is(.separator, .second-line) {
     display: inline;
   }
 }
@@ -460,7 +457,7 @@
     display: contents;
   }
   .drive-stack,
-  .drive-cap {
+  .drive-notes {
     grid-column: 1 / -1;
   }
   /* the stack runs from left to right */
@@ -526,20 +523,20 @@ html.js:not(.stills) .moves {
 }
 /* in a tall window too, the robot and its buttons stay in place while the words scroll */
 @media (width >= 1025px) and (aspect-ratio < 1) {
-  .save-art:has(> .moves) {
+  .project-art:has(> .moves) {
     position: sticky;
     top: var(--pad);
   }
 }
 @media (width < 720px) and (height >= 480px) {
-  html.js:not(.stills) .save-art:has(> .moves) {
+  html.js:not(.stills) .project-art:has(> .moves) {
     height: calc(var(--stage) + 3.25rem);
     margin-bottom: 1rem;
   }
 }
 
 /* MultiCam: a hundred questions, a mark for each */
-.hundred-in {
+.hundred-chart {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 2rem;
@@ -600,7 +597,7 @@ html.js:not(.stills) .moves {
   height: 100%;
   image-rendering: pixelated;
 }
-.track .raw {
+.track .raw-toggle {
   margin-right: auto;
 }
 .track figcaption {
@@ -640,7 +637,7 @@ html.js:not(.stills) .moves {
 
 /* The compression curve, without a script: every column has room for the largest error, and is lit up to
    its own */
-.plot .fig-h {
+.plot .figure-title {
   margin-bottom: 1.25rem;
 }
 .plot-measure,
@@ -813,7 +810,7 @@ html.js:not(.stills) .moves {
   gap: 0.25rem;
   margin-bottom: 0.5rem;
 }
-.rack-h {
+.rack-title {
   color: #aab2bf;
 }
 .disc {
@@ -943,7 +940,7 @@ html.js:not(.stills) .moves {
   .rack {
     padding: 0.75rem 0.5rem 0.25rem;
   }
-  .rack-h {
+  .rack-title {
     padding-left: 0.25rem;
   }
   .disc {
@@ -984,7 +981,7 @@ html.js:not(.stills) .moves {
   margin-top: 3rem;
   scroll-margin-top: 1.5rem;
 }
-.results .fig-h {
+.results .figure-title {
   padding-bottom: 0.375rem;
   border-bottom: 1px solid var(--fog-low);
 }
@@ -1195,11 +1192,11 @@ html.js:not(.stills) .moves {
 html:not(.js)
   :is(
     .reel video,
-    .hold,
+    .clip-pause,
     .search figure,
-    .xray,
-    .cmd,
-    .drive-cap,
+    .drive-sketch,
+    .command,
+    .drive-notes,
     .track,
     .tray-keys,
     .res-tabs,

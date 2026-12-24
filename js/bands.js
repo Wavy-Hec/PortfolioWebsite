@@ -15,8 +15,8 @@ const sectionLinks = document.querySelectorAll('.home, .band-nav a');
 const where = document.querySelector('.band-where');
 const keyHints = document.querySelector('.band-keys');
 const pause = document.querySelector('.pause');
-const backControl = make('a', { className: 'back ctl' }, 'Back');
-const nextControl = make('a', { className: 'next ctl' });
+const backControl = make('a', { className: 'back control' }, 'Back');
+const nextControl = make('a', { className: 'next control' });
 
 // a phone's bottom band holds the sections, so Back and Pause stand in the top one there
 function placeControls() {
@@ -66,19 +66,19 @@ on('enter', /^/, route => {
 projects.slice(1).forEach((next, k) => {
   const row = make(
     'a',
-    { className: 'next-save', href: next.hash },
-    make('span', { className: 'next-word' }, 'Next'),
-    next.querySelector('.slot-title').cloneNode(true),
-    next.querySelector('.slot-line').cloneNode(true),
+    { className: 'next-project', href: next.hash },
+    make('span', { className: 'next-label' }, 'Next'),
+    next.querySelector('.tile-title').cloneNode(true),
+    next.querySelector('.tile-line').cloneNode(true),
   );
   screens.get(projects[k].hash.slice(1)).append(row);
 });
 on('enter', /^/, route => {
-  const row = screens.get(route).querySelector('.next-save');
+  const row = screens.get(route).querySelector('.next-project');
   nextControl.hidden = !row;
   if (!row) return;
   nextControl.href = row.hash;
-  nextControl.textContent = 'Next: ' + row.querySelector('.slot-title').textContent;
+  nextControl.textContent = 'Next: ' + row.querySelector('.tile-title').textContent;
 });
 
 function scrollByWheel(event) {

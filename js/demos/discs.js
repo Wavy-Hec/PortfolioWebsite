@@ -20,9 +20,9 @@ function choose(disc) {
   chosen = disc;
   disc.classList.add('on');
   machine.dataset.color = disc.dataset.color;
-  const slot = document.querySelector(`.slot[data-slug="${disc.dataset.color}"]`);
-  title.textContent = slot.querySelector('.slot-title').textContent;
-  line.textContent = slot.querySelector('.slot-line').textContent;
+  const tile = document.querySelector(`.tile[data-slug="${disc.dataset.color}"]`);
+  title.textContent = tile.querySelector('.tile-title').textContent;
+  line.textContent = tile.querySelector('.tile-line').textContent;
   for (const other of discs) other.tabIndex = other === disc ? 0 : -1;
   paint();
 }

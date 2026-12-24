@@ -51,7 +51,7 @@
   color: var(--ink-hi);
   font-weight: 600;
 }
-[data-route] > .part-h {
+[data-route] > .part-title {
   margin-top: 3rem;
   scroll-margin-top: 1.5rem;
 }
@@ -207,7 +207,7 @@
 .resume-page {
   max-width: 54rem;
 }
-.resume-page > .screen-h {
+.resume-page > .screen-title {
   text-align: center;
 }
 .resume-contact {
@@ -218,19 +218,19 @@
   margin-top: 0.75rem;
   font-size: var(--t-info);
 }
-:is(.resume-contact, .resume-index li) .ctl {
-  --ctl-rest: var(--ink);
+:is(.resume-contact, .resume-index li) .control {
+  --control-rest: var(--ink);
 }
 /* links among words are underlined, and have no mark */
-:is(.resume-contact, .entry-head, .also, .points) .ctl {
+:is(.resume-contact, .entry-head, .also, .points) .control {
   text-decoration: underline color-mix(in oklab, var(--accent) 50%, transparent) 1px;
   text-underline-offset: 0.25em;
 }
-:is(.resume-contact, .entry-head, .also, .points) .ctl::before {
+:is(.resume-contact, .entry-head, .also, .points) .control::before {
   content: none;
 }
-:is(.entry-head, .also, .points) .ctl {
-  --ctl-rest: var(--ink-hi);
+:is(.entry-head, .also, .points) .control {
+  --control-rest: var(--ink-hi);
   padding: 0;
   margin: 0;
 }
@@ -295,24 +295,24 @@
   margin-top: clamp(1rem, 3vh, 1.75rem);
 }
 /* the words of a picture that fails to load must not widen the column */
-.print {
+.photo {
   min-width: 0;
 }
-.print img {
+.photo img {
   /* no wider than the file's own 660 pixels, and no taller than the screen, with its caption */
   width: min(660px, (var(--area) - 2 * var(--pad) - 5.5rem) * 660 / 933);
   filter: brightness(0.82);
 }
 /* a phone crops it to the hiker and the canyon, so that the first words fit on the screen too */
 @media (width < 720px) {
-  .print img {
+  .photo img {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
     object-position: 50% 78%;
   }
 }
-.print figcaption {
+.photo figcaption {
   margin-top: 0.5rem;
 }
 .about-text {
@@ -321,36 +321,36 @@
 .about-text p + p {
   margin-top: 0.8em;
 }
-.foot {
+.contact {
   display: grid;
   gap: 1.25rem;
   max-width: 62ch;
   margin-top: clamp(1.5rem, 4vh, 2.5rem);
 }
-.sign h3 {
+.signature h3 {
   color: var(--ink-hi);
 }
-.sign small,
-.legal {
+.signature small,
+.contact-legal {
   color: var(--ink-dim);
   font-size: var(--t-info);
   line-height: 1.4;
 }
-/* blocks, so that the small print has its own leading */
-.sign :is(small, .cl) {
+/* a block, so that it has its own leading */
+.signature small {
   display: block;
 }
-.cols {
+.contact-links {
   display: grid;
   gap: 1.25rem;
 }
-.cols ul {
+.contact-links ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
   margin-top: 0.75rem;
 }
-.legal {
+.contact-legal {
   display: flex;
   justify-content: space-between;
   gap: 0.875rem;

@@ -1,20 +1,20 @@
 /* Pictures of the art, made by tools/make-stills.js. The entries of Experience and Research always have
    theirs; the others are for a browser that cannot run the art (html.stills) or runs no scripts */
 html.js:not(.stills)
-  :is(.pool, .slot-art, .lead .entry-art, .stage, .save-art > picture, .range)
+  :is(.pool, .tile-art, .lead .entry-art, .stage, .project-art > picture, .range)
   .still,
-html.js .save-art.demo > picture,
+html.js .project-art.demo > picture,
 .pool > picture:not(.on) {
   display: none;
 }
 
 /* a picture shows whole, as large as its box allows */
 .pool,
-.slot-art,
+.tile-art,
 .entry-art {
   position: relative;
 }
-:is(.pool, .slot-art, .entry-art, .stage) .still {
+:is(.pool, .tile-art, .entry-art, .stage) .still {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -65,19 +65,19 @@ html.js .save-art.demo > picture,
   object-position: 62% 100%;
 }
 
-.save-art > picture .still {
+.project-art > picture .still {
   width: 100%;
 }
 /* a project with footage keeps its picture too */
 @media (width < 1025px) {
-  html.stills .save-art:not(.demo) {
+  html.stills .project-art:not(.demo) {
     display: flex;
   }
 }
-html.stills .save-art > picture {
+html.stills .project-art > picture {
   display: contents;
 }
-html.stills .save-art > picture .still {
+html.stills .project-art > picture .still {
   flex: 1 1 0;
   min-height: 0;
   object-fit: contain;
@@ -85,7 +85,7 @@ html.stills .save-art > picture .still {
 
 /* on a phone a picture reaches the edges of the window, and fades out behind the words */
 @media (width < 720px) {
-  html.stills :is(.pool, .stage, .save-art > picture) .still {
+  html.stills :is(.pool, .stage, .project-art > picture) .still {
     position: absolute;
     top: 0;
     left: calc(-1 * var(--gutter));
@@ -103,8 +103,8 @@ html.stills .stage {
   background: var(--field);
 }
 
-/* no empty box where a picture fails to load (.bare, from js/art/stage.js) */
-html.stills :is(.pool, .stage, .save-art).bare,
-html.stills:has([data-route]:not([hidden]) :is(.stage, .save-art).bare) .count {
+/* no empty box where a picture fails to load (.bare, from js/art/stills.js) */
+html.stills :is(.pool, .stage, .project-art).bare,
+html.stills:has([data-route]:not([hidden]) :is(.stage, .project-art).bare) .count {
   display: none;
 }

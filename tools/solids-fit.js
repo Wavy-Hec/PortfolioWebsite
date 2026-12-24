@@ -3,7 +3,7 @@ import { FILL, FOV_DEG, ROCK_DEG } from '../js/art/solids.js';
 import { DEG } from '../js/math.js';
 import { boundsOf, dot, minus, plus } from './solids-mesh.js';
 
-// what the site shows an object in: Work's slot and a phone's row, where it rocks, or the menu's
+// what the site shows an object in: a tile on Projects and a phone's row, where it rocks, or the menu's
 // pool, where it turns all the way round
 const ROCKING = {
   boxes: [

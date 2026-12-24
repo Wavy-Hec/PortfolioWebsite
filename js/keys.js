@@ -8,7 +8,7 @@ import { back, currentRoute, finishFade, nextRoute } from './screens.js';
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const SCROLL_KEYS = [' ', 'PageUp', 'PageDown', 'Home', 'End', ...ARROWS];
 
-const nothingFocused = () => document.activeElement.matches('body, main, .screen-h');
+const nothingFocused = () => document.activeElement.matches('body, main, .screen-title');
 
 // up and down go to the nearest item that way, where a distance across counts double
 function neighbor(list, item, key) {

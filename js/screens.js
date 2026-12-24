@@ -13,7 +13,7 @@ const SCROLL_SAVE_MS = 400;
 const SPACE_ABOVE_PX = 24;
 // lazy pictures, which load late in a scroller with a fade, but not the art's stills
 const PICTURES =
-  'img[loading="lazy"]:not(:is(.pool, .slot-art, .stage, .save-art > picture) .still)';
+  'img[loading="lazy"]:not(:is(.pool, .tile-art, .stage, .project-art > picture) .still)';
 
 const scroller = document.getElementById('main');
 const handlers = { leaving: [], leave: [], enter: [], select: [] };
@@ -25,7 +25,7 @@ let saveTimer = 0;
 export const currentRoute = () => current;
 
 export function selected() {
-  const item = document.querySelector('section.screen:not([hidden]) :is(.item, .slot).is-selected');
+  const item = document.querySelector('section.screen:not([hidden]) :is(.item, .tile).is-selected');
   return item && (item.dataset.slug ?? item.hash.slice(1));
 }
 
@@ -194,7 +194,7 @@ document.addEventListener('click', event => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   // Next replaces a project in history, so that Back is always one step to Projects
-  go(link.hash.slice(1), link.matches('.next, .next-save'));
+  go(link.hash.slice(1), link.matches('.next, .next-project'));
 });
 
 document.querySelector('a.skip').addEventListener('click', event => {

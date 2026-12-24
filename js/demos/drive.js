@@ -22,7 +22,6 @@ const STILL_PHASE = 0.42; // three quarters through a stance
 const forcedColors = matchMedia('(forced-colors: active)');
 
 const figure = document.querySelector('.drive');
-const xray = figure.querySelector('.xray');
 const sketch = figure.querySelector('.sketch');
 const speedInput = figure.querySelector('#go2-speed');
 const headingInput = figure.querySelector('#go2-heading');
@@ -135,7 +134,7 @@ function turn(dt) {
   else yaw += clamp(error * 4, -MAX_YAW_DPS, MAX_YAW_DPS) * dt;
 }
 
-const showTags = () => xray.classList.add('resolved');
+const showTags = () => figure.classList.add('resolved');
 
 const steering = () => held.speed > 0 || robot.speed > 0 || yaw !== held.heading || pending();
 const resting = () =>

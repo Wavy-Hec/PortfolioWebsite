@@ -2,41 +2,41 @@
 import { make } from './dom.js';
 import { screens } from './routes.js';
 
-const side = document.querySelector('.save-data');
+const side = document.querySelector('.panels');
 
-function panelOf(slot) {
-  const screen = screens.get(slot.hash.slice(1));
-  const title = screen.querySelector('.screen-h').textContent;
+function panelOf(tile) {
+  const screen = screens.get(tile.hash.slice(1));
+  const title = screen.querySelector('.screen-title').textContent;
   const open = make(
     'a',
-    { className: 'open act main ctl', href: slot.hash },
+    { className: 'open button primary control', href: tile.hash },
     'Open project',
     make('span', { className: 'sr-only' }, ': ' + title),
   );
-  const links = make('p', { className: 'save-links' }, open);
-  for (const link of screen.querySelectorAll('.save-links a[href^="http"]')) {
+  const links = make('p', { className: 'project-links' }, open);
+  for (const link of screen.querySelectorAll('.project-links a[href^="http"]')) {
     const copy = link.cloneNode(true);
-    copy.classList.remove('main');
+    copy.classList.remove('primary');
     links.append(' ', copy);
   }
   const panel = make(
     'div',
-    { className: 'save-panel' },
+    { className: 'panel' },
     make('h3', {}, title),
-    screen.querySelector('.save-line').cloneNode(true),
+    screen.querySelector('.project-line').cloneNode(true),
     links,
     screen.querySelector('.points').cloneNode(true),
   );
-  panel.dataset.color = slot.dataset.slug;
+  panel.dataset.color = tile.dataset.slug;
   return panel;
 }
 
-for (const slot of document.querySelectorAll('.slot')) side.append(panelOf(slot));
+for (const tile of document.querySelectorAll('.tile')) side.append(panelOf(tile));
 
-export function showPanel(slot) {
+export function showPanel(tile) {
   const focused = side.contains(document.activeElement);
   for (const panel of side.children) {
-    panel.classList.toggle('is-selected', panel.dataset.color === slot.dataset.slug);
+    panel.classList.toggle('is-selected', panel.dataset.color === tile.dataset.slug);
   }
   if (focused) side.querySelector('.is-selected .open').focus({ preventScroll: true });
 }

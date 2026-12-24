@@ -6,7 +6,7 @@ import { loadSolids } from '../../art/solids.js';
 import { DEG } from '../../math.js';
 import { THIGH } from './go2.js';
 
-const HEAD_DEG = 74; // how far the mesh's head is turned from the lens, in tools/solids-shapes.js
+const HEAD_DEG = 74; // how far the mesh's head is turned from the lens, in tools/solids-robots.js
 const YAW_DEG = -90 - HEAD_DEG;
 const LENS_DEG = 6;
 const GAIN = 0.58;

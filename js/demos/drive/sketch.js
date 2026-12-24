@@ -57,7 +57,7 @@ const px = (x, y) => [cx + x * scale, cy + y * scale];
 function placeTags() {
   for (const tag of tags) {
     const { el, left, at } = tag;
-    el.classList.toggle('l', left && !phone);
+    el.classList.toggle('left', left && !phone);
     if (phone) {
       el.style.left = '';
       el.style.top = '';

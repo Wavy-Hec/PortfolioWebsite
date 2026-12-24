@@ -34,7 +34,7 @@
   /* how tall the art is on a phone, over the list of projects and over a project */
   --stage: clamp(8.75rem, 26dvh, 13.25rem);
 
-  /* the mark beside a lit control is 2 x 2 squares, in whole device pixels; js/screens.js sets --dpx */
+  /* the mark beside a lit control is 2 x 2 squares, in whole device pixels; js/main.js sets --dpx */
   --dpx: 1px;
   --square: round(3px, var(--dpx));
   --cell: calc(var(--square) + round(1px, var(--dpx)));
@@ -223,7 +223,7 @@ video {
   outline-offset: 3px;
 }
 /* the focus moves here for screen readers; neither is a control */
-.screen-h:focus,
+.screen-title:focus,
 main:focus {
   outline: none;
 }
@@ -236,8 +236,11 @@ main:focus {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.nw {
+.nowrap {
   white-space: nowrap;
+}
+.line {
+  display: block;
 }
 .defs {
   position: absolute;
@@ -245,31 +248,31 @@ main:focus {
   height: 0;
 }
 
-/* Controls: dim or --ctl-rest at rest, and lit when pointed at, focused, pressed or switched on.
-   js/screens.js adds .pressed once a touch is a tap and not the start of a scroll */
-.ctl {
+/* Controls: dim or --control-rest at rest, and lit when pointed at, focused, pressed or switched on.
+   js/press.js adds .pressed once a touch is a tap and not the start of a scroll */
+.control {
   display: inline-block;
   padding: 10px 0;
   margin: -10px 0;
-  color: var(--ctl-rest, var(--ink-dim));
+  color: var(--control-rest, var(--ink-dim));
   transition: color var(--select-ms);
 }
-.ctl:is(:focus-visible, :active, .pressed, .dialed, [aria-pressed='true']) {
+.control:is(:focus-visible, :active, .pressed, .dialed, [aria-pressed='true']) {
   color: var(--ink-hi);
 }
-.ctl:focus-visible {
+.control:focus-visible {
   outline: none;
   text-decoration: underline var(--accent) 1px;
   text-underline-offset: 0.3em;
 }
 @media (hover: hover) {
-  .ctl:hover {
+  .control:hover {
     color: var(--ink-hi);
   }
 }
 /* a target at least 42 px tall for a finger; the margins give the space back */
 @media (pointer: coarse) {
-  .ctl {
+  .control {
     --reach: max(10px, 21px - 0.5lh);
     padding: var(--reach) 6px;
     margin: calc(-1 * var(--reach)) -6px;
@@ -277,9 +280,9 @@ main:focus {
 }
 
 /* the mark hangs in the margin before the label, so the label never moves */
-.ctl::before,
+.control::before,
 .item-name::before,
-.slot-title::before {
+.tile-title::before {
   content: '';
   display: inline-block;
   width: var(--mark);
@@ -290,40 +293,40 @@ main:focus {
   opacity: 0;
   transition: opacity var(--select-ms);
 }
-.ctl:is(:focus-visible, :active, .pressed, .dialed, [aria-pressed='true'])::before,
+.control:is(:focus-visible, :active, .pressed, .dialed, [aria-pressed='true'])::before,
 .item:is(.is-selected, :active, .pressed) .item-name::before,
-.slot:is(.is-selected, :active, .pressed) .slot-title::before,
-.next-save:is(:active, .pressed) .slot-title::before {
+.tile:is(.is-selected, :active, .pressed) .tile-title::before,
+.next-project:is(:active, .pressed) .tile-title::before {
   opacity: 1;
 }
 @media (hover: hover) {
-  .ctl:hover::before {
+  .control:hover::before {
     opacity: 1;
   }
 }
 
-/* the items of the menu, the slots on the shelves and a phone's link to the next project */
+/* the items of the menu, the tiles on the shelves and a phone's link to the next project */
 .item,
-.slot,
-.next-save {
+.tile,
+.next-project {
   outline: none;
 }
 .item,
-.slot-title {
+.tile-title {
   transition: color var(--select-ms);
 }
 .item:focus-visible .item-name,
-:is(.slot, .next-save):focus-visible .slot-title {
+:is(.tile, .next-project):focus-visible .tile-title {
   text-decoration: underline var(--accent) 1px;
   text-underline-offset: 0.2em;
 }
 /* a press shows at once */
-:is(.ctl, .item, .slot, .next-save):is(:active, .pressed) {
+:is(.control, .item, .tile, .next-project):is(:active, .pressed) {
   --select-ms: 0ms;
 }
 
 /* a button, in the color of the object it is about; the main one of a row is filled */
-.act {
+.button {
   display: inline-flex;
   align-items: center;
   min-height: 2.625rem;
@@ -339,37 +342,37 @@ main:focus {
     background-color var(--select-ms),
     border-color var(--select-ms);
 }
-.act::before {
+.button::before {
   content: none;
 }
-.act:focus-visible {
+.button:focus-visible {
   outline: 1px solid var(--accent);
   text-decoration: none;
 }
-.act:is(:active, .pressed) {
+.button:is(:active, .pressed) {
   border-color: var(--accent);
   background: color-mix(in oklab, var(--accent) 24%, var(--field));
 }
-.act.main {
+.button.primary {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--void);
   font-weight: 600;
 }
-.act.main:is(:active, .pressed) {
+.button.primary:is(:active, .pressed) {
   background: color-mix(in oklab, var(--accent) 80%, white);
 }
 @media (hover: hover) {
-  .act:hover {
+  .button:hover {
     border-color: var(--accent);
     background: color-mix(in oklab, var(--accent) 24%, var(--field));
   }
-  .act.main:hover {
+  .button.primary:hover {
     background: color-mix(in oklab, var(--accent) 72%, white);
   }
 }
 @media (pointer: coarse) {
-  .act {
+  .button {
     min-height: 2.75rem;
   }
 }
@@ -418,7 +421,7 @@ main {
 }
 @media (width < 720px), (pointer: coarse) {
   /* for a finger, a control is as tall as its band */
-  .band .ctl {
+  .band .control {
     padding-block: 0;
     margin-block: 0;
     line-height: var(--band-top);
@@ -430,7 +433,7 @@ main {
   }
 }
 
-/* the canvas of the art; js/art/stage.js sizes it */
+/* the canvas of the art; js/art/canvas.js sizes it */
 .lattice {
   left: 0;
   z-index: -1;
@@ -456,7 +459,7 @@ main {
 html.js [data-route] {
   min-height: 100%;
 }
-html.js .screen-h {
+html.js .screen-title {
   scroll-margin-top: 100vh;
 }
 
@@ -482,7 +485,7 @@ html.js .screen-h {
   line-height: 1.2;
 }
 .home {
-  --ctl-rest: var(--ink-hi);
+  --control-rest: var(--ink-hi);
   display: flex;
   align-items: center;
 }
@@ -504,12 +507,12 @@ html.js .screen-h {
   opacity: 0;
 }
 .band-nav {
-  --ctl-rest: var(--ink);
+  --control-rest: var(--ink);
   display: flex;
   gap: clamp(1.25rem, 2.3vw, 2.5rem);
   margin-left: clamp(1.5rem, 4vw, 4.5rem);
 }
-.band-nav .ctl {
+.band-nav .control {
   position: relative;
   padding: 0;
   margin: 0;
@@ -517,7 +520,7 @@ html.js .screen-h {
   line-height: var(--band-top);
 }
 /* here the mark is a row of squares along the edge of the band */
-.band-nav .ctl::before {
+.band-nav .control::before {
   position: absolute;
   inset: auto 0 0;
   width: auto;
@@ -529,10 +532,10 @@ html.js .screen-h {
     transparent var(--square) var(--cell)
   );
 }
-.band-nav .ctl[aria-current] {
+.band-nav .control[aria-current] {
   color: var(--ink-hi);
 }
-.band-nav .ctl[aria-current]::before {
+.band-nav .control[aria-current]::before {
   opacity: 1;
 }
 /* opening a project lights the band in its color for a moment */
@@ -555,7 +558,7 @@ html.js .screen-h {
   }
 }
 .band-links {
-  --ctl-rest: var(--ink);
+  --control-rest: var(--ink);
   display: flex;
   gap: 2rem;
   margin-left: auto;
@@ -672,13 +675,13 @@ html.js .screen-h {
     padding: 0 max(0.25rem, var(--gutter) - 0.75rem);
     margin: 0;
   }
-  .band-nav .ctl {
+  .band-nav .control {
     flex: auto;
     font-size: clamp(0.75rem, 3.5vw, 0.9375rem);
     line-height: var(--band-bottom);
     text-align: center;
   }
-  .band-nav .ctl::before {
+  .band-nav .control::before {
     inset: 0.375rem 0.375rem auto;
   }
   .band-links {
@@ -687,7 +690,7 @@ html.js .screen-h {
   }
   /* Back takes the place of the name */
   .band.top .back {
-    --ctl-rest: var(--ink-hi);
+    --control-rest: var(--ink-hi);
     order: 1;
     min-width: 4rem;
     margin-left: 0.25rem;
@@ -701,7 +704,7 @@ html.js .screen-h {
 }
 
 /* Text that the screens share */
-.screen-h {
+.screen-title {
   color: var(--ink-hi);
   font-size: var(--t-title);
   line-height: 1.12;
@@ -709,7 +712,7 @@ html.js .screen-h {
   text-wrap: balance;
 }
 /* the heading of a part of a screen, over a rule as on the résumé */
-.part-h {
+.part-title {
   padding-bottom: 0.375rem;
   border-bottom: 1px solid var(--fog-low);
   color: var(--ink-hi);
@@ -734,7 +737,7 @@ html.js .screen-h {
   height: var(--square);
   background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--square) var(--square) space;
 }
-.save-links,
+.project-links,
 .entry-links {
   display: flex;
   flex-wrap: wrap;
@@ -760,10 +763,7 @@ figcaption {
     display: none;
   }
 }
-.screen-h .l {
-  display: block;
-}
-.sub {
+.intro {
   max-width: 34em;
   margin-top: clamp(0.5rem, 1.6vh, 0.875rem);
   text-wrap: pretty;
@@ -809,7 +809,7 @@ figcaption {
   .pool {
     height: min(44vh, 100vw - 2 * var(--gutter));
   }
-  [data-route=''] > .screen-h {
+  [data-route=''] > .screen-title {
     font-size: clamp(var(--t-title), 5.6vw, 4rem);
   }
 }
@@ -818,7 +818,7 @@ figcaption {
   [data-route=''] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  [data-route=''] > .screen-h {
+  [data-route=''] > .screen-title {
     font-size: clamp(var(--t-title), min(6vh, 3.9vw), 3.5rem);
   }
   [data-route=''] > :not(.pool) {
@@ -832,7 +832,7 @@ figcaption {
 }
 /* the second half of the sentence goes where there is little room */
 @media (height < 690px), (width >= 900px) and (width < 1180px) and (aspect-ratio > 3 / 4) {
-  .sub .more {
+  .intro .more {
     display: none;
   }
 }
@@ -891,10 +891,10 @@ figcaption {
     max-height: 18.75rem;
     margin-top: auto;
   }
-  .sub {
+  .intro {
     margin-top: 0.5rem;
   }
-  .sub :is(.who, .more) {
+  .intro :is(.who, .more) {
     display: none;
   }
   .status {
@@ -918,7 +918,7 @@ figcaption {
   .pool {
     display: none;
   }
-  [data-route=''] > .screen-h {
+  [data-route=''] > .screen-title {
     margin-top: auto;
   }
   .menu {
@@ -944,60 +944,60 @@ html.js .item:is(:active, .pressed) {
   color: var(--accent);
 }
 
-/* Projects: three shelves of slots, one for each project, with its art, its title and on a phone a line
+/* Projects: three shelves of tiles, one for each project, with its art, its title and on a phone a line
    about it */
-.saves {
+.shelves {
   display: grid;
   gap: 1.75rem;
   margin-top: clamp(0.875rem, 3vh, 1.75rem);
 }
-.shelf-h {
+.shelf-title {
   line-height: 1.3;
 }
-.slot {
+.tile {
   display: grid;
   grid-template-columns: 4rem minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   column-gap: 1rem;
   padding: 0.625rem 0;
 }
-.slot-art {
+.tile-art {
   grid-row: 1 / 3;
   height: 4rem;
 }
-.slot-title {
+.tile-title {
   line-height: 1.3;
 }
-.slot-line {
+.tile-line {
   margin-top: 0.125rem;
   color: var(--ink-dim);
   font-size: var(--t-info);
   line-height: 1.4;
   text-wrap: pretty;
 }
-.slot.is-selected .slot-title {
+.tile.is-selected .tile-title {
   color: var(--accent);
 }
-/* more about the chosen project; js/screens.js makes a .save-panel for each */
-.save-data {
+/* more about the chosen project; js/panels.js makes a .panel for each */
+.panels {
   display: none;
 }
-/* on a phone a slot is a row of words, without the art */
+/* on a phone a tile is a row of words, without the art */
 @media (width < 720px) {
-  html.js .slot {
+  html.js .tile {
     display: block;
   }
-  html.js .slot-art {
+  html.js .tile-art {
     display: none;
   }
-  .slot-title,
-  .slot-line {
+  .tile-title,
+  .tile-line {
     display: block;
   }
-  .slot-title {
+  .tile-title {
     font-weight: 600;
   }
-  .slot.is-selected .slot-line {
+  .tile.is-selected .tile-line {
     color: var(--ink);
   }
 }
@@ -1043,7 +1043,7 @@ html.js .item:is(:active, .pressed) {
   }
 }
 @media (width >= 720px) {
-  .shelf-h {
+  .shelf-title {
     padding-bottom: 0.375rem;
     border-bottom: 1px solid var(--fog-low);
   }
@@ -1054,7 +1054,7 @@ html.js .item:is(:active, .pressed) {
     gap: 1.25rem 1rem;
     margin-top: 0.75rem;
   }
-  .slot {
+  .tile {
     display: flex;
     flex-direction: column;
     padding: 0.5rem 0.1875rem 0.625rem;
@@ -1062,24 +1062,24 @@ html.js .item:is(:active, .pressed) {
     border-radius: 2px;
     text-align: center;
   }
-  .slot-art {
+  .tile-art {
     height: clamp(5rem, 13vh, 9rem);
   }
-  .slot-title {
+  .tile-title {
     margin-top: 0.5rem;
     font-size: var(--t-info);
     text-wrap: balance;
   }
-  .slot-title::before {
+  .tile-title::before {
     content: none;
   }
-  .slot-line {
+  .tile-line {
     display: none;
   }
-  .slot.is-selected {
+  .tile.is-selected {
     border-color: color-mix(in oklab, var(--accent) 60%, transparent);
   }
-  .slot.is-selected .slot-title {
+  .tile.is-selected .tile-title {
     color: var(--ink-hi);
   }
 }
@@ -1091,36 +1091,36 @@ html.js .item:is(:active, .pressed) {
 /* with a mouse there is a place for more about the chosen project */
 @media (width >= 1025px) and (hover: hover) and (pointer: fine) {
   /* the panels share one cell, which is as tall as the tallest */
-  .save-data {
+  .panels {
     display: grid;
   }
-  .save-panel {
+  .panel {
     grid-area: 1 / 1;
   }
-  .save-panel:not(.is-selected) {
+  .panel:not(.is-selected) {
     visibility: hidden;
   }
-  .save-panel.is-selected {
+  .panel.is-selected {
     animation: arrive 170ms linear;
   }
-  .save-panel h3 {
+  .panel h3 {
     color: var(--ink-hi);
     font-size: var(--t-part);
     line-height: 1.2;
     text-wrap: balance;
   }
-  .save-panel .save-line {
+  .panel .project-line {
     margin-top: 0.625rem;
   }
-  .save-panel .save-links {
+  .panel .project-links {
     margin-top: 1.125rem;
   }
-  .save-panel .points {
+  .panel .points {
     margin-top: 1.25rem;
     font-size: var(--t-info);
     line-height: 1.5;
   }
-  .save-panel .points li:nth-child(n + 4) {
+  .panel .points li:nth-child(n + 4) {
     display: none;
   }
 }
@@ -1137,16 +1137,16 @@ html.js .item:is(:active, .pressed) {
     min-height: 32.5rem;
     padding-block: clamp(0.75rem, 3vh, 2.25rem) 0.75rem;
   }
-  [data-route='work'] > .screen-h {
+  [data-route='work'] > .screen-title {
     grid-column: 1 / -1;
   }
-  .saves {
+  .shelves {
     grid-template-rows: repeat(3, minmax(0, 1fr));
     gap: clamp(0.5rem, 1.8vh, 1.75rem);
     max-height: 62rem;
     margin-top: clamp(0.5rem, 2vh, 1.5rem);
   }
-  .save-data {
+  .panels {
     align-self: start;
     position: sticky;
     top: var(--pad);
@@ -1161,15 +1161,15 @@ html.js .item:is(:active, .pressed) {
     min-height: 0;
     margin-top: clamp(0.25rem, 1vh, 0.75rem);
   }
-  .slot {
+  .tile {
     min-height: 0;
     padding-block: 0.375rem;
   }
-  .slot-art {
+  .tile-art {
     flex: 1;
   }
   /* every title has room for two lines, so that the art on a shelf is level */
-  .slot-title {
+  .tile-title {
     min-height: 2lh;
     margin-top: 0.25rem;
   }
@@ -1179,54 +1179,54 @@ html.js .item:is(:active, .pressed) {
   html.js [data-route='work'] {
     grid-template-rows: minmax(0, 1fr);
   }
-  html.js [data-route='work'] > .screen-h {
+  html.js [data-route='work'] > .screen-title {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  html.js [data-route='work'] > :not(.screen-h) {
+  html.js [data-route='work'] > :not(.screen-title) {
     margin-top: 0;
   }
 }
 /* in a tall window it is under the shelves */
 @media (width >= 1025px) and (aspect-ratio < 1) and (hover: hover) and (pointer: fine) {
-  .saves {
+  .shelves {
     gap: clamp(1.75rem, 3.4vh, 4.5rem);
   }
-  .slot-art {
+  .tile-art {
     height: 11rem;
   }
-  .save-data {
+  .panels {
     max-width: 44rem;
     margin-top: 2.5rem;
   }
 }
-html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
+html.js :is(.tile, .next-project):is(:active, .pressed) .tile-title {
   color: var(--accent);
 }
 
-/* A project: its words, and its art or a figure. A .save-show takes the place of the art, and a .save-more
+/* A project: its words, and its art or a figure. A .project-figure takes the place of the art, and a .project-more
    has a row of its own under both */
 [data-route^='work/'] {
   display: flex;
   flex-direction: column;
 }
-.save-line {
+.project-line {
   text-wrap: pretty;
 }
-.save-text > .save-line {
+.project-text > .project-line {
   margin-top: 0.875rem;
   color: var(--ink-hi);
 }
-.save-text > .save-links {
+.project-text > .project-links {
   margin-top: 1.375rem;
 }
-.save-text > .points {
+.project-text > .points {
   margin-top: 1.625rem;
 }
-.save-meta {
+.project-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 0.25rem 1.25rem;
@@ -1236,17 +1236,17 @@ html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
   font-size: var(--t-info);
   line-height: 1.45;
 }
-.save-meta div {
+.project-facts div {
   display: contents;
 }
-.save-meta dt {
+.project-facts dt {
   color: var(--ink-dim);
 }
-.save-meta a {
+.project-facts a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.save-art {
+.project-art {
   order: -1;
   position: relative;
   display: flex;
@@ -1255,8 +1255,8 @@ html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
   aspect-ratio: 16 / 9;
   margin-bottom: 1.5rem;
 }
-.save-show,
-.save-more {
+.project-figure,
+.project-more {
   margin-top: 2.25rem;
 }
 /* on a phone the art is where the list of projects has it, so it holds still from one to the other */
@@ -1264,12 +1264,12 @@ html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
   [data-route^='work/'] {
     padding-top: 0;
   }
-  html.js .save-art {
+  html.js .project-art {
     width: 100%;
     height: var(--stage);
     aspect-ratio: auto;
   }
-  html.js .save-art.demo {
+  html.js .project-art.demo {
     height: auto;
   }
 }
@@ -1278,16 +1278,16 @@ html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
   [data-route]:has(> :is(.reel, .clip)) {
     padding-top: var(--pad);
   }
-  .save-art:has(~ :is(.reel, .clip)) {
+  .project-art:has(~ :is(.reel, .clip)) {
     display: none;
   }
-  .save-text:has(~ :is(.reel, .clip)) {
+  .project-text:has(~ :is(.reel, .clip)) {
     display: contents;
   }
-  .save-text:has(~ :is(.reel, .clip)) > :is(.screen-h, .save-line) {
+  .project-text:has(~ :is(.reel, .clip)) > :is(.screen-title, .project-line) {
     order: -2;
   }
-  .save-show:is(.reel, .clip) {
+  .project-figure:is(.reel, .clip) {
     order: -1;
     margin-top: 1.25rem;
   }
@@ -1296,17 +1296,17 @@ html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
   }
 }
 @media (width >= 1025px) {
-  .save-art {
+  .project-art {
     justify-content: center;
     margin: 0;
   }
-  .save-art:has(~ .save-show) {
+  .project-art:has(~ .project-figure) {
     display: none;
   }
-  .save-show {
+  .project-figure {
     margin-top: 0;
   }
-  .save-more {
+  .project-more {
     margin-top: 3rem;
   }
 }
@@ -1318,7 +1318,7 @@ html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
     column-gap: var(--column-gap);
     align-items: start;
   }
-  .save-art {
+  .project-art {
     grid-area: 1 / 1;
     position: sticky;
     top: var(--pad);
@@ -1326,18 +1326,18 @@ html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
     min-height: calc(var(--area) - 2 * var(--pad));
     aspect-ratio: auto;
   }
-  .save-show {
+  .project-figure {
     grid-area: 1 / 1;
   }
-  .save-text {
+  .project-text {
     grid-area: 1 / 2;
     padding-top: clamp(0rem, (100vh - 40rem) * 0.16, 5rem);
   }
-  .save-more {
+  .project-more {
     grid-column: 1 / -1;
   }
   /* with a figure under it the art scrolls with its words */
-  .save-art:has(~ .save-more) {
+  .project-art:has(~ .project-more) {
     position: static;
   }
 }
@@ -1346,41 +1346,41 @@ html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
   [data-route^='work/'] {
     align-items: start;
   }
-  .save-art {
+  .project-art {
     align-self: center;
     width: min(100%, (var(--area) - 2 * var(--pad)) * 0.62);
     aspect-ratio: 1;
   }
   /* leaves a line of room between a demo's controls and the title */
-  .save-art.demo {
+  .project-art.demo {
     width: 100%;
     aspect-ratio: auto;
     padding-bottom: 1rem;
   }
-  .save-show {
+  .project-figure {
     order: -1;
     width: 100%;
     margin-bottom: 2.5rem;
   }
-  .save-text {
+  .project-text {
     max-width: 66ch;
   }
 }
 /* a phone's link to the next project */
-.next-save {
+.next-project {
   display: block;
   margin-top: 2.25rem;
   padding: 1rem 0 0.625rem;
   border-top: 1px solid var(--fog-low);
 }
-.next-word {
+.next-label {
   display: block;
   color: var(--ink-dim);
   font-size: var(--t-info);
   line-height: 1.4;
 }
 @media (width >= 720px) {
-  .next-save {
+  .next-project {
     display: none;
   }
 }

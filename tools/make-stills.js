@@ -71,12 +71,12 @@ function readArt({ x, y, w, h }) {
 
 // the menu's sections, the projects, and those whose page shows the object with nothing in its place
 function namesOf() {
-  const slugs = [...document.querySelectorAll('.slot')].map(slot => slot.dataset.slug);
+  const slugs = [...document.querySelectorAll('.tile')].map(tile => tile.dataset.slug);
   return {
     sections: [...document.querySelectorAll('.item')].map(item => item.hash.slice(1)),
     slugs,
     pooled: slugs.filter(
-      slug => !document.querySelector(`[data-route="work/${slug}"] > .save-show`),
+      slug => !document.querySelector(`[data-route="work/${slug}"] > .project-figure`),
     ),
   };
 }
@@ -178,14 +178,14 @@ async function desktopStills(browser) {
   // each project on the shelf without the light of the chosen one, which starts on the first
   await go(page, 'work');
   for (const slug of slugs.slice(1)) {
-    await save(page, `work-${slug}`, await boxAt(`.slot[data-slug="${slug}"] .slot-art`));
+    await save(page, `work-${slug}`, await boxAt(`.tile[data-slug="${slug}"] .tile-art`));
   }
   await press(page, 'ArrowRight');
-  await save(page, `work-${slugs[0]}`, await boxAt('.slot-art'));
+  await save(page, `work-${slugs[0]}`, await boxAt('.tile-art'));
 
   for (const slug of pooled) {
     await go(page, `work/${slug}`);
-    await save(page, slug, await boxAt(`[data-route="work/${slug}"] .save-art`));
+    await save(page, slug, await boxAt(`[data-route="work/${slug}"] .project-art`));
   }
 
   // some objects are beside entries of both screens

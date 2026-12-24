@@ -15,7 +15,7 @@ const copiesOf = (selector, tag) =>
   });
 
 const linkTo = (href, ...content) =>
-  make('a', { className: 'ctl', href, rel: 'noopener' }, ...content);
+  make('a', { className: 'control', href, rel: 'noopener' }, ...content);
 
 function paperOf(entry) {
   const title = entry.querySelector('h3').textContent;
@@ -34,7 +34,7 @@ function paperOf(entry) {
 
 function partOf(name, tag, entries) {
   const id = 'resume-' + name.split(' ').pop().toLowerCase();
-  const heading = make('h3', { className: 'part-h', id }, name);
+  const heading = make('h3', { className: 'part-title', id }, name);
   const list = make(tag, { className: 'entries' }, ...entries);
   const part = make('section', { className: 'resume-part' }, heading, list);
   part.setAttribute('aria-labelledby', id);
@@ -51,7 +51,7 @@ projects.after(
   partOf('Technical Skills', 'div', [document.querySelector('.skills').cloneNode(true)]),
 );
 
-const index = all('.resume-part .part-h').map(({ id, textContent }) =>
-  make('li', {}, make('a', { className: 'ctl', href: '#' + id }, textContent)),
+const index = all('.resume-part .part-title').map(({ id, textContent }) =>
+  make('li', {}, make('a', { className: 'control', href: '#' + id }, textContent)),
 );
 document.querySelector('.resume-index').prepend(make('ul', {}, ...index));

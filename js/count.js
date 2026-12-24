@@ -13,7 +13,7 @@ let fade = null;
 const projectOn = route => (route === 'work' ? litIn(projects) : projectAt(route));
 
 function projectOverArt(route) {
-  const demo = screens.get(route).querySelector('.save-art.demo');
+  const demo = screens.get(route).querySelector('.project-art.demo');
   return POOLED.matches && !demo ? projectOn(route) : null;
 }
 

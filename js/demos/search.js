@@ -91,7 +91,7 @@ function report() {
   const names = ['No memory', 'Never revised', 'Revised'];
   const [blind, kept, revised] = robots.map((robot, i) => {
     const line = document.createElement('span');
-    line.className = 'cl';
+    line.className = 'line';
     line.textContent = `${names[i]}: ${outcome(robot)}.`;
     return line;
   });

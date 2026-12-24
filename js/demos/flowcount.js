@@ -27,7 +27,7 @@ const HEADING_DISTANCE = 12;
 
 const root = document.querySelector('.track');
 const canvas = root.querySelector('canvas');
-const rawButton = root.querySelector('.raw');
+const rawButton = root.querySelector('.raw-toggle');
 const summary = root.querySelector('.sr-only');
 const totals = summary.querySelector('.totals');
 const { route } = root.closest('section.screen').dataset;

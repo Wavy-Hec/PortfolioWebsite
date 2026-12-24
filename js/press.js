@@ -14,7 +14,7 @@ function unpress() {
 document.addEventListener('pointerdown', event => {
   if (!event.isPrimary) return;
   unpress();
-  const target = event.target.closest('.item, .slot, .next-save, .ctl');
+  const target = event.target.closest('.item, .tile, .next-project, .control');
   if (event.pointerType !== 'touch' || !target) return;
   const timer = setTimeout(() => target.classList.add('pressed'), TAP_DELAY_MS);
   press = { id: event.pointerId, target, timer, x: event.clientX, y: event.clientY };

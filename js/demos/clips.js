@@ -9,7 +9,7 @@ const IN_VIEW = { threshold: 0.35 };
 // plays a figure's video while it is on the screen, until the visitor holds it with the button
 function setUpPlayer(figure, load) {
   const video = figure.querySelector('video');
-  const button = figure.querySelector('.hold');
+  const button = figure.querySelector('.clip-pause');
   let held = !autoplay;
   let onScreen = false;
 

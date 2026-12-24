@@ -7,7 +7,7 @@ const chosenStill = new Image();
 function showChosen() {
   const slug = selected();
   if (currentRoute() !== 'work' || !POOLED.matches || !slug) return;
-  const { srcset } = document.querySelector(`[data-route="work/${slug}"] .save-art source`);
+  const { srcset } = document.querySelector(`[data-route="work/${slug}"] .project-art source`);
   if (chosenStill.getAttribute('srcset') === srcset) return;
   listPool.classList.remove('bare');
   chosenStill.srcset = srcset;
@@ -39,7 +39,7 @@ document.addEventListener(
   'error',
   ({ target }) => {
     if (target.matches('.still')) {
-      target.closest('.pool, .stage, .save-art')?.classList.add('bare');
+      target.closest('.pool, .stage, .project-art')?.classList.add('bare');
     }
   },
   true,
