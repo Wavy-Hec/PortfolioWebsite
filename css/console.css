@@ -1,16 +1,15 @@
-/* The console's frame, its menu and its projects: a near-black field between two black bands, one
-   item lit at a time. css/pages.css has the screens that are read */
+/* What every screen shares (colors, type, controls and the bands above and below), then the menu, the
+   projects and the startup. pages.css has the other screens, demos.css the figures, and stills.css the
+   pictures of the art */
 :root {
   --field: #07060c;
   --void: #000000;
-  --well: #14151a;
   --fog-low: #24262e;
   --fog: #363844;
   --fog-lit: #4c5061;
   --sq-dim: #3e4c63;
   --sq-mid: #96abc6;
   --sq-bright: #eef5ff;
-  --halo: #acd0ff;
   --accent-dim: #1d3a63;
   --accent-mid: #478cda;
   --accent: #7fd3ff;
@@ -18,23 +17,24 @@
   --ink: #c4cad4;
   --ink-dim: #8a91a0;
 
-  /* fluid from 390 px to 1440 px wide */
+  /* type grows with the window, from 390 px to 1440 px wide */
   --t-item: clamp(1.875rem, 1.333vw + 1.55rem, 2.75rem);
   --t-title: clamp(1.75rem, 1.33vw + 1.425rem, 2.625rem);
   --t-part: clamp(1.25rem, 0.48vw + 1.133rem, 1.5rem);
   --t-body: clamp(1rem, 0.19vw + 0.954rem, 1.125rem);
   --t-info: clamp(0.8125rem, 0.19vw + 0.766rem, 0.9375rem);
-  --t-hint: clamp(0.8125rem, 0.095vw + 0.789rem, 0.875rem);
-  --font: 'Albert Sans', 'Albert Sans fallback', sans-serif;
+
   --gutter: clamp(1rem, 7.619vw - 0.857rem, 6rem);
-  --band: clamp(2.5rem, 1.524vw + 2.129rem, 3.5rem);
-  --seal: clamp(1.625rem, 0.571vw + 1.486rem, 2rem);
-  --area: calc(100dvh - 2 * var(--band));
   --pad: clamp(1rem, 4.4vh, 2.5rem);
   --column-gap: clamp(2rem, 5.5vw, 5.5rem);
-  --side: clamp(18.75rem, 27.5vw, 27.5rem);
+  /* the two bands, and the height between them */
+  --band-top: clamp(2.5rem, 1.524vw + 2.129rem, 3.5rem);
+  --band-bottom: var(--band-top);
+  --area: calc(100dvh - var(--band-top) - var(--band-bottom));
+  /* how tall the art is on a phone, over the list of projects and over a project */
+  --stage: clamp(8.75rem, 26dvh, 13.25rem);
 
-  /* 2 x 2 squares in whole device pixels; js/screens.js sets --dpx */
+  /* the mark beside a lit control is 2 x 2 squares, in whole device pixels; js/screens.js sets --dpx */
   --dpx: 1px;
   --square: round(3px, var(--dpx));
   --cell: calc(var(--square) + round(1px, var(--dpx)));
@@ -42,9 +42,18 @@
   --mark-gap: 12px;
   --select-ms: 200ms;
 }
+@media (width < 720px) {
+  :root {
+    --band-top: 2.75rem;
+    --band-bottom: 3.25rem;
+    --square: round(2px, var(--dpx));
+    /* keeps the mark 6 px from the edge of the screen */
+    --mark-gap: 5px;
+  }
+}
 
-/* every object has a color, as a hue, and --tint thins its chroma; js/art/scenes.js lights the
-   art with the same two. What names no hue here is the plain blue */
+/* Each object has its own color: a --hue, and a --tint below 1 where it is paler. js/art/scenes.js
+   lights the art with the same two. 'go2-stand' has no hue: it takes the color of its screen */
 :is([data-object], [data-color]):not([data-object='go2-stand']) {
   --accent: oklch(80% calc(0.135 * var(--tint, 1)) var(--hue));
   --accent-mid: oklch(64% calc(0.13 * var(--tint, 1)) var(--hue));
@@ -65,6 +74,9 @@
 :is([data-object='microduck'], [data-color='microduck']) {
   --hue: 100;
 }
+:is([data-object='multicam'], [data-color='multicam'], [data-object='camera']) {
+  --hue: 248;
+}
 :is([data-object='flowcount'], [data-color='flowcount']) {
   --hue: 88;
 }
@@ -74,14 +86,11 @@
 :is([data-object='railway'], [data-color='railway']) {
   --hue: 10;
 }
-:is([data-object='chemo'], [data-color='chemo']) {
-  --hue: 172;
+:is([data-object='poker'], [data-color='poker']) {
+  --hue: 152;
 }
 :is([data-object='desktop'], [data-color='desktop']) {
   --hue: 325;
-}
-:is([data-object='poker'], [data-color='poker']) {
-  --hue: 152;
 }
 :is([data-object='chess'], [data-color='chess']) {
   --hue: 80;
@@ -90,14 +99,8 @@
 :is([data-object='planet'], [data-color='planet']) {
   --hue: 305;
 }
-:is([data-object='camera'], [data-object='multicam'], [data-color='multicam']) {
-  --hue: 248;
-}
-:is([data-object='swarm'], [data-color='swarm']) {
-  --hue: 45;
-}
-:is([data-object='pylon'], [data-color='pylon']) {
-  --hue: 100;
+:is([data-object='cap'], [data-color='experience']) {
+  --hue: 190;
 }
 :is([data-object='book'], [data-color='research']) {
   --hue: 295;
@@ -105,18 +108,24 @@
 :is([data-object='peak'], [data-color='about']) {
   --hue: 50;
 }
-:is([data-object='cap'], [data-color='experience']) {
-  --hue: 190;
-}
 :is([data-object='page'], [data-color='resume']) {
   --hue: 250;
   --tint: 0.35;
+}
+[data-object='swarm'] {
+  --hue: 45;
+}
+[data-object='pylon'] {
+  --hue: 100;
+}
+[data-object='chemo'] {
+  --hue: 172;
 }
 [data-object='chip'] {
   --hue: 230;
 }
 
-/* Albert Sans's widths on the fallback, so lines keep their length when the web font arrives */
+/* Arial at Albert Sans's widths, so that lines keep their length when the web font arrives */
 @font-face {
   font-family: 'Albert Sans fallback';
   src: local('Arial'), local('Helvetica'), local('Liberation Sans');
@@ -131,8 +140,8 @@
 *::after {
   box-sizing: border-box;
 }
-/* on a display past 1680 px the frame grows, to a third larger at 2560, as far as its height
-   allows. Both terms start from the reader's own size, so browser zoom still works */
+/* in a window wider than 1680 px everything grows, up to a third larger at 2560 px, as far as the height
+   allows. The percentages start from the reader's own text size, so browser zoom still works */
 html {
   color-scheme: dark;
   font-size: clamp(
@@ -147,7 +156,10 @@ body {
   margin: 0;
   background: var(--void);
   color: var(--ink);
-  font: 400 var(--t-body) / 1.55 var(--font);
+  font:
+    400 var(--t-body) / 1.55 'Albert Sans',
+    'Albert Sans fallback',
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -210,7 +222,7 @@ video {
   outline: 1px solid var(--accent);
   outline-offset: 3px;
 }
-/* a screen's heading takes the focus for screen readers; it is not a control */
+/* the focus moves here for screen readers; neither is a control */
 .screen-h:focus,
 main:focus {
   outline: none;
@@ -220,11 +232,9 @@ main:focus {
   width: 1px;
   height: 1px;
   margin: -1px;
-  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-  border: 0;
 }
 .nw {
   white-space: nowrap;
@@ -233,15 +243,10 @@ main:focus {
   position: absolute;
   width: 0;
   height: 0;
-  overflow: hidden;
-}
-@media (scripting: none) {
-  .needs-js {
-    display: none;
-  }
 }
 
-/* every control: ink-dim at rest, lit with the mark on hover and focus */
+/* Controls: dim or --ctl-rest at rest, and lit when pointed at, focused, pressed or switched on.
+   js/screens.js adds .pressed once a touch is a tap and not the start of a scroll */
 .ctl {
   display: inline-block;
   padding: 10px 0;
@@ -249,38 +254,29 @@ main:focus {
   color: var(--ctl-rest, var(--ink-dim));
   transition: color var(--select-ms);
 }
+.ctl:is(:focus-visible, :active, .pressed, .dialed, [aria-pressed='true']) {
+  color: var(--ink-hi);
+}
 .ctl:focus-visible {
   outline: none;
   text-decoration: underline var(--accent) 1px;
   text-underline-offset: 0.3em;
-}
-.ctl:focus-visible,
-.ctl[aria-pressed='true'],
-.ctl[aria-expanded='true'],
-.freq.dialed {
-  color: var(--ink-hi);
 }
 @media (hover: hover) {
   .ctl:hover {
     color: var(--ink-hi);
   }
 }
-/* a finger gets 40 px or more; the margins give the space back */
+/* a target at least 42 px tall for a finger; the margins give the space back */
 @media (pointer: coarse) {
   .ctl {
-    padding: max(10px, 21px - 0.5lh) 6px;
-    margin: calc(-1 * max(10px, 21px - 0.5lh)) -6px;
-  }
-  /* in a band the label's line is the band's height */
-  .band.top .ctl,
-  .band.bottom .ctl {
-    padding-block: 0;
-    margin-block: 0;
-    line-height: var(--band);
+    --reach: max(10px, 21px - 0.5lh);
+    padding: var(--reach) 6px;
+    margin: calc(-1 * var(--reach)) -6px;
   }
 }
 
-/* the mark hangs in the margin before its label, so the label never moves */
+/* the mark hangs in the margin before the label, so the label never moves */
 .ctl::before,
 .item-name::before,
 .slot-title::before {
@@ -294,12 +290,10 @@ main:focus {
   opacity: 0;
   transition: opacity var(--select-ms);
 }
-.ctl:focus-visible::before,
-.ctl[aria-pressed='true']::before,
-.ctl[aria-expanded='true']::before,
-.freq.dialed::before,
-.item.is-selected .item-name::before,
-.slot.is-selected .slot-title::before {
+.ctl:is(:focus-visible, :active, .pressed, .dialed, [aria-pressed='true'])::before,
+.item:is(.is-selected, :active, .pressed) .item-name::before,
+.slot:is(.is-selected, :active, .pressed) .slot-title::before,
+.next-save:is(:active, .pressed) .slot-title::before {
   opacity: 1;
 }
 @media (hover: hover) {
@@ -307,14 +301,11 @@ main:focus {
     opacity: 1;
   }
 }
-/* words a selection brings come up over 170 ms, and the words they replace go at once */
-@keyframes arrive {
-  from {
-    opacity: 0;
-  }
-}
+
+/* the items of the menu, the slots on the shelves and a phone's link to the next project */
 .item,
-.slot {
+.slot,
+.next-save {
   outline: none;
 }
 .item,
@@ -322,13 +313,16 @@ main:focus {
   transition: color var(--select-ms);
 }
 .item:focus-visible .item-name,
-.slot:focus-visible .slot-title,
-.next-save:focus-visible .slot-title {
+:is(.slot, .next-save):focus-visible .slot-title {
   text-decoration: underline var(--accent) 1px;
   text-underline-offset: 0.2em;
 }
+/* a press shows at once */
+:is(.ctl, .item, .slot, .next-save):is(:active, .pressed) {
+  --select-ms: 0ms;
+}
 
-/* a button: a thin line in the color of what it stands beside, the first of a row filled */
+/* a button, in the color of the object it is about; the main one of a row is filled */
 .act {
   display: inline-flex;
   align-items: center;
@@ -348,29 +342,21 @@ main:focus {
 .act::before {
   content: none;
 }
+.act:focus-visible {
+  outline: 1px solid var(--accent);
+  text-decoration: none;
+}
+.act:is(:active, .pressed) {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 24%, var(--field));
+}
 .act.main {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--void);
   font-weight: 600;
 }
-.act:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 3px;
-  text-decoration: none;
-}
-.act.main:focus-visible,
-.act.main:active,
-.act.main.pressed {
-  color: var(--void);
-}
-.act:active,
-.act.pressed {
-  border-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 24%, var(--field));
-}
-.act.main:active,
-.act.main.pressed {
+.act.main:is(:active, .pressed) {
   background: color-mix(in oklab, var(--accent) 80%, white);
 }
 @media (hover: hover) {
@@ -380,132 +366,143 @@ main:focus {
   }
   .act.main:hover {
     background: color-mix(in oklab, var(--accent) 72%, white);
-    color: var(--void);
   }
 }
 @media (pointer: coarse) {
   .act {
     min-height: 2.75rem;
-    padding: 0 1.125rem;
-    margin: 0;
   }
 }
 
-/* the frame: two black bands, and the screen between them scrolls on its own */
-.band.top,
-.band.bottom {
+/* the words for a new choice fade in, and the ones they replace go at once */
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The frame: a band above and a band below, and the screen scrolls between them. The bands have no
+   background and the black page shows through, because Chromium's software compositor leaves a strip of
+   the canvas undrawn under an opaque band */
+.band {
   position: fixed;
   left: 0;
   right: 0;
-  height: var(--band);
   display: flex;
   align-items: center;
   padding: 0 var(--gutter);
   font-size: var(--t-info);
   line-height: 1.4;
+  white-space: nowrap;
 }
 .band.top {
   top: 0;
   z-index: 3;
+  height: var(--band-top);
 }
 .band.bottom {
   bottom: 0;
   z-index: 2;
   gap: 1.5rem;
+  height: var(--band-bottom);
 }
-/* no opaque band over the canvas: Chromium's software compositor leaves a strip undrawn under it
-   */
 main {
   position: fixed;
-  inset: var(--band) 0;
-  overflow-y: auto;
-  /* the art's riding canvas is laid out again once a resize pauses, so may be wider till then */
-  overflow-x: hidden;
+  inset: var(--band-top) 0 var(--band-bottom);
+  /* the canvas can be wider than the window until the art is laid out again after a resize */
+  overflow: hidden auto;
   background: var(--field);
   overscroll-behavior: contain;
   scrollbar-color: var(--fog) transparent;
   scrollbar-width: thin;
 }
-/* js/art/stage.js sizes it */
-canvas.lattice {
+@media (width < 720px), (pointer: coarse) {
+  /* for a finger, a control is as tall as its band */
+  .band .ctl {
+    padding-block: 0;
+    margin-block: 0;
+    line-height: var(--band-top);
+  }
+  /* the last 20 px fade out, so that no line of type is cut at the band's edge */
+  main {
+    mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
+    scroll-padding-bottom: 1.25rem;
+  }
+}
+
+/* the canvas of the art; js/art/stage.js sizes it */
+.lattice {
   left: 0;
   z-index: -1;
 }
-/* over Work on a phone it is a lid on the list, and a finger goes through it */
-canvas.lattice.pool-only {
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+/* on a phone it ends a little below the art, and fades out */
+.lattice.pool-only {
   mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
 }
-canvas.lattice.lid {
+/* it lies over a phone's list of projects, and lets touches through */
+.lattice.lid {
   z-index: 1;
   pointer-events: none;
 }
-/* a screen with no art: footage composited over an empty canvas can come out with holes in it */
-canvas.lattice.blank {
+/* a screen has no art: a video over an empty canvas can come out with holes in it */
+.lattice.blank {
   visibility: hidden;
 }
-section.screen {
+
+/* a screen is a section with a data-route: '' is the menu, 'work' the projects, 'work/drone' a project */
+[data-route] {
   padding: var(--pad) var(--gutter);
 }
-html.js section.screen {
+html.js [data-route] {
   min-height: 100%;
 }
 html.js .screen-h {
   scroll-margin-top: 100vh;
 }
-a.skip {
+
+.skip {
   position: fixed;
   top: 0;
   left: var(--gutter);
   z-index: 4;
   padding: 0 12px 0 0;
   margin: 0;
-  line-height: var(--band);
   background: var(--void);
   font-size: var(--t-info);
+  line-height: var(--band-top);
   transform: translateY(-100%);
 }
-a.skip:focus-visible {
+.skip:focus-visible {
   transform: none;
 }
 
+/* The top band: the seal and the name, which link to the menu, then the sections and the address */
+.band-name {
+  font-size: var(--t-body);
+  line-height: 1.2;
+}
+.home {
+  --ctl-rest: var(--ink-hi);
+  display: flex;
+  align-items: center;
+}
 #seal-slot {
   flex: none;
-  width: var(--seal);
-  height: var(--seal);
+  width: clamp(1.625rem, 0.571vw + 1.486rem, 2rem);
+  aspect-ratio: 1;
 }
 .seal {
   display: block;
   width: 100%;
   height: 100%;
 }
-.band-name {
-  color: var(--ink-hi);
-  font-size: var(--t-body);
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-/* the seal and the name are one link home; on the menu it stays unlit */
-.home {
-  --ctl-rest: var(--ink-hi);
-  display: flex;
-  align-items: center;
-}
 .home .name {
   margin-left: 0.875rem;
 }
-.home:focus-visible {
-  text-decoration: none;
-}
-.home:focus-visible .name {
-  text-decoration: underline var(--accent) 1px;
-  text-underline-offset: 0.3em;
-}
+/* on the menu itself the mark stays off */
 .home[aria-current='page']:hover::before {
   opacity: 0;
 }
-/* the sections: a row of lit squares stands on the band's edge under the one on screen */
 .band-nav {
   --ctl-rest: var(--ink);
   display: flex;
@@ -517,9 +514,9 @@ a.skip:focus-visible {
   padding: 0;
   margin: 0;
   font-size: var(--t-body);
-  line-height: var(--band);
-  white-space: nowrap;
+  line-height: var(--band-top);
 }
+/* here the mark is a row of squares along the edge of the band */
 .band-nav .ctl::before {
   position: absolute;
   inset: auto 0 0;
@@ -538,7 +535,7 @@ a.skip:focus-visible {
 .band-nav .ctl[aria-current]::before {
   opacity: 1;
 }
-/* a project opened lights the band in its color, and the light fades */
+/* opening a project lights the band in its color for a moment */
 .band.top::after {
   content: '';
   position: absolute;
@@ -563,38 +560,9 @@ a.skip:focus-visible {
   gap: 2rem;
   margin-left: auto;
 }
-/* Copy's answers are longer than Copy, so they run on into the gutter and nothing beside them
-   moves */
 .email-address,
 .band-copy {
   display: none;
-}
-.band-copy {
-  --mark-gap: 3px;
-  margin-left: -1rem;
-}
-.copy-words {
-  position: relative;
-}
-.copy-words > span + span {
-  position: absolute;
-  top: 0;
-  left: 0;
-  white-space: nowrap;
-  visibility: hidden;
-}
-.copied .copy-words > :first-child,
-.refused .copy-words > :first-child {
-  visibility: hidden;
-}
-.copied .copy-words > :nth-child(2),
-.refused .copy-words > :nth-child(3) {
-  visibility: visible;
-}
-/* no decoration reaches a word set apart from the line */
-.band-copy:focus-visible .copy-words > span {
-  text-decoration: underline var(--accent) 1px;
-  text-underline-offset: 0.3em;
 }
 @media (width >= 1200px) {
   .email-word {
@@ -607,31 +575,61 @@ a.skip:focus-visible {
     display: inline-block;
   }
 }
-.band.bottom .next {
-  white-space: nowrap;
+.band-copy {
+  --mark-gap: 3px;
+  margin-left: -1rem;
 }
+/* the answers, Copied and Not copied, run on into the gutter, so nothing beside them moves */
+.copy-words {
+  position: relative;
+}
+.copy-words > span + span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+.copied .copy-words > :nth-child(2),
+.refused .copy-words > :nth-child(3) {
+  visibility: visible;
+}
+:is(.copied, .refused) .copy-words > :first-child {
+  visibility: hidden;
+}
+/* an underline does not carry over to positioned words */
+.band-copy:focus-visible .copy-words > span {
+  text-decoration: underline var(--accent) 1px;
+}
+
+/* The bottom band: Back, where the visitor is, Next, what the keys do, and Pause */
 .band-where {
   min-width: 0;
   overflow: hidden;
   color: var(--ink-dim);
   letter-spacing: 0.02em;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* what the keys do, for a hand on a keyboard */
+.band-where:empty {
+  display: none;
+}
+.number {
+  font-variant-numeric: tabular-nums;
+}
+/* the menu has no Back, so it has links to the profiles here */
+.band-out {
+  display: none;
+  gap: 1.5rem;
+}
+@media (width >= 1025px) {
+  body:has([data-route='']:not([hidden])) .band-out {
+    display: flex;
+  }
+}
 .band-keys {
   display: none;
   gap: 1.5rem;
   margin-left: auto;
   color: var(--ink-dim);
-  white-space: nowrap;
-}
-.band-where:empty {
-  display: none;
-}
-/* the keys work by the script */
-html:not(.js) :is(.band-keys, .tray-keys) {
-  display: none;
 }
 .band-keys kbd {
   display: inline-block;
@@ -643,40 +641,66 @@ html:not(.js) :is(.band-keys, .tray-keys) {
   font: inherit;
   font-size: 0.8125rem;
 }
-@media (width >= 1100px) and (hover: hover) and (pointer: fine) {
-  .band-keys {
-    display: flex;
-  }
-  .band.bottom .band-keys + .pause {
-    margin-left: 0;
-  }
-  /* arrows and Enter pick from the menu and the shelves alone */
-  .band-keys:not(.picks) > :not(:last-child) {
-    display: none;
-  }
-}
-/* on the menu, where there is nowhere to go back to, the way out to the rest */
-.band-out {
-  display: none;
-  gap: 1.5rem;
-}
-@media (width >= 1025px) {
-  body:has(section.screen[data-route='']:not([hidden])) .band-out {
-    display: flex;
-  }
-}
-.number {
-  font-variant-numeric: tabular-nums;
-}
-/* as wide as the longer word, so the label stays put */
+/* wide enough for Pause and for Play, so that the label never moves */
 .band.bottom .pause {
   box-sizing: content-box;
   width: 2.8em;
   margin-left: auto;
-  white-space: nowrap;
+}
+@media (width >= 1100px) and (hover: hover) and (pointer: fine) {
+  html.js .band-keys {
+    display: flex;
+  }
+  /* only the menu and the shelves have something for the arrows and Enter to choose */
+  .band-keys:not(.picks) > :not(:last-child) {
+    display: none;
+  }
+  .band.bottom .band-keys + .pause {
+    margin-left: 0;
+  }
 }
 
-/* titles, words and small print, shared by every screen */
+/* On a phone the sections are a bar along the bottom, and the top band has Back, Pause and Email */
+@media (width < 720px) {
+  .band.bottom > * {
+    display: none;
+  }
+  .band-nav {
+    position: fixed;
+    inset: auto 0 0;
+    gap: 0;
+    padding: 0 max(0.25rem, var(--gutter) - 0.75rem);
+    margin: 0;
+  }
+  .band-nav .ctl {
+    flex: auto;
+    font-size: clamp(0.75rem, 3.5vw, 0.9375rem);
+    line-height: var(--band-bottom);
+    text-align: center;
+  }
+  .band-nav .ctl::before {
+    inset: 0.375rem 0.375rem auto;
+  }
+  .band-links {
+    order: 2;
+    gap: 1.125rem;
+  }
+  /* Back takes the place of the name */
+  .band.top .back {
+    --ctl-rest: var(--ink-hi);
+    order: 1;
+    min-width: 4rem;
+    margin-left: 0.25rem;
+  }
+  .band.top:has(.back:not([hidden])) .name {
+    display: none;
+  }
+  .band.top .pause {
+    padding-left: 0;
+  }
+}
+
+/* Text that the screens share */
 .screen-h {
   color: var(--ink-hi);
   font-size: var(--t-title);
@@ -684,7 +708,7 @@ html:not(.js) :is(.band-keys, .tray-keys) {
   letter-spacing: -0.005em;
   text-wrap: balance;
 }
-/* a part of a screen is headed as the résumé's are, over a rule */
+/* the heading of a part of a screen, over a rule as on the résumé */
 .part-h {
   padding-bottom: 0.375rem;
   border-bottom: 1px solid var(--fog-low);
@@ -692,7 +716,6 @@ html:not(.js) :is(.band-keys, .tray-keys) {
   font-size: var(--t-part);
   line-height: 1.25;
 }
-/* bullets are the art's lit squares */
 .points li {
   position: relative;
   padding-left: 1.375rem;
@@ -701,6 +724,7 @@ html:not(.js) :is(.band-keys, .tray-keys) {
 .points li + li {
   margin-top: 0.5rem;
 }
+/* a bullet is two lit squares */
 .points li::before {
   content: '';
   position: absolute;
@@ -710,57 +734,30 @@ html:not(.js) :is(.band-keys, .tray-keys) {
   height: var(--square);
   background: linear-gradient(var(--accent), var(--accent)) 0 0 / var(--square) var(--square) space;
 }
-.save-meta {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1.25rem;
-  font-size: var(--t-info);
-  line-height: 1.45;
-}
-.save-meta div {
-  display: contents;
-}
-.save-meta dt {
-  color: var(--ink-dim);
-}
-.save-meta a {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.save-line {
-  color: var(--ink);
-  text-wrap: pretty;
-}
 .save-links,
 .entry-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
 }
+figcaption {
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+}
 
-/* the menu: the pool beside a column of type */
-section.screen[data-route=''] {
+/* The menu: a pool for the art, and a column of type */
+[data-route=''] {
   display: grid;
   align-content: center;
-  --step: clamp(2.625rem, 20vh - 6.8rem, 4rem);
-  --letters: min(var(--t-item), var(--step) / 1.3);
 }
 .pool {
-  height: clamp(7.5rem, 30vh, 18.75rem);
   order: -1;
+  height: clamp(7.5rem, 30vh, 18.75rem);
 }
-/* a short window keeps its height for the words, and a tall one gives the pool more of it */
-@media (height < 500px) {
+/* a short window has no room for the pool */
+@media (height < 420px), (width < 900px) and (height < 500px) {
   .pool {
     display: none;
-  }
-}
-@media (width >= 900px) and (aspect-ratio <= 3 / 4) {
-  .pool {
-    height: min(44vh, 100vw - 2 * var(--gutter));
-  }
-  section.screen[data-route=''] > .screen-h {
-    font-size: clamp(var(--t-title), 5.6vw, 4rem);
   }
 }
 .screen-h .l {
@@ -781,15 +778,16 @@ section.screen[data-route=''] {
   line-height: 1.4;
 }
 .menu {
+  --letters: var(--t-item);
+  --between: 0.875rem;
   margin-top: clamp(1.25rem, 4.4vh, 2.5rem);
 }
 .menu li + li {
-  margin-top: 0.875rem;
+  margin-top: var(--between);
 }
 .item {
   display: block;
-  color: var(--ink);
-  font-size: var(--t-item);
+  font-size: var(--letters);
   line-height: 1.1;
 }
 .item-value {
@@ -806,87 +804,97 @@ section.screen[data-route=''] {
 .value-name {
   display: none;
 }
-/* wider than tall: the pool has half the window, from band to band, and the type the other half */
+/* a tall window gives the pool more of its height */
+@media (width >= 900px) and (aspect-ratio <= 3 / 4) {
+  .pool {
+    height: min(44vh, 100vw - 2 * var(--gutter));
+  }
+  [data-route=''] > .screen-h {
+    font-size: clamp(var(--t-title), 5.6vw, 4rem);
+  }
+}
+/* a wide one has the pool in its left half, from band to band, and the type in its right */
 @media (width >= 900px) and (height >= 420px) and (aspect-ratio > 3 / 4) {
-  section.screen[data-route=''] {
+  [data-route=''] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  section.screen[data-route=''] > .screen-h {
+  [data-route=''] > .screen-h {
     font-size: clamp(var(--t-title), min(6vh, 3.9vw), 3.5rem);
   }
-  section.screen[data-route=''] > :not(.pool) {
+  [data-route=''] > :not(.pool) {
     grid-column: 2;
   }
   .pool {
-    display: block;
     grid-column: 1;
     grid-row: 1 / span 4;
     height: auto;
   }
 }
+/* the second half of the sentence goes where there is little room */
 @media (height < 690px), (width >= 900px) and (width < 1180px) and (aspect-ratio > 3 / 4) {
   .sub .more {
     display: none;
   }
 }
-/* with a fine pointer the selected item's value line has one fixed place, under the list */
-@media (hover: hover) and (pointer: fine) {
-  html.js .menu ul {
-    position: relative;
-    padding-bottom: calc(var(--step) - 1.1 * var(--letters) + 2 * 1.55 * var(--t-body));
-  }
-  html.js .menu li + li {
-    margin-top: calc(var(--step) - 1.1 * var(--letters));
-  }
-  html.js .item {
-    font-size: var(--letters);
-  }
+/* with a mouse, and on a phone, only the lit item shows its line */
+@media (hover: hover) and (pointer: fine), (width < 720px) and (pointer: coarse) {
   html.js .item:not(.is-selected) {
     color: var(--ink-dim);
   }
   html.js .item-value {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    max-width: 34em;
-    height: calc(2 * 1.55 * var(--t-body));
-    margin: 0;
     color: var(--ink);
-    visibility: hidden;
   }
   html.js .item.is-selected .item-value {
-    visibility: visible;
     animation: arrive 170ms linear;
   }
-  /* under the list the value is led by its item's name, so it reads as that item's */
+}
+/* with a mouse the line has one place, under the list, so the list never moves. It starts with the
+   item's name */
+@media (hover: hover) and (pointer: fine) {
+  html.js .menu {
+    /* from one item to the next */
+    --step: clamp(2.625rem, 20vh - 6.8rem, 4rem);
+    --letters: min(var(--t-item), var(--step) / 1.3);
+    --between: calc(var(--step) - 1.1 * var(--letters));
+  }
+  html.js .menu ul {
+    position: relative;
+    padding-bottom: calc(var(--between) + 2lh);
+  }
+  html.js .item-value {
+    position: absolute;
+    inset: auto 0 0;
+    max-width: 34em;
+    height: 2lh;
+  }
+  html.js .item:not(.is-selected) .item-value {
+    visibility: hidden;
+  }
   html.js .value-name {
     display: inline;
     margin-right: 0.6em;
     color: var(--ink-hi);
   }
 }
-/* a phone's menu fits one screen: the pool takes the height the words leave */
+/* on a phone the menu fits on one screen, and the pool takes the height the words leave */
 @media (width < 720px) {
-  /* the last item ends where the screen starts to fade into the band */
-  section.screen[data-route=''] {
+  [data-route=''] {
     display: flex;
     flex-direction: column;
+    /* the last item ends where the screen starts to fade out */
     padding-block: 0.5rem 1.25rem;
   }
-  /* a pool at its tallest leaves the rest of the height half over it and half over the items */
+  /* the pool grows no taller than this; what is left is split between the space over it and over the list */
   .pool {
     flex: 1 1 6rem;
     min-height: 6rem;
     max-height: 18.75rem;
-    height: auto;
     margin-top: auto;
   }
   .sub {
     margin-top: 0.5rem;
   }
-  .sub .who,
-  .sub .more {
+  .sub :is(.who, .more) {
     display: none;
   }
   .status {
@@ -896,22 +904,21 @@ section.screen[data-route=''] {
     margin-top: auto;
     padding-top: clamp(0.875rem, 2.5vh, 1.75rem);
   }
-  .menu li + li,
-  html.js .menu li + li {
+  .menu li + li {
     margin-top: 0;
   }
-  /* an item's pitch leaves its letters inside its own box at any size of type */
+  /* --pitch is the height of an item, never less than its letters need */
   .item {
     --pitch: clamp(1.4em, 9dvh - 1.125rem, 3rem);
     padding-block: calc((var(--pitch) - 1.1em) / 2);
   }
 }
-/* no room for a pool of 6rem: the menu goes without */
+/* a phone too short for a pool of 6rem goes without */
 @media (width < 720px) and (height < 660px), (width < 350px) and (height < 680px) {
   .pool {
     display: none;
   }
-  section.screen[data-route=''] > .screen-h {
+  [data-route=''] > .screen-h {
     margin-top: auto;
   }
   .menu {
@@ -921,35 +928,30 @@ section.screen[data-route=''] {
     --pitch: 1.35em;
   }
 }
-/* a mouse keeps the line in one place, so the list never moves under it */
+/* for a finger the line is right under its item */
 @media (width < 720px) and (pointer: coarse) {
-  html.js .item:not(.is-selected) {
-    color: var(--ink-dim);
-  }
   html.js .item-value {
-    display: none;
     margin-top: 0.1875rem;
-    color: var(--ink);
     font-size: var(--t-info);
     line-height: 1.4;
     letter-spacing: 0.02em;
   }
-  html.js .item.is-selected .item-value {
-    display: block;
-    animation: arrive 170ms linear;
+  html.js .item:not(.is-selected) .item-value {
+    display: none;
   }
 }
+html.js .item:is(:active, .pressed) {
+  color: var(--accent);
+}
 
-/* Projects: three shelves, each project with its art, its title and, where there is room, its
-   line */
+/* Projects: three shelves of slots, one for each project, with its art, its title and on a phone a line
+   about it */
 .saves {
   display: grid;
   gap: 1.75rem;
   margin-top: clamp(0.875rem, 3vh, 1.75rem);
 }
 .shelf-h {
-  color: var(--ink);
-  font-size: var(--t-body);
   line-height: 1.3;
 }
 .slot {
@@ -964,7 +966,6 @@ section.screen[data-route=''] {
   height: 4rem;
 }
 .slot-title {
-  color: var(--ink);
   line-height: 1.3;
 }
 .slot-line {
@@ -977,10 +978,11 @@ section.screen[data-route=''] {
 .slot.is-selected .slot-title {
   color: var(--accent);
 }
+/* more about the chosen project; js/screens.js makes a .save-panel for each */
 .save-data {
   display: none;
 }
-/* a phone's rows are words alone, a title over its line; the lit row raises its line to ink */
+/* on a phone a slot is a row of words, without the art */
 @media (width < 720px) {
   html.js .slot {
     display: block;
@@ -988,8 +990,8 @@ section.screen[data-route=''] {
   html.js .slot-art {
     display: none;
   }
-  html.js .slot-title,
-  html.js .slot-line {
+  .slot-title,
+  .slot-line {
     display: block;
   }
   .slot-title {
@@ -999,38 +1001,16 @@ section.screen[data-route=''] {
     color: var(--ink);
   }
 }
-.next-save {
-  display: none;
-  outline: none;
-}
-@media (width < 720px) {
-  html.js .next-save {
-    display: block;
-    order: 2;
-    margin-top: 2.25rem;
-    padding: 1rem 0 0.625rem;
-    border-top: 1px solid var(--fog-low);
-  }
-  .next-word {
-    display: block;
-    color: var(--ink-dim);
-    font-size: var(--t-info);
-    line-height: 1.4;
-  }
-}
-/* a tall phone holds the lit project's object over the list, which scrolls under it */
+/* a phone that is tall enough shows the art of the lit row over the list, which scrolls under it */
 .stage,
 .count {
   display: none;
 }
 @media (width < 720px) and (height >= 480px) {
-  :root {
-    --stage: clamp(8.75rem, 26dvh, 13.25rem);
-  }
-  section.screen[data-route='work'] {
+  [data-route='work'] {
     padding-top: 0;
   }
-  /* the pool takes the touches over it, so a tap there opens no row hidden under it */
+  /* a tap on the art lands here, and not on a row hidden under it */
   html.js .stage {
     display: block;
     position: sticky;
@@ -1039,8 +1019,8 @@ section.screen[data-route=''] {
     height: var(--stage);
     margin-bottom: 1.5rem;
   }
-  /* a row brought into view by a key comes to rest under the pool, not beneath it */
-  :root:has(section.screen[data-route='work']:not([hidden])) main {
+  /* a row that a key brings into view stops below the art, not behind it */
+  main:has(> [data-route='work']:not([hidden])) {
     scroll-padding-top: calc(var(--stage) + 1.5rem);
   }
   .count {
@@ -1056,23 +1036,10 @@ section.screen[data-route=''] {
   }
   .count.held {
     position: fixed;
-    top: 3.125rem;
+    top: calc(var(--band-top) + 0.375rem);
   }
   .count > * {
     animation: arrive 170ms linear;
-  }
-  /* an opened project's pool is the very rect of the list's, so the object holds still between
-     them */
-  section.screen[data-route^='work/'] {
-    padding-top: 0;
-  }
-  html.js .save-art {
-    width: 100%;
-    height: var(--stage);
-    aspect-ratio: auto;
-  }
-  html.js .save-art.demo {
-    height: auto;
   }
 }
 @media (width >= 720px) {
@@ -1109,7 +1076,6 @@ section.screen[data-route=''] {
   .slot-line {
     display: none;
   }
-  /* the chosen one is outlined in its color, as a disc is on the shelf it came from */
   .slot.is-selected {
     border-color: color-mix(in oklab, var(--accent) 60%, transparent);
   }
@@ -1122,24 +1088,11 @@ section.screen[data-route=''] {
     column-gap: 0.25rem;
   }
 }
-/* with a fine pointer the chosen project's words have a fixed place, beside the shelves */
+/* with a mouse there is a place for more about the chosen project */
 @media (width >= 1025px) and (hover: hover) and (pointer: fine) {
-  section.screen[data-route='work'] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--side);
-    grid-template-rows: auto minmax(0, 1fr);
-    column-gap: calc(var(--column-gap) * 0.75);
-  }
-  section.screen[data-route='work'] > .screen-h {
-    grid-column: 1 / -1;
-  }
-  /* all the panels share one cell, so the column keeps the tallest one's height */
+  /* the panels share one cell, which is as tall as the tallest */
   .save-data {
     display: grid;
-    align-self: start;
-    position: sticky;
-    top: var(--pad);
-    margin-top: clamp(0.875rem, 3vh, 1.75rem);
   }
   .save-panel {
     grid-area: 1 / 1;
@@ -1171,71 +1124,74 @@ section.screen[data-route=''] {
     display: none;
   }
 }
-/* wider than tall: the three shelves share out the height the window has */
+/* in a wide window it is beside the shelves, and the shelves share the height */
 @media (width >= 1025px) and (aspect-ratio >= 1) and (hover: hover) and (pointer: fine) {
-  html.js section.screen[data-route='work'] {
+  [data-route='work'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(18.75rem, 27.5vw, 27.5rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: calc(var(--column-gap) * 0.75);
+  }
+  html.js [data-route='work'] {
     height: 100%;
     min-height: 32.5rem;
     padding-block: clamp(0.75rem, 3vh, 2.25rem) 0.75rem;
   }
+  [data-route='work'] > .screen-h {
+    grid-column: 1 / -1;
+  }
   .saves {
     grid-template-rows: repeat(3, minmax(0, 1fr));
     gap: clamp(0.5rem, 1.8vh, 1.75rem);
-    margin-top: clamp(0.5rem, 2vh, 1.5rem);
     max-height: 62rem;
+    margin-top: clamp(0.5rem, 2vh, 1.5rem);
   }
   .save-data {
+    align-self: start;
+    position: sticky;
+    top: var(--pad);
     margin-top: clamp(0.5rem, 2vh, 1.5rem);
   }
   .shelf {
     display: flex;
     flex-direction: column;
-    min-height: 0;
   }
   .shelf-row {
     flex: 1;
-    grid-template-rows: minmax(0, 1fr);
-    margin-top: clamp(0.25rem, 1vh, 0.75rem);
     min-height: 0;
+    margin-top: clamp(0.25rem, 1vh, 0.75rem);
   }
   .slot {
     min-height: 0;
     padding-block: 0.375rem;
   }
-  html.js .slot-art {
+  .slot-art {
     flex: 1;
-    height: auto;
-    min-height: 0;
   }
-  /* two lines are kept for every title, so the shelf's art stands level */
+  /* every title has room for two lines, so that the art on a shelf is level */
   .slot-title {
-    min-height: calc(2 * 1.3em);
+    min-height: 2lh;
     margin-top: 0.25rem;
   }
 }
-/* a short window gives the heading's height to the art: the band over it says Projects */
+/* a short window gives the height of the heading to the art; the band says Projects too */
 @media (width >= 1025px) and (height < 800px) and (aspect-ratio >= 1) and (hover: hover) and (pointer: fine) {
-  html.js section.screen[data-route='work'] {
+  html.js [data-route='work'] {
     grid-template-rows: minmax(0, 1fr);
   }
-  html.js section.screen[data-route='work'] > .screen-h {
+  html.js [data-route='work'] > .screen-h {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  html.js section.screen[data-route='work'] > :not(.screen-h) {
+  html.js [data-route='work'] > :not(.screen-h) {
     margin-top: 0;
   }
 }
-/* taller than wide: the shelves over the words, full width */
+/* in a tall window it is under the shelves */
 @media (width >= 1025px) and (aspect-ratio < 1) and (hover: hover) and (pointer: fine) {
-  section.screen[data-route='work'] {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    align-content: start;
-  }
   .saves {
     gap: clamp(1.75rem, 3.4vh, 4.5rem);
   }
@@ -1243,22 +1199,22 @@ section.screen[data-route=''] {
     height: 11rem;
   }
   .save-data {
-    position: static;
     max-width: 44rem;
     margin-top: 2.5rem;
   }
 }
+html.js :is(.slot, .next-save):is(:active, .pressed) .slot-title {
+  color: var(--accent);
+}
 
-/* a project: its art, footage or demo, and its words beside it */
-section.screen[data-route^='work/'] {
+/* A project: its words, and its art or a figure. A .save-show takes the place of the art, and a .save-more
+   has a row of its own under both */
+[data-route^='work/'] {
   display: flex;
   flex-direction: column;
 }
-.save-art {
-  order: -1;
-  width: min(100%, 38dvh * 16 / 9);
-  aspect-ratio: 16 / 9;
-  margin-bottom: 1.5rem;
+.save-line {
+  text-wrap: pretty;
 }
 .save-text > .save-line {
   margin-top: 0.875rem;
@@ -1270,69 +1226,62 @@ section.screen[data-route^='work/'] {
 .save-text > .points {
   margin-top: 1.625rem;
 }
-.save-text > .save-meta {
+.save-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.25rem;
   margin-top: 1.625rem;
   padding-top: 1rem;
   border-top: 1px solid var(--fog-low);
+  font-size: var(--t-info);
+  line-height: 1.45;
+}
+.save-meta div {
+  display: contents;
+}
+.save-meta dt {
+  color: var(--ink-dim);
+}
+.save-meta a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.save-art {
+  order: -1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 38dvh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  margin-bottom: 1.5rem;
 }
 .save-show,
 .save-more {
-  min-width: 0;
   margin-top: 2.25rem;
 }
-@media (width >= 1025px) {
-  section.screen[data-route^='work/'] {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    column-gap: var(--column-gap);
-    align-items: start;
+/* on a phone the art is where the list of projects has it, so it holds still from one to the other */
+@media (width < 720px) and (height >= 480px) {
+  [data-route^='work/'] {
+    padding-top: 0;
   }
-  .save-art {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    grid-column: 1;
-    grid-row: 1;
-    position: sticky;
-    top: var(--pad);
-    width: auto;
+  html.js .save-art {
+    width: 100%;
+    height: var(--stage);
     aspect-ratio: auto;
-    min-height: calc(var(--area) - 2 * var(--pad));
-    margin: 0;
   }
-  /* footage or a figure takes the object's place */
-  .save-show {
-    grid-column: 1;
-    grid-row: 1;
-    margin-top: 0;
-  }
-  section.screen:has(> .save-show) > .save-art {
-    display: none;
-  }
-  /* a larger figure has the row under both; the art then goes with its words as they scroll */
-  .save-more {
-    grid-column: 1 / -1;
-    margin-top: 3rem;
-  }
-  section.screen:has(> .save-more) > .save-art {
-    position: static;
-  }
-  .save-text {
-    grid-column: 2;
-    grid-row: 1;
-    padding-top: clamp(0rem, (100vh - 40rem) * 0.16, 5rem);
+  html.js .save-art.demo {
+    height: auto;
   }
 }
-
-/* on a narrower one footage takes its place too, right under the title and the line below it */
+/* footage takes its place too, right under the title and the line below it */
 @media (width < 1025px) {
-  section.screen:has(> :is(.reel, .clip)) {
+  [data-route]:has(> :is(.reel, .clip)) {
     padding-top: var(--pad);
   }
-  section.screen:has(> :is(.reel, .clip)) > .save-art {
+  .save-art:has(~ :is(.reel, .clip)) {
     display: none;
   }
-  section.screen:has(> :is(.reel, .clip)) > .save-text {
+  .save-text:has(~ :is(.reel, .clip)) {
     display: contents;
   }
   .save-text:has(~ :is(.reel, .clip)) > :is(.screen-h, .save-line) {
@@ -1342,25 +1291,67 @@ section.screen[data-route^='work/'] {
     order: -1;
     margin-top: 1.25rem;
   }
-  :root:has(section.screen:not([hidden]) > :is(.reel, .clip)) .count {
+  main:has(> [data-route]:not([hidden]) > :is(.reel, .clip)) .count {
     display: none;
   }
 }
-
-/* taller than wide: the art over the words, the two together in the middle of the screen */
-@media (width >= 1025px) and (aspect-ratio < 1) {
-  section.screen[data-route^='work/'] {
-    display: flex;
-    flex-direction: column;
+@media (width >= 1025px) {
+  .save-art {
+    justify-content: center;
+    margin: 0;
+  }
+  .save-art:has(~ .save-show) {
+    display: none;
+  }
+  .save-show {
+    margin-top: 0;
+  }
+  .save-more {
+    margin-top: 3rem;
+  }
+}
+/* a wide window has it beside the words */
+@media (width >= 1025px) and (aspect-ratio >= 1) {
+  [data-route^='work/'] {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--column-gap);
+    align-items: start;
   }
   .save-art {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: var(--pad);
+    width: auto;
+    min-height: calc(var(--area) - 2 * var(--pad));
+    aspect-ratio: auto;
+  }
+  .save-show {
+    grid-area: 1 / 1;
+  }
+  .save-text {
+    grid-area: 1 / 2;
+    padding-top: clamp(0rem, (100vh - 40rem) * 0.16, 5rem);
+  }
+  .save-more {
+    grid-column: 1 / -1;
+  }
+  /* with a figure under it the art scrolls with its words */
+  .save-art:has(~ .save-more) {
     position: static;
+  }
+}
+/* a tall one has it over them, in the middle */
+@media (width >= 1025px) and (aspect-ratio < 1) {
+  [data-route^='work/'] {
+    align-items: start;
+  }
+  .save-art {
     align-self: center;
     width: min(100%, (var(--area) - 2 * var(--pad)) * 0.62);
-    min-height: 0;
     aspect-ratio: 1;
   }
-  /* a demo's last line of controls keeps a line's room from the title */
+  /* leaves a line of room between a demo's controls and the title */
   .save-art.demo {
     width: 100%;
     aspect-ratio: auto;
@@ -1373,147 +1364,49 @@ section.screen[data-route^='work/'] {
   }
   .save-text {
     max-width: 66ch;
-    padding-top: 0;
   }
 }
-@media (hover: hover) and (pointer: fine) {
-  html.js .slot:not(.is-selected) .slot-title {
-    color: var(--ink);
-  }
+/* a phone's link to the next project */
+.next-save {
+  display: block;
+  margin-top: 2.25rem;
+  padding: 1rem 0 0.625rem;
+  border-top: 1px solid var(--fog-low);
 }
-
-/* a finger's press gets a class, once it is a tap and not the start of a scroll */
-.ctl:active,
-.ctl.pressed {
-  color: var(--ink-hi);
-  transition: none;
+.next-word {
+  display: block;
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.4;
 }
-html.js .item:active,
-html.js .item.pressed,
-html.js .slot:active .slot-title,
-html.js .slot.pressed .slot-title,
-html.js .next-save:active .slot-title,
-html.js .next-save.pressed .slot-title {
-  color: var(--accent);
-  transition: none;
-}
-.ctl:active::before,
-.ctl.pressed::before,
-.item:active .item-name::before,
-.item.pressed .item-name::before,
-.slot:active .slot-title::before,
-.slot.pressed .slot-title::before,
-.next-save:active .slot-title::before,
-.next-save.pressed .slot-title::before {
-  opacity: 1;
-  transition: none;
-}
-
-/* the last 20 px fade into the band, so no line of type is cut at its edge */
-@media (width < 720px), (pointer: coarse) {
-  main {
-    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
-    mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent);
-    scroll-padding-bottom: 1.25rem;
-  }
-}
-/* phones: the sections are a bar at the thumb, and the top band holds Back, Pause and Email */
-@media (width < 720px) {
-  :root {
-    --square: round(2px, var(--dpx));
-    --cell: calc(var(--square) + round(1px, var(--dpx)));
-    /* the mark hangs 6 px clear of the screen's edge */
-    --mark-gap: 5px;
-    --area: calc(100dvh - 6rem);
-  }
-  .band.top {
-    height: 2.75rem;
-  }
-  .band.bottom,
-  .band-nav {
-    height: 3.25rem;
-  }
-  main {
-    inset: 2.75rem 0 3.25rem;
-  }
-  a.skip {
-    line-height: 2.75rem;
-  }
-  .band.top .ctl {
-    padding-block: 0;
-    margin-block: 0;
-    line-height: 2.75rem;
-  }
-  .band.bottom > * {
+@media (width >= 720px) {
+  .next-save {
     display: none;
   }
-  .band-nav {
-    position: fixed;
-    inset: auto 0 0;
-    justify-content: space-between;
-    gap: 0;
-    padding: 0 max(0.25rem, var(--gutter) - 0.75rem);
-    margin: 0;
-  }
-  .band.top .band-nav .ctl {
-    flex: 1 1 auto;
-    padding: 0 0.25rem;
-    margin: 0;
-    font-size: clamp(0.75rem, 3.5vw, 0.9375rem);
-    line-height: 3.25rem;
-    text-align: center;
-  }
-  /* on a phone the squares lie over the words, at the bar's upper edge */
-  .band-nav .ctl::before {
-    inset: 0.375rem 0.375rem auto;
-  }
-  .band-links {
-    gap: 1.125rem;
-  }
-  /* on every screen but the menu, Back takes the name's place beside the seal */
-  .band.top .back {
-    --ctl-rest: var(--ink-hi);
-    order: 1;
-    min-width: 4rem;
-    margin-left: 0.25rem;
-  }
-  .band-links {
-    order: 2;
-  }
-  .band.top:has(.back:not([hidden])) .name {
-    display: none;
-  }
-  .band.top .pause {
-    padding-left: 0;
-    white-space: nowrap;
-  }
 }
 
-/* the startup (js/art/startup.js), while html.boot is set: the menu and the words of the two bands
-   come in together, as the seal glides to its place */
-html.boot section.screen[data-route=''],
-html.boot .band-name .name,
+/* The startup film (js/art/startup.js), while html has the class boot. At its end the menu and the words
+   in the bands fade in together, as the seal lands in the top band */
+html.boot [data-route=''],
+html.boot .home .name,
 html.boot :is(.band-nav, .band-links, .band-where, .band-out, .band-keys) {
   opacity: var(--menu-in, 0);
 }
-html.boot #seal-slot .seal,
-html.boot .pause,
+html.boot :is(.seal, .pause),
 html.boot .item-name::before {
   visibility: hidden;
 }
-/* the film's canvas reaches over the top band, which the scroller's fade would cut off */
+/* the film's canvas reaches over the top band, where a mask would cut it off */
 html.boot main {
-  -webkit-mask-image: none;
   mask-image: none;
 }
 .boot-cover {
-  display: none;
-}
-html.boot .boot-cover {
-  display: block;
   position: fixed;
   inset: 0;
   z-index: 4;
+}
+html:not(.boot) .boot-cover {
+  display: none;
 }
 .boot-skip {
   position: absolute;
@@ -1522,7 +1415,7 @@ html.boot .boot-cover {
   padding-block: 0;
   margin-block: 0;
   font-size: var(--t-info);
-  line-height: var(--band);
+  line-height: var(--band-bottom);
 }
 @media (width < 720px) {
   .boot-skip {

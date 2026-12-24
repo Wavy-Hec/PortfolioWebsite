@@ -1,130 +1,5 @@
-/* The demos: FlowCount's plate, the footage, the paper's results, the two sketches, the disc browser
-   and the hidden game's alert */
-
-/* FlowCount's plate (js/demos/flowcount.js) draws its own ground; its box holds its place until then */
-.track {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 1.75rem;
-}
-.track .plate {
-  position: relative;
-  flex: 1 0 100%;
-  aspect-ratio: 16 / 9;
-  margin-bottom: 1rem;
-}
-.track canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-.track canvas,
-.track button,
-.track figcaption {
-  visibility: hidden;
-}
-.track.live canvas,
-.track.live button,
-.track.live figcaption {
-  visibility: visible;
-}
-/* the plate comes up as the art's object leaves its box, in the same 150 ms (js/art/stage.js) */
-.track canvas {
-  opacity: 0;
-}
-.track.live canvas {
-  opacity: 1;
-  transition: opacity 150ms linear;
-}
-@media (prefers-reduced-motion: reduce) {
-  .track.live canvas {
-    transition: none;
-  }
-}
-.track .raw {
-  margin-right: auto;
-}
-.track figcaption {
-  color: var(--ink-dim);
-  font-size: var(--t-info);
-  letter-spacing: 0.02em;
-}
-/* on touch a caption under the button stays out of a tap's 10 px pull; the button stays put */
-@media (pointer: coarse) {
-  .track {
-    row-gap: 18px;
-  }
-  .track .plate {
-    margin-bottom: -2px;
-  }
-}
-/* on a phone the plate fills the pool's rect; its side margins fill the row */
-@media (width < 720px) and (height >= 480px) {
-  .track .plate {
-    --plate: min(100%, var(--stage) * 16 / 9);
-    flex: none;
-    width: var(--plate);
-    margin-top: calc((var(--stage) - min(56.25%, var(--stage))) / 2);
-    margin-inline: calc((100% - var(--plate)) / 2);
-  }
-}
-
-/* the alert that answers the dial, before the hidden game opens (js/codec.js) */
-.mgs-alert {
-  position: fixed;
-  top: 16vh;
-  left: 50%;
-  z-index: 3000;
-  padding: 0.1em 0.35em;
-  border: 3px solid var(--ink-hi);
-  background: var(--void);
-  color: var(--ink-hi);
-  font:
-    700 8rem/1 'Share Tech Mono',
-    ui-monospace,
-    monospace;
-  transform: translateX(-50%);
-  pointer-events: none;
-  animation:
-    alertPop 0.15s ease-out,
-    alertFade 0.4s ease-in 1.1s forwards;
-}
-@keyframes alertPop {
-  from {
-    transform: translateX(-50%) scale(0.4);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(-50%) scale(1);
-    opacity: 1;
-  }
-}
-@keyframes alertFade {
-  from {
-    transform: translateX(-50%);
-    opacity: 1;
-  }
-  to {
-    transform: translateX(-50%) translateY(-10px);
-    opacity: 0;
-  }
-}
-@media (width < 720px) {
-  .mgs-alert {
-    font-size: 5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mgs-alert {
-    animation: none;
-  }
-}
-
-/* footage: the video in its frame, what it shows under it, and a hand on the pause */
+/* The figures: those of the projects, in the order of the projects, then the paper's results on Research
+   and the alert of the hidden game */
 .fig-h {
   scroll-margin-top: 1.5rem;
   color: var(--ink-hi);
@@ -132,18 +7,22 @@
   line-height: 1.25;
   text-wrap: balance;
 }
+:is(.clip, .plot, .board, .discs) figcaption {
+  margin-top: 0.75rem;
+  line-height: 1.45;
+}
+
+/* Footage (js/demos/clips.js): the drone's reel of four clips, and one clip for some of the others */
 .reel .screen,
 .clip video {
-  position: relative;
   border: 1px solid var(--fog-low);
   background: var(--void);
-  overflow: hidden;
 }
 .reel .screen {
+  position: relative;
   aspect-ratio: 16 / 9;
 }
-.reel .still,
-.reel video {
+.reel :is(.still, video) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -154,39 +33,38 @@
 .reel:not(.live) video {
   display: none;
 }
-/* no clip is taller than the window leaves room for, with its caption */
+/* a clip and its caption fit the height of the window; --shape is the clip's width over its height */
 .clip {
   width: min(100%, (var(--area) - 2 * var(--pad) - 4.5rem) * var(--shape), 52rem);
 }
 .clip video {
   width: 100%;
-  height: auto;
 }
 .clip figcaption {
   max-width: 34rem;
+}
+.reel figcaption {
+  display: none;
 }
 .hold {
   float: right;
   margin-top: 0.125rem;
   font-size: var(--t-info);
 }
-.reel:not(.live) .hold,
-.clip:not(.live) .hold {
+:is(.reel, .clip):not(.live) .hold {
   visibility: hidden;
 }
-:is(.reel, .clip, .plot, .board, .discs) figcaption {
-  margin-top: 0.75rem;
-  color: var(--ink-dim);
-  font-size: var(--t-info);
-  line-height: 1.45;
-}
-/* the four clips are steps of one mission; the line over each fills as it plays */
+/* the four clips are the steps of one mission. Their captions share one place under the row of steps,
+   which is as tall as the longest */
 .steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0 1rem;
   clear: both;
   padding-top: 0.75rem;
+}
+.steps li {
+  display: contents;
 }
 .step {
   position: relative;
@@ -199,6 +77,18 @@
 .step:disabled {
   cursor: default;
 }
+.step[aria-pressed='true'] {
+  --played: 1;
+}
+.step:is(:focus-visible, [aria-pressed='true']) {
+  color: var(--ink-hi);
+}
+@media (hover: hover) {
+  .step:enabled:hover {
+    color: var(--ink-hi);
+  }
+}
+/* the line over the chosen step is whole, or as long as its clip has played */
 .step::after {
   content: '';
   position: absolute;
@@ -211,315 +101,18 @@
   );
   clip-path: inset(0 calc(100% - 100% * var(--played, 0)) 0 0);
 }
-.step[aria-pressed='true'] {
-  --played: 1;
-}
-.step:focus-visible,
-.step[aria-pressed='true'] {
-  color: var(--ink-hi);
-}
-@media (hover: hover) {
-  .step:enabled:hover {
-    color: var(--ink-hi);
-  }
-}
-/* one caption shows at a time, under the row of steps, and the tallest keeps its room */
-.steps li {
-  display: contents;
-}
-.steps .step {
-  grid-row: 1;
-}
-.steps .cap {
+.cap {
   grid-area: 2 / 1 / 3 / -1;
   max-width: 62ch;
   margin-top: 0.375rem;
-  color: var(--ink);
   line-height: 1.5;
   text-wrap: pretty;
 }
 .reel.live .step:not([aria-pressed='true']) + .cap {
   visibility: hidden;
 }
-.reel figcaption {
-  display: none;
-}
-@media (scripting: none) {
-  .steps {
-    display: block;
-  }
-  .step::after {
-    display: none;
-  }
-}
 
-/* the paper's results (js/demos/results.js): each bar a column of squares, a cell to a row */
-.results {
-  --pitch: 6px;
-  margin-top: 3rem;
-  scroll-margin-top: 1.5rem;
-}
-.results .fig-h {
-  padding-bottom: 0.375rem;
-  border-bottom: 1px solid var(--fog-low);
-}
-.results figure {
-  margin-top: 0.75rem;
-}
-.results:not(.ready) :is(.res-tabs, .res-legend, .res-plots) {
-  visibility: hidden;
-}
-.res-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-:is(.res-tabs, .moves) button {
-  min-height: 2.25rem;
-  padding: 0 0.875rem;
-  border: 1px solid var(--fog);
-  border-radius: 2px;
-  color: var(--ink);
-  font-size: var(--t-info);
-  transition:
-    color var(--select-ms),
-    border-color var(--select-ms);
-}
-:is(.res-tabs [aria-selected='true'], .moves .on) {
-  border-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 16%, var(--field));
-  color: var(--ink-hi);
-}
-@media (hover: hover) {
-  :is(.res-tabs, .moves) button:hover {
-    border-color: var(--accent-mid);
-    color: var(--ink-hi);
-  }
-}
-/* MultiCam's hundred questions, a mark each */
-.hundred-in {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 2rem;
-  align-items: center;
-  margin-top: 1.25rem;
-}
-.hundred svg {
-  display: block;
-  width: 100%;
-  max-height: 60vh;
-}
-.hundred pattern {
-  fill: currentColor;
-}
-.hundred .right {
-  color: var(--accent);
-}
-.hundred .more {
-  color: var(--ink-hi);
-}
-.hundred .wrong {
-  color: var(--sq-dim);
-}
-.hundred dl {
-  display: grid;
-  gap: 1.75rem;
-}
-.hundred dt {
-  font-size: 2.25rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
-.hundred dd {
-  max-width: 22ch;
-  margin-top: 0.375rem;
-  color: var(--ink);
-}
-.hundred figcaption {
-  margin-top: 1.25rem;
-  color: var(--ink-dim);
-  font-size: var(--t-info);
-}
-/* a robot's moves, under it */
-.moves {
-  display: none;
-}
-html.js:not(.stills) .moves {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-}
-.save-art:has(> .moves) {
-  position: relative;
-}
-@media (width >= 1025px) {
-  .save-art:has(> .moves) {
-    position: sticky;
-  }
-}
-@media (width < 720px) and (height >= 480px) {
-  html.js:not(.stills) .save-art:has(> .moves) {
-    height: calc(var(--stage) + 3.25rem);
-    margin-bottom: 1rem;
-  }
-}
-.res-panel {
-  position: relative;
-  margin-top: 1.25rem;
-}
-.res-finding,
-.res-note {
-  display: grid;
-}
-.res-finding p,
-.res-note p {
-  grid-area: 1 / 1;
-}
-.res-finding p:not(.on),
-.res-note p:not(.on) {
-  visibility: hidden;
-}
-.res-finding p {
-  max-width: 36em;
-  color: var(--ink-hi);
-  font-size: 1.1875rem;
-  line-height: 1.4;
-  text-wrap: balance;
-}
-.res-finding span {
-  display: block;
-}
-.res-chart {
-  position: relative;
-  margin-top: 1.25rem;
-}
-.res-legend {
-  display: flex;
-  gap: 1.75rem;
-  font-size: var(--t-info);
-  line-height: 1rem;
-}
-/* js/demos/results.js draws the bars in the keys' colors */
-.res-key {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: var(--accent);
-}
-.res-key + .res-key {
-  color: var(--sq-mid);
-}
-.res-key span {
-  color: var(--ink);
-}
-.res-key canvas {
-  width: calc(3 * var(--pitch));
-  height: calc(2 * var(--pitch));
-}
-.res-plots {
-  display: grid;
-  gap: 0.5rem 3.5rem;
-  max-width: 44rem;
-}
-.res-plot {
-  position: relative;
-  min-width: 0;
-  margin: 3.25rem 0 3rem 2.25rem;
-}
-.res-plot canvas {
-  display: block;
-  width: 100%;
-  height: calc(40 * var(--pitch));
-}
-.res-plot > span {
-  position: absolute;
-  font-size: var(--t-info);
-  line-height: 14px;
-  white-space: nowrap;
-}
-.res-measure {
-  left: -2.25rem;
-  bottom: calc(100% + 1.75rem);
-  color: var(--ink-dim);
-}
-.res-plot > .res-tick {
-  left: -2.25rem;
-  color: var(--ink-dim);
-  transform: translateY(-50%);
-}
-.res-value {
-  bottom: 100%;
-  color: var(--ink-hi);
-}
-.res-group {
-  top: calc(100% + 0.75rem);
-  color: var(--ink);
-  text-align: center;
-  transform: translateX(-50%);
-}
-.res-count {
-  display: block;
-  margin-top: 0.25rem;
-  color: var(--ink-dim);
-}
-.res-table:not(.sr-only) {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-.res-table table {
-  border-collapse: collapse;
-  font-size: var(--t-info);
-}
-.res-table caption {
-  position: absolute;
-  clip-path: inset(50%);
-}
-.res-table th,
-.res-table td {
-  padding: 0.625rem 1.5rem 0.625rem 0;
-  border-bottom: 1px solid var(--fog-low);
-  color: var(--ink);
-  font-weight: 400;
-  text-align: left;
-}
-.res-table td {
-  color: var(--ink-hi);
-}
-.res-note,
-.results figcaption {
-  color: var(--ink-dim);
-  font-size: var(--t-info);
-  line-height: 1.5;
-  text-wrap: balance;
-}
-.results figcaption {
-  margin-top: 0.25rem;
-}
-/* beside the chart there is room for what it found */
-@media (width >= 1025px) and (aspect-ratio >= 1) {
-  .res-panel {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-rows: auto 1fr;
-    column-gap: var(--column-gap);
-  }
-  .res-chart {
-    grid-area: 1 / 2 / 3 / 3;
-    margin-top: 0;
-  }
-  .res-finding p {
-    font-size: 1.375rem;
-  }
-  .res-note {
-    margin-top: 1.25rem;
-    align-self: start;
-  }
-}
-
-/* the search sketch (js/demos/search.js): three plans of one room */
+/* The search sketch (js/demos/search.js): three plans of one room, drawn in the color of .search */
 .search {
   color: var(--ink-hi);
   scroll-margin-top: 1.5rem;
@@ -562,7 +155,6 @@ html.js:not(.stills) .moves {
   column-gap: 1rem;
   color: var(--ink);
   font-size: var(--t-info);
-  line-height: 1.55;
 }
 .search-count div {
   display: contents;
@@ -587,29 +179,26 @@ html.js:not(.stills) .moves {
 .search-hint.on {
   opacity: 1;
 }
-.search:not(.ready) :is(.search-count, .search-act) {
-  visibility: hidden;
-}
 .search-act {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
   margin-top: 1.25rem;
 }
+.search:not(.ready) :is(.search-count, .search-act) {
+  visibility: hidden;
+}
 .search-result {
-  min-height: calc(3 * 1.55em);
+  min-height: 3lh;
   margin-top: 0.75rem;
   color: var(--ink);
   font-size: var(--t-info);
 }
-.search-result .cl,
-.search figcaption .cl {
+.search .cl {
   display: block;
 }
 .search figcaption {
   margin-top: 1rem;
-  color: var(--ink-dim);
-  font-size: var(--t-info);
   line-height: 1.5;
 }
 @container (width >= 640px) {
@@ -617,7 +206,7 @@ html.js:not(.stills) .moves {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 clamp(18px, 3cqw, 32px);
   }
-  /* in a row the counters sit right above it: the line is only read out */
+  /* the counts are right above it now, so it is only for screen readers */
   .search-result {
     position: absolute;
     width: 1px;
@@ -630,7 +219,7 @@ html.js:not(.stills) .moves {
   }
 }
 
-/* the Go2 sketch (js/demos/drive.js): the robot, the two commands it takes, and what answers them */
+/* The Go2 sketch (js/demos/drive.js): the robot, the two commands it takes, and what answers them */
 .drive {
   display: grid;
   gap: 1.75rem var(--column-gap);
@@ -638,8 +227,8 @@ html.js:not(.stills) .moves {
 }
 .xray {
   position: relative;
-  min-width: 0;
 }
+/* its color is the one the robot is drawn in */
 .sketch {
   position: relative;
   aspect-ratio: 1 / 0.62;
@@ -648,9 +237,8 @@ html.js:not(.stills) .moves {
 .sketch canvas {
   position: absolute;
 }
-/* hidden until the script places it: the move would count as a layout shift */
-.drive:not(.live) .sketch canvas,
-.drive:not(.live) .drive-pause {
+/* the canvas is hidden until the script places it: seen, its move would count as a layout shift */
+.drive:not(.live) :is(.sketch canvas, .drive-pause, .cmd) {
   visibility: hidden;
 }
 .tags {
@@ -661,7 +249,6 @@ html.js:not(.stills) .moves {
 .tag,
 .interval button {
   display: inline-flex;
-  align-items: center;
   padding: 2px 0;
   color: var(--ink-dim);
   font-size: var(--t-info);
@@ -669,15 +256,11 @@ html.js:not(.stills) .moves {
   white-space: nowrap;
   transition: color var(--select-ms);
 }
-.tag:focus-visible,
-.tag[aria-pressed='true'],
-.interval button:focus-visible,
-.interval button[aria-pressed='true'] {
+:is(.tag, .interval button):is(:focus-visible, [aria-pressed='true']) {
   color: var(--accent);
 }
 @media (hover: hover) {
-  .tag:hover,
-  .interval button:hover {
+  :is(.tag, .interval button):hover {
     color: var(--ink-hi);
   }
 }
@@ -696,9 +279,6 @@ html.js:not(.stills) .moves {
 }
 .tag.l .tx {
   text-align: right;
-}
-.tag .tx {
-  display: block;
 }
 .tag .sep {
   display: none;
@@ -719,29 +299,24 @@ html.js:not(.stills) .moves {
   font-size: var(--t-body);
   font-weight: 600;
 }
-.drive .cmd {
-  visibility: hidden;
-}
-.drive.live .cmd {
-  visibility: visible;
-}
-.drive .field p {
+.field p {
   white-space: nowrap;
 }
-.drive .held {
+.field .held {
   color: var(--ink-hi);
   font-variant-numeric: tabular-nums;
 }
-.drive .deg {
+.field .deg {
   display: inline-block;
   min-width: 3.25em;
 }
-.drive .next {
+.field .next {
   color: var(--ink-dim);
 }
-/* the thumb is a 40 px target round a square of the art: the input overhangs the column */
-.drive input {
-  -webkit-appearance: none;
+/* the thumb is a 12 px square in a 40 px target, so the input reaches 14 px past the column each way */
+.field input {
+  --groove: repeating-linear-gradient(90deg, var(--fog-lit) 0 3px, transparent 3px 5px) 14px 0 /
+    calc(100% - 28px) 100% no-repeat;
   appearance: none;
   display: block;
   width: calc(100% + 28px);
@@ -751,18 +326,16 @@ html.js:not(.stills) .moves {
   touch-action: pan-y;
   cursor: pointer;
 }
-.drive input::-webkit-slider-runnable-track {
+.field input::-webkit-slider-runnable-track {
   height: 3px;
-  background: repeating-linear-gradient(90deg, var(--fog-lit) 0 3px, transparent 3px 5px) 14px 0 /
-    calc(100% - 28px) 100% no-repeat;
+  background: var(--groove);
 }
-.drive input::-moz-range-track {
+.field input::-moz-range-track {
   height: 3px;
-  background: repeating-linear-gradient(90deg, var(--fog-lit) 0 3px, transparent 3px 5px) 14px 0 /
-    calc(100% - 28px) 100% no-repeat;
+  background: var(--groove);
 }
-.drive input::-webkit-slider-thumb {
-  -webkit-appearance: none;
+.field input::-webkit-slider-thumb {
+  appearance: none;
   box-sizing: border-box;
   width: 40px;
   height: 40px;
@@ -771,7 +344,7 @@ html.js:not(.stills) .moves {
   border-radius: 0;
   background: var(--accent) padding-box;
 }
-.drive input::-moz-range-thumb {
+.field input::-moz-range-thumb {
   box-sizing: border-box;
   width: 40px;
   height: 40px;
@@ -779,16 +352,23 @@ html.js:not(.stills) .moves {
   border-radius: 0;
   background: var(--accent) padding-box;
 }
-.drive input:focus-visible {
+.field input:focus-visible {
   outline: none;
 }
-.drive input:focus-visible::-webkit-slider-thumb {
+.field input:focus-visible::-webkit-slider-thumb {
   outline: 1px solid var(--accent);
   outline-offset: -10px;
 }
-.drive input:focus-visible::-moz-range-thumb {
+.field input:focus-visible::-moz-range-thumb {
   outline: 1px solid var(--accent);
   outline-offset: -10px;
+}
+.dial {
+  display: block;
+  width: 104px;
+  height: 104px;
+  margin: -8px 0 0.75rem -8px;
+  pointer-events: none;
 }
 .interval {
   display: grid;
@@ -796,21 +376,11 @@ html.js:not(.stills) .moves {
 }
 .interval button {
   padding: 4px 0;
-  cursor: pointer;
 }
-.drive .dial {
-  display: block;
-  width: 104px;
-  height: 104px;
-  margin: -8px 0 0.75rem -8px;
-  color: var(--ink-hi);
-  pointer-events: none;
-}
-/* the stack reads from the camera down to the motors */
+/* the stack runs from the camera down to the motors, along a line */
 .stages li {
   position: relative;
   padding: 0 0 0.75rem 1.25rem;
-  color: var(--ink);
 }
 .stages li::before {
   content: '';
@@ -836,11 +406,11 @@ html.js:not(.stills) .moves {
 .stages :is(.navigator, .policy)::before {
   background: var(--accent);
 }
-.stages .rate {
+.rate {
   display: block;
   color: var(--ink-dim);
 }
-.stages .lamp {
+.lamp {
   display: inline-block;
   width: 4px;
   height: 4px;
@@ -854,6 +424,24 @@ html.js:not(.stills) .moves {
   font-size: var(--t-info);
   line-height: 1.5;
 }
+/* on a phone the tags are a list under the sketch */
+@media (width < 720px) {
+  .sketch {
+    aspect-ratio: 1 / 0.7;
+  }
+  .tags {
+    position: static;
+  }
+  .tag {
+    position: static;
+    padding: 0.5rem 0;
+    white-space: normal;
+    opacity: 1;
+  }
+  .tag :is(.sep, .l2) {
+    display: inline;
+  }
+}
 @media (width >= 720px) {
   .drive-side {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -864,23 +452,18 @@ html.js:not(.stills) .moves {
     grid-template-columns: minmax(0, 1fr) clamp(17rem, 24vw, 22rem);
     align-items: center;
   }
-  .drive .sketch {
+  .sketch {
     min-height: 340px;
     max-height: 560px;
   }
   .drive-side {
     display: contents;
-    font-size: var(--t-info);
-    line-height: 1.5;
-  }
-  .drive-side > * {
-    font-size: var(--t-info);
-    line-height: 1.5;
   }
   .drive-stack,
   .drive-cap {
     grid-column: 1 / -1;
   }
+  /* the stack runs from left to right */
   .stages {
     display: flex;
     gap: 1.5rem;
@@ -894,31 +477,11 @@ html.js:not(.stills) .moves {
   }
   .stages li:not(:last-child)::after {
     top: calc(var(--mark) / 2 - 0.5px);
+    right: -1rem;
     bottom: auto;
     left: calc(var(--mark) + 0.5rem);
-    right: -1rem;
     width: auto;
     height: 1px;
-  }
-}
-@media (width < 720px) {
-  .sketch {
-    aspect-ratio: 1 / 0.7;
-  }
-  .tags {
-    position: static;
-    display: grid;
-  }
-  .tag {
-    position: static;
-    padding: 0.5rem 0;
-    text-align: left;
-    white-space: normal;
-    opacity: 1;
-  }
-  .tag .sep,
-  .tag .l2 {
-    display: inline;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -927,10 +490,157 @@ html.js:not(.stills) .moves {
   }
 }
 
-/* figures drawn without a script. The compression curve: a column of squares for each size, over
-   the unlit squares of the largest error */
-.plot .fig-h,
-.board .fig-h {
+/* The G1's moves (js/demos/moves.js): a button for each, under the robot */
+.moves {
+  display: none;
+}
+html.js:not(.stills) .moves {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+/* the tabs of the paper's results look the same */
+:is(.moves, .res-tabs) button {
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--fog);
+  border-radius: 2px;
+  font-size: var(--t-info);
+  transition:
+    color var(--select-ms),
+    border-color var(--select-ms);
+}
+.moves .on,
+.res-tabs [aria-selected='true'] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 16%, var(--field));
+  color: var(--ink-hi);
+}
+@media (hover: hover) {
+  :is(.moves, .res-tabs) button:hover {
+    border-color: var(--accent-mid);
+    color: var(--ink-hi);
+  }
+}
+/* in a tall window too, the robot and its buttons stay in place while the words scroll */
+@media (width >= 1025px) and (aspect-ratio < 1) {
+  .save-art:has(> .moves) {
+    position: sticky;
+    top: var(--pad);
+  }
+}
+@media (width < 720px) and (height >= 480px) {
+  html.js:not(.stills) .save-art:has(> .moves) {
+    height: calc(var(--stage) + 3.25rem);
+    margin-bottom: 1rem;
+  }
+}
+
+/* MultiCam: a hundred questions, a mark for each */
+.hundred-in {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 2rem;
+  align-items: center;
+  margin-top: 1.25rem;
+}
+.hundred svg {
+  width: 100%;
+  max-height: 60vh;
+}
+.hundred pattern {
+  fill: currentColor;
+}
+.hundred .right {
+  color: var(--accent);
+}
+.hundred .more {
+  color: var(--ink-hi);
+}
+.hundred .wrong {
+  color: var(--sq-dim);
+}
+.hundred dl {
+  display: grid;
+  gap: 1.75rem;
+}
+.hundred dt {
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.hundred dd {
+  max-width: 22ch;
+  margin-top: 0.375rem;
+  color: var(--ink);
+}
+.hundred figcaption {
+  margin-top: 1.25rem;
+}
+
+/* FlowCount's plate (js/demos/flowcount.js); its box keeps its place until the first frame */
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1.75rem;
+}
+.plate {
+  position: relative;
+  flex: 1 0 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 1rem;
+}
+.plate canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.track .raw {
+  margin-right: auto;
+}
+.track figcaption {
+  letter-spacing: 0.02em;
+}
+.track:not(.live) :is(canvas, button, figcaption) {
+  visibility: hidden;
+}
+.track:not(.live) canvas {
+  opacity: 0;
+}
+/* it fades in as the art's object fades out of its box (DEMO_OUT_MS in js/art/stage.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .track canvas {
+    transition: opacity 150ms linear;
+  }
+}
+/* for a finger, more room between the button and a caption that wraps under it */
+@media (pointer: coarse) {
+  .track {
+    row-gap: 18px;
+  }
+  .plate {
+    margin-bottom: -2px;
+  }
+}
+/* on a phone the plate is centered where the art would be, and its side margins fill the row */
+@media (width < 720px) and (height >= 480px) {
+  .plate {
+    --plate: min(100%, var(--stage) * 16 / 9);
+    flex: none;
+    width: var(--plate);
+    margin-top: calc((var(--stage) - min(56.25%, var(--stage))) / 2);
+    margin-inline: calc((100% - var(--plate)) / 2);
+  }
+}
+
+/* The compression curve, without a script: every column has room for the largest error, and is lit up to
+   its own */
+.plot .fig-h {
   margin-bottom: 1.25rem;
 }
 .plot-measure,
@@ -945,6 +655,8 @@ html.js:not(.stills) .moves {
   position: relative;
   height: calc(var(--rows) * var(--pitch));
   margin: 2rem 0 2rem 2rem;
+  font-size: var(--t-info);
+  line-height: 1.3;
 }
 .columns .grid {
   position: absolute;
@@ -953,8 +665,6 @@ html.js:not(.stills) .moves {
   bottom: calc(round(down, var(--at), 1) * var(--pitch));
   border-top: 1px dotted var(--fog);
   color: var(--ink-dim);
-  font-size: var(--t-info);
-  line-height: 1.3;
 }
 .columns li {
   position: absolute;
@@ -966,7 +676,7 @@ html.js:not(.stills) .moves {
   background: conic-gradient(from 90deg at 2px 4px, var(--field) 75%, var(--fog-low) 0) left
     bottom / var(--pitch) var(--pitch);
 }
-/* the squares that are lit: whole rows, and the row the value ends in at part of the light */
+/* the lit squares: whole rows, then the row the value ends in, as bright as it is full */
 .columns li::before,
 .columns li::after {
   content: '';
@@ -983,14 +693,10 @@ html.js:not(.stills) .moves {
   height: var(--pitch);
   opacity: calc(0.35 + 0.65 * var(--rest));
 }
-.columns li span,
-.columns li b {
+.columns li :is(span, b) {
   position: absolute;
   left: 50%;
   z-index: 1;
-  color: var(--ink);
-  font-size: var(--t-info);
-  line-height: 1.3;
   transform: translateX(-50%);
 }
 .columns li span {
@@ -1000,7 +706,6 @@ html.js:not(.stills) .moves {
   bottom: calc((var(--cells) + 1) * var(--pitch) + 0.25rem);
   padding: 0 0.1875rem;
   background: var(--field);
-  color: var(--ink-hi);
   visibility: hidden;
 }
 /* the last value ends with its column, so that it stays on the page */
@@ -1037,7 +742,7 @@ html.js:not(.stills) .moves {
   }
 }
 
-/* the railway map: a company is four squares, and lines join the companies of one group */
+/* The railway map: a company is four squares, and lines join the companies of one group */
 #railway-plot svg {
   display: block;
   width: min(100%, 31rem, 58vh);
@@ -1056,7 +761,7 @@ html.js:not(.stills) .moves {
 #railway-plot .hub {
   fill: var(--accent-mid);
 }
-/* two companies that stand close keep a gap between them */
+/* keeps two companies that are close apart */
 #railway-plot .gap {
   fill: var(--field);
 }
@@ -1069,34 +774,11 @@ html.js:not(.stills) .moves {
   }
 }
 
-/* the chess position: the pieces are drawn in squares too, White's lit */
-.board svg {
-  display: block;
-  width: min(100%, 30rem, 62vh);
-}
-.board .light {
-  fill: #2a2f38;
-}
-.board .dark {
-  fill: var(--well);
-}
-.board .white {
-  fill: var(--sq-bright);
-}
-.board .black {
-  fill: color-mix(in oklab, var(--accent) 84%, black);
-}
-.board .names text {
-  fill: var(--ink-dim);
-  font-size: 3px;
-  text-anchor: middle;
-}
-
-/* the disc browser: silver towers in fog of the chosen disc's color, and the shelves over them */
+/* The disc browser (js/demos/discs.js): three shelves of discs over a tray with the name of the chosen
+   one. Behind them the script draws silver towers in fog of that disc's color */
 .machine {
   position: relative;
   isolation: isolate;
-  display: grid;
   overflow: hidden;
   border: 1px solid var(--fog);
   border-radius: 6px;
@@ -1129,9 +811,7 @@ html.js:not(.stills) .moves {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 0.25rem;
-  padding: 0;
-  margin: 0 0 0.5rem;
-  list-style: none;
+  margin-bottom: 0.5rem;
 }
 .rack-h {
   color: #aab2bf;
@@ -1140,23 +820,26 @@ html.js:not(.stills) .moves {
   display: grid;
   place-items: center;
   padding: 0.375rem;
-  -webkit-tap-highlight-color: transparent;
 }
 .disc:focus-visible {
   outline: none;
 }
-/* a disc: the project's own art printed on black, a rim that catches the light, the hub's hole */
+.disc.on {
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--accent) 13%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* a disc: the project's art on black, a colored rim, and a hole in the middle */
 .face {
   position: relative;
   width: min(100%, 6.25rem, 11vh);
   aspect-ratio: 1;
-  border-radius: 50%;
   overflow: hidden;
+  border-radius: 50%;
   background: #05060a;
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.16),
     0 6px 14px rgb(0 0 0 / 0.55);
-  -webkit-mask: radial-gradient(circle, transparent 0 7%, #000 calc(7% + 0.75px));
   mask: radial-gradient(circle, transparent 0 7%, #000 calc(7% + 0.75px));
 }
 .face img {
@@ -1177,7 +860,7 @@ html.js:not(.stills) .moves {
   z-index: 1;
   border: 3px solid color-mix(in oklab, var(--accent) 70%, #05060a);
 }
-/* the clear ring round the hub, and two glints */
+/* the clear ring around the hole, and two glints */
 .face::after {
   background:
     radial-gradient(circle, #1b1f28 0 15%, rgb(255 255 255 / 0.32) 15.5% 16.5%, transparent 17%),
@@ -1190,22 +873,19 @@ html.js:not(.stills) .moves {
       transparent 66%
     );
 }
-.disc.on {
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--accent) 13%, transparent);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-/* thirty-six pictures to a turn, as the discs on the desktop have */
-.disc.on .face {
-  animation: disc-spin 2.4s steps(36) infinite;
+@media (prefers-reduced-motion: no-preference) {
+  /* 36 pictures to a turn, as the discs on the desktop have */
+  .disc.on .face {
+    animation: disc-spin 2.4s steps(36) infinite;
+  }
+  .disc.loads .face {
+    animation: disc-load 0.52s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+  }
 }
 @keyframes disc-spin {
   to {
     rotate: 1turn;
   }
-}
-.disc.loads .face {
-  animation: disc-load 0.52s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
 }
 @keyframes disc-load {
   30% {
@@ -1234,7 +914,6 @@ html.js:not(.stills) .moves {
 }
 .tray-line {
   grid-column: 1;
-  color: #d5dae2;
 }
 .tray-keys {
   grid-area: 1 / 2 / 3 / 3;
@@ -1242,11 +921,10 @@ html.js:not(.stills) .moves {
   color: #aab2bf;
 }
 .tray-keys kbd {
-  color: #e9eef5;
+  color: var(--ink-hi);
   font: inherit;
 }
-.tray-keys kbd + kbd,
-.tray-keys kbd:last-of-type {
+.tray-keys kbd + kbd {
   margin-left: 0.75rem;
 }
 .for-touch {
@@ -1275,26 +953,262 @@ html.js:not(.stills) .moves {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .disc.on .face,
-  .disc.loads .face {
-    animation: none;
+
+/* The chess position; the pieces are drawn in squares too, and White is lit */
+.board svg {
+  display: block;
+  width: min(100%, 30rem, 62vh);
+}
+.board .light {
+  fill: #2a2f38;
+}
+.board .dark {
+  fill: #14151a;
+}
+.board .white {
+  fill: var(--sq-bright);
+}
+.board .black {
+  fill: color-mix(in oklab, var(--accent) 84%, black);
+}
+.board .names text {
+  fill: var(--ink-dim);
+  font-size: 3px;
+  text-anchor: middle;
+}
+
+/* The paper's results (js/demos/results.js): each bar is a column of squares, --pitch from one row to the
+   next */
+.results {
+  --pitch: 6px;
+  margin-top: 3rem;
+  scroll-margin-top: 1.5rem;
+}
+.results .fig-h {
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--fog-low);
+}
+.results figure {
+  margin-top: 0.75rem;
+}
+.results:not(.ready) :is(.res-tabs, .res-legend, .res-plots) {
+  visibility: hidden;
+}
+.res-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.res-panel {
+  margin-top: 1.25rem;
+}
+/* the words of every view share one cell, so that nothing moves when the view changes */
+.res-finding,
+.res-note {
+  display: grid;
+}
+:is(.res-finding, .res-note) p {
+  grid-area: 1 / 1;
+}
+:is(.res-finding, .res-note) p:not(.on) {
+  visibility: hidden;
+}
+.res-finding p {
+  max-width: 36em;
+  color: var(--ink-hi);
+  font-size: 1.1875rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.res-finding span {
+  display: block;
+}
+.res-chart {
+  position: relative;
+  margin-top: 1.25rem;
+}
+.res-legend {
+  display: flex;
+  gap: 1.75rem;
+  font-size: var(--t-info);
+  line-height: 1rem;
+}
+/* the script draws the bars in the colors of these keys, and the unlit squares in that of .res-tick */
+.res-key {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--accent);
+}
+.res-key + .res-key {
+  color: var(--sq-mid);
+}
+.res-key span {
+  color: var(--ink);
+}
+.res-key canvas {
+  width: calc(3 * var(--pitch));
+  height: calc(2 * var(--pitch));
+}
+.res-plots {
+  display: grid;
+  gap: 0.5rem 3.5rem;
+  max-width: 44rem;
+}
+.res-plot {
+  position: relative;
+  min-width: 0;
+  margin: 3.25rem 0 3rem 2.25rem;
+}
+.res-plot canvas {
+  display: block;
+  width: 100%;
+  height: calc(40 * var(--pitch));
+}
+.res-plot > span {
+  position: absolute;
+  font-size: var(--t-info);
+  line-height: 14px;
+  white-space: nowrap;
+}
+.res-measure {
+  left: -2.25rem;
+  bottom: calc(100% + 1.75rem);
+  color: var(--ink-dim);
+}
+.res-tick {
+  left: -2.25rem;
+  color: var(--ink-dim);
+  transform: translateY(-50%);
+}
+.res-value {
+  bottom: 100%;
+  color: var(--ink-hi);
+}
+.res-group {
+  top: calc(100% + 0.75rem);
+  text-align: center;
+  transform: translateX(-50%);
+}
+.res-count {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--ink-dim);
+}
+/* the numbers in a table: for screen readers, and in place of the chart until the script has run */
+.res-table:not(.sr-only) {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.res-table table {
+  border-collapse: collapse;
+  font-size: var(--t-info);
+}
+.res-table caption {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.res-table :is(th, td) {
+  padding: 0.625rem 1.5rem 0.625rem 0;
+  border-bottom: 1px solid var(--fog-low);
+  font-weight: 400;
+  text-align: left;
+}
+.res-table td {
+  color: var(--ink-hi);
+}
+.res-note,
+.results figcaption {
+  color: var(--ink-dim);
+  font-size: var(--t-info);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.results figcaption {
+  margin-top: 0.25rem;
+}
+/* in a wide window the words stand beside the chart */
+@media (width >= 1025px) and (aspect-ratio >= 1) {
+  .res-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--column-gap);
+  }
+  .res-chart {
+    grid-area: 1 / 2 / 3 / 3;
+    margin-top: 0;
+  }
+  .res-finding p {
+    font-size: 1.375rem;
+  }
+  .res-note {
+    align-self: start;
+    margin-top: 1.25rem;
   }
 }
 
-/* without scripting a figure shows its words and stills, never a control that cannot answer */
-@media (scripting: none) {
-  .track,
-  .hold,
-  .reel video,
-  .xray,
-  .cmd,
-  .drive-cap,
-  .lamp,
-  .res-tabs,
-  .res-legend,
-  .res-plots,
-  .search figure {
-    display: none;
+/* The alert that answers the dial, before the hidden game opens (js/codec.js) */
+.mgs-alert {
+  position: fixed;
+  top: 16vh;
+  left: 50%;
+  z-index: 3000;
+  padding: 0.1em 0.35em;
+  border: 3px solid var(--ink-hi);
+  background: var(--void);
+  color: var(--ink-hi);
+  font:
+    700 8rem/1 'Share Tech Mono',
+    ui-monospace,
+    monospace;
+  translate: -50%;
+  pointer-events: none;
+}
+@media (width < 720px) {
+  .mgs-alert {
+    font-size: 5rem;
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mgs-alert {
+    animation:
+      alert-pop 0.15s ease-out,
+      alert-fade 0.4s ease-in 1.1s forwards;
+  }
+}
+@keyframes alert-pop {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+@keyframes alert-fade {
+  to {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+}
+
+/* Without scripts a figure shows its words and stills, and no control that cannot answer */
+html:not(.js)
+  :is(
+    .reel video,
+    .hold,
+    .search figure,
+    .xray,
+    .cmd,
+    .drive-cap,
+    .track,
+    .tray-keys,
+    .res-tabs,
+    .res-legend,
+    .res-plots
+  ),
+html:not(.js) .step::after {
+  display: none;
+}
+html:not(.js) .steps {
+  display: block;
 }

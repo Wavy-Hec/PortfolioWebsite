@@ -1,14 +1,14 @@
-/* Pictures of the art (tools/make-stills.js): the entries of Experience and Research always have
-   theirs, and the rest show where the art cannot run (html.stills) or without scripting */
+/* Pictures of the art, made by tools/make-stills.js. The entries of Experience and Research always have
+   theirs; the others are for a browser that cannot run the art (html.stills) or runs no scripts */
 html.js:not(.stills)
   :is(.pool, .slot-art, .lead .entry-art, .stage, .save-art > picture, .range)
   .still,
-.pool > picture:not(.on),
-html.js .save-art.demo > picture {
+html.js .save-art.demo > picture,
+.pool > picture:not(.on) {
   display: none;
 }
 
-/* a pool or a slot holds its whole picture, as large as the box allows */
+/* a picture shows whole, as large as its box allows */
 .pool,
 .slot-art,
 .entry-art {
@@ -21,11 +21,11 @@ html.js .save-art.demo > picture {
   height: 100%;
   object-fit: contain;
 }
-/* beside the type the menu's still lies where the canvas would */
+/* in the menu's left half it is where the canvas would be */
 @media (width >= 900px) and (height >= 420px) and (aspect-ratio > 3 / 4) {
   html.js .pool .still {
-    left: calc(-1 * var(--gutter));
     top: 50%;
+    left: calc(-1 * var(--gutter));
     z-index: -1;
     width: calc(100% + var(--gutter) + var(--column-gap));
     max-width: none;
@@ -33,50 +33,45 @@ html.js .save-art.demo > picture {
     translate: 0 -50%;
   }
 }
-/* an entry's is 24 px wider than its box all round, for the glow to die away in; on a wide screen
-   the box is 232 px by 192, which leaves every square whole. Its moving picture lies in its place
-   (js/art/entries.js) */
+
+/* an entry's picture reaches 24 px past its box on every side, for the glow to fade out in. At full size
+   the box is 232 x 192 px, which keeps every square whole. js/art/entries.js puts a moving picture in
+   its place */
 :is(.entry, .paper) > .entry-art .still {
   inset: -12.5% -10.345%;
   width: 120.69%;
   max-width: none;
   height: 125%;
 }
-.entry-art .moving {
-  position: absolute;
-  visibility: hidden;
-}
-.entry-art.live .moving {
-  visibility: visible;
-}
-.entry-art.live .still {
-  visibility: hidden;
-}
 :is(.entry, .paper) > .entry-art :is(.still, .moving) {
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
-    linear-gradient(transparent, #000 10%, #000 90%, transparent);
-  -webkit-mask-composite: source-in;
   mask-image:
     linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
     linear-gradient(transparent, #000 10%, #000 90%, transparent);
   mask-composite: intersect;
 }
-.save-art > picture .still {
-  width: 100%;
-  height: auto;
+.entry-art .moving {
+  position: absolute;
 }
-/* the summit stands where the art has it */
+.entry-art.live .still,
+.entry-art:not(.live) .moving {
+  visibility: hidden;
+}
+
+/* keeps the summit where the art has it */
 .range .still {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 62% 100%;
 }
+
+.save-art > picture .still {
+  width: 100%;
+}
+/* a project with footage keeps its picture too */
 @media (width < 1025px) {
   html.stills .save-art:not(.demo) {
     display: flex;
-    flex-direction: column;
   }
 }
 html.stills .save-art > picture {
@@ -88,31 +83,28 @@ html.stills .save-art > picture .still {
   object-fit: contain;
 }
 
-/* a phone's stills reach the window's edges and fade out behind the words */
-html.stills .stage {
-  background: var(--field);
-}
+/* on a phone a picture reaches the edges of the window, and fades out behind the words */
 @media (width < 720px) {
-  html.stills .save-art:not(.demo) {
-    position: relative;
-  }
   html.stills :is(.pool, .stage, .save-art > picture) .still {
     position: absolute;
-    z-index: -1;
     top: 0;
     left: calc(-1 * var(--gutter));
+    z-index: -1;
     width: calc(100% + 2 * var(--gutter));
     max-width: none;
     height: calc(100% + 1.5rem);
     object-fit: cover;
     object-position: 50% 100%;
-    -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
     mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
   }
 }
+/* hides the list, which scrolls under it */
+html.stills .stage {
+  background: var(--field);
+}
 
-/* a missing still leaves no empty box */
+/* no empty box where a picture fails to load (.bare, from js/art/stage.js) */
 html.stills :is(.pool, .stage, .save-art).bare,
-html.stills:has(section.screen:not([hidden]) :is(.stage, .save-art).bare) .count {
+html.stills:has([data-route]:not([hidden]) :is(.stage, .save-art).bare) .count {
   display: none;
 }
