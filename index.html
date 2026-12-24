@@ -6,7 +6,7 @@
   <script type="importmap">
     {
       "imports": {
-        "./js/announce.js": "./js/announce.js?v=90887b24",
+        "./js/announce.js": "./js/announce.js?v=6003219c",
         "./js/art/actors.js": "./js/art/actors.js?v=4b904662",
         "./js/art/blue-noise.js": "./js/art/blue-noise.js?v=01f6a806",
         "./js/art/camera.js": "./js/art/camera.js?v=00ccd468",
@@ -27,7 +27,10 @@
         "./js/art/stills.js": "./js/art/stills.js?v=b4077c7d",
         "./js/art/towers.js": "./js/art/towers.js?v=86d0af12",
         "./js/art/trial.js": "./js/art/trial.js?v=70a50f04",
-        "./js/codec.js": "./js/codec.js?v=82c24796",
+        "./js/bands.js": "./js/bands.js?v=50128bb5",
+        "./js/codec.js": "./js/codec.js?v=cec77340",
+        "./js/copy-email.js": "./js/copy-email.js?v=c6478bd0",
+        "./js/count.js": "./js/count.js?v=f0b6df90",
         "./js/demos/clips.js": "./js/demos/clips.js?v=99651289",
         "./js/demos/discs.js": "./js/demos/discs.js?v=e09b3869",
         "./js/demos/drive.js": "./js/demos/drive.js?v=5387fe48",
@@ -47,14 +50,15 @@
         "./js/demos/flowcount/random.js": "./js/demos/flowcount/random.js?v=246cdc42",
         "./js/demos/flowcount/tracker.js": "./js/demos/flowcount/tracker.js?v=b5431b1a",
         "./js/demos/flowcount/traffic.js": "./js/demos/flowcount/traffic.js?v=00fe2c73",
-        "./js/demos/load.js": "./js/demos/load.js?v=209893f8",
+        "./js/demos/load.js": "./js/demos/load.js?v=45d7d9de",
         "./js/demos/moves.js": "./js/demos/moves.js?v=8ce44334",
         "./js/demos/results.js": "./js/demos/results.js?v=af9de06d",
         "./js/demos/search.js": "./js/demos/search.js?v=5caca140",
         "./js/demos/search/plan.js": "./js/demos/search/plan.js?v=4f7829ad",
         "./js/demos/search/robots.js": "./js/demos/search/robots.js?v=9d1572c2",
         "./js/demos/search/room.js": "./js/demos/search/room.js?v=f8704df7",
-        "./js/frames.js": "./js/frames.js?v=7f4582da",
+        "./js/dom.js": "./js/dom.js?v=a97411ab",
+        "./js/frames.js": "./js/frames.js?v=d4240d5d",
         "./js/game/alarm.js": "./js/game/alarm.js?v=872f76b7",
         "./js/game/best-times.js": "./js/game/best-times.js?v=0e573071",
         "./js/game/call.js": "./js/game/call.js?v=1d9a6146",
@@ -78,10 +82,17 @@
         "./js/game/sprites.js": "./js/game/sprites.js?v=76bda8c3",
         "./js/game/state.js": "./js/game/state.js?v=4f27e086",
         "./js/game/walls.js": "./js/game/walls.js?v=2a0cde9b",
-        "./js/main.js": "./js/main.js?v=1c3565b2",
+        "./js/hover.js": "./js/hover.js?v=f2cc9875",
+        "./js/keys.js": "./js/keys.js?v=8a5c3590",
+        "./js/lists.js": "./js/lists.js?v=2d01bea3",
+        "./js/main.js": "./js/main.js?v=0ea717e4",
         "./js/math.js": "./js/math.js?v=6ce9c24e",
-        "./js/resume.js": "./js/resume.js?v=e5d1532e",
-        "./js/screens.js": "./js/screens.js?v=1a97e861",
+        "./js/panels.js": "./js/panels.js?v=ea8a7627",
+        "./js/press.js": "./js/press.js?v=1b862fcd",
+        "./js/reading-line.js": "./js/reading-line.js?v=49afd8f0",
+        "./js/resume.js": "./js/resume.js?v=b686b47f",
+        "./js/routes.js": "./js/routes.js?v=ce1f8edf",
+        "./js/screens.js": "./js/screens.js?v=72fd6c9a",
         "./media/solids.bin": "./media/solids.bin?v=1537155a"
       }
     }
@@ -108,7 +119,6 @@
     <link rel="modulepreload" href="js/art/stills.js?v=b4077c7d">
     <link rel="modulepreload" href="js/art/towers.js?v=86d0af12">
     <link rel="modulepreload" href="js/art/trial.js?v=70a50f04">
-    <link rel="modulepreload" href="js/frames.js?v=7f4582da">
     <link rel="modulepreload" href="js/math.js?v=6ce9c24e">
     <link rel="preload" as="fetch" href="media/solids.bin?v=1537155a" crossorigin>
   </template>
@@ -204,12 +214,24 @@
   <link rel="stylesheet" href="css/pages.css?v=8861e090">
   <link rel="stylesheet" href="css/demos.css?v=a0c969e1">
   <link rel="stylesheet" href="css/stills.css?v=ef38e893">
-  <link rel="modulepreload" href="js/codec.js?v=82c24796">
-  <link rel="modulepreload" href="js/announce.js?v=90887b24">
-  <link rel="modulepreload" href="js/demos/load.js?v=209893f8">
-  <link rel="modulepreload" href="js/resume.js?v=e5d1532e">
-  <link rel="modulepreload" href="js/screens.js?v=1a97e861">
-  <script type="module" src="js/main.js?v=1c3565b2"></script>
+  <link rel="modulepreload" href="js/bands.js?v=50128bb5">
+  <link rel="modulepreload" href="js/dom.js?v=a97411ab">
+  <link rel="modulepreload" href="js/frames.js?v=d4240d5d">
+  <link rel="modulepreload" href="js/lists.js?v=2d01bea3">
+  <link rel="modulepreload" href="js/panels.js?v=ea8a7627">
+  <link rel="modulepreload" href="js/routes.js?v=ce1f8edf">
+  <link rel="modulepreload" href="js/screens.js?v=72fd6c9a">
+  <link rel="modulepreload" href="js/codec.js?v=cec77340">
+  <link rel="modulepreload" href="js/announce.js?v=6003219c">
+  <link rel="modulepreload" href="js/copy-email.js?v=c6478bd0">
+  <link rel="modulepreload" href="js/count.js?v=f0b6df90">
+  <link rel="modulepreload" href="js/demos/load.js?v=45d7d9de">
+  <link rel="modulepreload" href="js/hover.js?v=f2cc9875">
+  <link rel="modulepreload" href="js/keys.js?v=8a5c3590">
+  <link rel="modulepreload" href="js/reading-line.js?v=49afd8f0">
+  <link rel="modulepreload" href="js/press.js?v=1b862fcd">
+  <link rel="modulepreload" href="js/resume.js?v=b686b47f">
+  <script type="module" src="js/main.js?v=0ea717e4"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",

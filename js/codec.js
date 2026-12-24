@@ -1,27 +1,21 @@
-// The way into the hidden game: 140.85, clicked or typed, or the Konami code rings the codec, and
-// the game is fetched while it rings.
+// The way into the hidden game: 140.85, clicked or typed, or the Konami code rings the codec.
 import { announce } from './announce.js';
+import { make } from './dom.js';
+import { headingOf } from './routes.js';
+import { currentRoute } from './screens.js';
 
 const FREQUENCY = '140.85';
-const KONAMI = [
-  'ArrowUp',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'ArrowLeft',
-  'ArrowRight',
-  'b',
-  'a',
-];
+const KONAMI =
+  'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a'.split(' ');
+
 const dial = document.getElementById('codec-launch');
 let audio = null;
-let launching = false;
 let launchTimer = 0;
+let konamiIndex = 0;
+let typed = '';
 
 function ring() {
-  audio = audio || new AudioContext();
+  audio ??= new AudioContext();
   audio.resume();
   const start = audio.currentTime;
   [0, 0.12, 0.32, 0.44].forEach((offset, i) => {
@@ -38,32 +32,28 @@ function ring() {
   });
 }
 
-function finishLaunch() {
-  launching = false;
+function endLaunch() {
   clearTimeout(launchTimer);
+  launchTimer = 0;
 }
 
 async function openGame() {
   try {
-    const { openGame: open } = await import('./game/game.js');
-    open();
+    const game = await import('./game/game.js');
+    game.openGame();
   } catch {
-    finishLaunch();
+    endLaunch();
     announce('Codec link failed. Reload the page to try again.');
   }
 }
 
 function launchGame() {
-  if (launching || document.body.classList.contains('game-open')) return;
-  launching = true;
+  if (launchTimer || document.body.classList.contains('game-open')) return;
   // a stalled fetch frees the dial after ten seconds
-  launchTimer = setTimeout(finishLaunch, 10000);
+  launchTimer = setTimeout(endLaunch, 10000);
 
-  const mark = document.createElement('div');
-  mark.className = 'mgs-alert';
-  mark.textContent = '!';
-  mark.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(mark);
+  const mark = make('div', { className: 'mgs-alert', ariaHidden: 'true' }, '!');
+  document.body.append(mark);
   setTimeout(() => mark.remove(), 1600);
 
   announce('Incoming codec call. Opening the game.');
@@ -72,32 +62,33 @@ function launchGame() {
   ring();
 }
 
-addEventListener('gameopen', finishLaunch);
-addEventListener('gameclose', () => announce(''));
 dial.addEventListener('click', launchGame);
+addEventListener('gameopen', endLaunch);
+addEventListener('gameclose', () => {
+  announce('');
+  // the game has given the focus back by then; if nothing had it, the screen's heading takes it
+  setTimeout(() => {
+    if (document.activeElement.closest('.band, main')) return;
+    headingOf(currentRoute()).focus({ preventScroll: true });
+  });
+});
 
-let konamiIndex = 0;
-let typed = '';
-document.addEventListener('keydown', e => {
-  if (e.target.matches('input, textarea, [contenteditable]')) {
+document.addEventListener('keydown', ({ key, target }) => {
+  if (target.matches('input, textarea, [contenteditable]')) {
     konamiIndex = 0;
     return;
   }
 
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (key === KONAMI[konamiIndex]) konamiIndex++;
-  else konamiIndex = key === KONAMI[0] ? 1 : 0;
-  if (konamiIndex === KONAMI.length) {
-    konamiIndex = 0;
-    launchGame();
-  }
+  const letter = key.length === 1;
+  const pressed = letter ? key.toLowerCase() : key;
+  if (pressed === KONAMI[konamiIndex]) konamiIndex++;
+  else konamiIndex = pressed === KONAMI[0] ? 1 : 0;
+  if (konamiIndex === KONAMI.length) launchGame();
 
-  if (e.key.length !== 1) return;
-  typed = (typed + e.key).slice(-FREQUENCY.length);
-  if (typed === FREQUENCY) {
-    typed = '';
-    dial.classList.add('dialed');
-    setTimeout(() => dial.classList.remove('dialed'), 1300);
-    launchGame();
-  }
+  if (!letter) return;
+  typed = (typed + key).slice(-FREQUENCY.length);
+  if (typed !== FREQUENCY) return;
+  dial.classList.add('dialed');
+  setTimeout(() => dial.classList.remove('dialed'), 1300);
+  launchGame();
 });

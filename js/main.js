@@ -1,13 +1,20 @@
 // Everything the page runs. The words come first: the art starts once they are on the screen, or at
 // once on a first visit, whose startup film needs it.
+import './bands.js';
 import './codec.js';
+import './copy-email.js';
+import './count.js';
 import './demos/load.js';
+import { reducedMotion } from './frames.js';
+import './hover.js';
+import './keys.js';
+import './press.js';
+import './reading-line.js';
 import './resume.js';
-import { currentRoute, on } from './screens.js';
+import { currentRoute, land, on } from './screens.js';
 
 const root = document.documentElement;
-// the résumé alone has no art
-const PICTURED = /^(?!resume$)/;
+const ROUTES_WITH_ART = /^(?!resume$)/;
 
 function loadArt() {
   // its files side by side, not each once another has named it
@@ -16,12 +23,7 @@ function loadArt() {
   Promise.all([stage, import('./art/entries.js')]).catch(() => root.classList.add('stills'));
 }
 
-// some browsers report no first contentful paint; the next frame stands in for it
 function afterFirstPaint(then) {
-  if (!(PerformanceObserver.supportedEntryTypes || []).includes('paint')) {
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(then)));
-    return;
-  }
   const painted = new PerformanceObserver(list => {
     if (!list.getEntriesByName('first-contentful-paint').length) return;
     painted.disconnect();
@@ -30,6 +32,17 @@ function afterFirstPaint(then) {
   painted.observe({ type: 'paint', buffered: true });
 }
 
-on('enter', PICTURED, loadArt);
+// css/console.css draws its squares in whole device pixels
+function measurePixel() {
+  root.style.setProperty('--dpx', 1 / devicePixelRatio + 'px');
+  const ratio = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+  ratio.addEventListener('change', measurePixel, { once: true });
+}
+
+measurePixel();
+if (reducedMotion.matches) root.style.setProperty('--select-ms', '0ms');
+land();
+
+on('enter', ROUTES_WITH_ART, loadArt);
 if (root.classList.contains('boot')) loadArt();
-else if (PICTURED.test(currentRoute())) afterFirstPaint(loadArt);
+else if (ROUTES_WITH_ART.test(currentRoute())) afterFirstPaint(loadArt);
