@@ -33,7 +33,7 @@
       }
     }
   </script>
-  <!-- the art's files, for js/main.js to ask for together once a screen needs them -->
+  <!-- js/main.js adds these links to the page when a screen first needs the art -->
   <template id="art-files">
     <link rel="modulepreload" href="js/art/entries.js?v=7d58af90">
     <link rel="modulepreload" href="js/art/lattice.js?v=85ea1472">
@@ -51,15 +51,14 @@
       const root = document.documentElement;
       root.classList.add('js');
 
-      // the first paint lays out the one screen the address asks for, as js/screens.js finds it:
-      // the screen holding that id, or once the screens are all in, the nearest route above it or
-      // the menu. js/screens.js takes this rule away once it shows that screen, and if it never
-      // comes the page reads whole
+      // Until js/screens.js runs, a style rule hides every screen except the one in the address, so
+      // that nothing else flashes up first. An unknown project falls back to Projects and any other
+      // unknown address to the menu, but only once .band.bottom, the end of the page, has arrived.
       let asked = '';
       try {
         asked = decodeURIComponent(location.hash.slice(1).split('?')[0]).toLowerCase();
       } catch {
-        // an address that does not decode asks for the menu
+        // a malformed address opens the menu
       }
       const id = `#${CSS.escape(asked)}`;
       const shown = [asked ? `:has(${id})` : '[data-route=""]'];
@@ -74,17 +73,18 @@
       only.id = 'first-paint';
       only.textContent = `section.screen:not(${shown.join(', ')}) { display: none !important; }`;
       document.head.append(only);
+      // if the scripts never load, the whole page can be read
       setTimeout(() => only.remove(), 4000);
 
-      // the startup (js/art/startup.js) plays on a landing at the home address from elsewhere, once in
-      // seven days, where motion is welcome and the visit can be remembered
+      // The startup film (js/art/startup.js) plays when someone arrives at the home address from
+      // another site, at most once a week, and never with reduced motion.
       const fromHere = document.referrer && new URL(document.referrer).origin === location.origin;
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (asked || fromHere || reduced) return;
-      const WEEK_MS = 604800000;
+      const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
       try {
         const stored = localStorage.getItem('startup-seen');
-        // a store that reads but keeps no write would play the film on every visit
+        // where storage can be read but not written, the film would play on every visit
         localStorage.setItem('startup-seen', stored ?? '0');
         if (stored === null) localStorage.removeItem('startup-seen');
         if (Date.now() - Number(stored) < WEEK_MS) return;
@@ -92,9 +92,8 @@
         return;
       }
       root.classList.add('boot');
-      // the art it plays in loads at once
       document.head.append(document.getElementById('art-files').content);
-      // its first frame is due 300 ms after the page's first paint, or the visit goes to the menu
+      // skip the film unless its first frame is ready within 300 ms of the page's first paint
       let drawn = false;
       addEventListener('startupdrawn', () => (drawn = true), { once: true });
       requestAnimationFrame(() =>
@@ -107,7 +106,7 @@
     })();
   </script>
   <meta name="theme-color" content="#000000">
-  <!-- the page is dark already: Dark Reader leaves its colors alone -->
+  <!-- the page is already dark, so the Dark Reader extension should leave it alone -->
   <meta name="darkreader-lock">
   <title>Hector Lugo III — Machine Learning Researcher</title>
   <meta name="description" content="M.S. in Computer Science, UTRGV. Reinforcement learning and vision: legged robots, multi-camera video with AFRL and UT Austin, smart-grid signals at INL.">
