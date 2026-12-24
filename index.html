@@ -368,7 +368,7 @@
             <a class="tile" href="#work/microduck" data-slug="microduck" data-object="microduck" data-close="microduck-small">
               <span class="tile-art"><img class="still" src="img/stills/work-microduck.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="tile-title">Microduck Walking</span>
-              <span class="tile-line">Teaching a 25&nbsp;cm robot duck to walk on two legs.</span>
+              <span class="tile-line">Teaching a 25&nbsp;cm robot duck to walk, and to start slowly.</span>
             </a>
           </div>
         </section>
@@ -677,14 +677,15 @@
     <section class="screen" data-route="work/microduck" data-object="microduck" aria-labelledby="work/microduck">
       <div class="project-text">
         <h2 class="screen-title" id="work/microduck" tabindex="-1">Microduck Walking</h2>
-        <p class="project-line">Teaching a 25&nbsp;cm robot duck to walk on two legs.</p>
+        <p class="project-line">Teaching a 25&nbsp;cm robot duck to walk, and to start slowly.</p>
         <p class="project-links">
+          <a class="button primary control" href="https://github.com/Wavy-Hec/microduck-training" rel="noopener">Code<span class="sr-only">: Microduck</span></a>
           <a class="button control" href="https://github.com/pollen-robotics/microduck" rel="noopener">About the robot</a>
         </p>
         <ul class="points">
-          <li>Microduck is a small robot from Hugging Face and Pollen Robotics. Its walking policy reads <b>61</b> numbers and sets <b>14</b> joints, <b>50</b> times a second.</li>
-          <li>One script sets up the PC, then trains, resumes, plays back and exports the policy.</li>
-          <li>Next is the first full run: <b>4,096</b> ducks learning at once on my own GPU.</li>
+          <li>Microduck is a small robot from Hugging Face and Pollen Robotics. Its walking policy reads <b>65</b> numbers and sets <b>15</b> joints, <b>50</b> times a second.</li>
+          <li>It has trouble starting slowly. Told to walk at <b>0.15&nbsp;m/s</b>, a duck that just stands there still earns <b>80%</b> of its reward for speed.</li>
+          <li>I added a reward for slow starts, and a test that lines up <b>64</b> ducks at each of seven speeds. Next are the full training runs on my own GPU.</li>
         </ul>
         <dl class="project-facts">
           <div><dt>Year</dt><dd>2026, in progress</dd></div>
