@@ -1,7 +1,7 @@
 /* The demos: FlowCount's plate, the footage, the paper's results, the two sketches, the disc browser
    and the hidden game's alert */
 
-/* FlowCount's plate (js/sumi-track.js) draws its own ground; its box holds its place until then */
+/* FlowCount's plate (js/demos/flowcount.js) draws its own ground; its box holds its place until then */
 .track {
   display: flex;
   flex-wrap: wrap;
@@ -31,7 +31,7 @@
 .track.live figcaption {
   visibility: visible;
 }
-/* the plate comes up as the art's object leaves its box, in the same 150 ms (js/console-art.js) */
+/* the plate comes up as the art's object leaves its box, in the same 150 ms (js/art/stage.js) */
 .track canvas {
   opacity: 0;
 }
@@ -72,7 +72,7 @@
   }
 }
 
-/* the alert that answers the dial, before the hidden game opens (js/sumi.js) */
+/* the alert that answers the dial, before the hidden game opens (js/codec.js) */
 .mgs-alert {
   position: fixed;
   top: 16vh;
@@ -253,7 +253,7 @@
   }
 }
 
-/* the paper's results (js/sumi-results.js): each bar a column of squares, a cell to a row */
+/* the paper's results (js/demos/results.js): each bar a column of squares, a cell to a row */
 .results {
   --pitch: 6px;
   margin-top: 3rem;
@@ -401,7 +401,7 @@ html.js:not(.stills) .moves {
   font-size: var(--t-info);
   line-height: 1rem;
 }
-/* js/sumi-results.js draws the bars in the keys' colors */
+/* js/demos/results.js draws the bars in the keys' colors */
 .res-key {
   display: flex;
   align-items: center;
@@ -519,7 +519,7 @@ html.js:not(.stills) .moves {
   }
 }
 
-/* the search sketch (js/sumi-search.js): three plans of one room */
+/* the search sketch (js/demos/search.js): three plans of one room */
 .search {
   color: var(--ink-hi);
   scroll-margin-top: 1.5rem;
@@ -630,7 +630,7 @@ html.js:not(.stills) .moves {
   }
 }
 
-/* the Go2 sketch (js/sumi-xray.js): the robot, the two commands it takes, and what answers them */
+/* the Go2 sketch (js/demos/drive.js): the robot, the two commands it takes, and what answers them */
 .drive {
   display: grid;
   gap: 1.75rem var(--column-gap);

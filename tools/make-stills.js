@@ -1,18 +1,16 @@
-// Renders img/stills/ through the site's own art (js/lattice.js), at rest as reduced motion leaves
+// Renders img/stills/ through the site's own art (js/art/lattice.js), at rest as reduced motion leaves
 // it and at twice the pixels: the menu with each section chosen and every project, at a desktop's
 // width and at a phone's, the objects beside Experience's entries and Research's papers, and the
 // range at the foot of About. The page always shows the entries' and has the projects' for the labels of its small discs; the rest
 // show where the art cannot run.
 //
 //   node tools/make-stills.js      (Node 22; Playwright and its Chromium: npm install playwright)
-'use strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { chromium } from 'playwright';
 
-const fs = require('fs');
-const path = require('path');
-const zlib = require('zlib');
-const { chromium } = require('playwright');
-
-const SITE = path.join(__dirname, '..');
+const SITE = path.join(import.meta.dirname, '..');
 const OUT = path.join(SITE, 'img', 'stills');
 const DPR = 2;
 // the widths the stills are shown at: a laptop's, and a phone's under its browser's bars
@@ -50,27 +48,13 @@ function forceArt() {
     });
   };
   addEventListener('framesslow', event => event.stopImmediatePropagation(), true);
+  // an object is drawn once the art's programs are linked and its mesh is in
   window.objectsDrawn = 0;
-  let lattice;
-  Object.defineProperty(window, 'LATTICE', {
-    configurable: true,
-    get: () => lattice,
-    set(value) {
-      lattice = {
-        ...value,
-        create(canvas) {
-          const made = value.create(canvas);
-          const frame = made.frame;
-          made.frame = scene => {
-            frame(scene);
-            if (scene.items.length) window.objectsDrawn++;
-          };
-          made.ready.then(() => (window.linked = true));
-          return made;
-        },
-      };
-    },
-  });
+  const { drawElements } = WebGL2RenderingContext.prototype;
+  WebGL2RenderingContext.prototype.drawElements = function (...given) {
+    window.objectsDrawn++;
+    return drawElements.apply(this, given);
+  };
 }
 
 // in the page: the art's pixels in a box of CSS px, as rows of RGB from the top
@@ -240,7 +224,7 @@ async function open(browser, viewport, phone) {
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     // FlowCount's plate would take its object's place, and the fonts come from elsewhere
-    if (url.hostname !== 'localhost' || url.pathname.endsWith('/sumi-track.js')) {
+    if (url.hostname !== 'localhost' || url.pathname.endsWith('/demos/flowcount.js')) {
       return route.abort();
     }
     const file = path.join(SITE, url.pathname === '/' ? 'index.html' : url.pathname);
@@ -252,7 +236,7 @@ async function open(browser, viewport, phone) {
   await context.addInitScript(forceArt);
   const page = await context.newPage();
   await page.goto('http://localhost/index.html');
-  await page.waitForFunction(() => window.linked && window.objectsDrawn);
+  await page.waitForFunction(() => window.objectsDrawn);
   return page;
 }
 
@@ -264,7 +248,7 @@ async function settle(page, act) {
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done))));
 }
 
-const go = (page, route) => settle(page, () => page.evaluate(r => CONSOLE.go(r), route));
+const go = (page, route) => settle(page, () => page.evaluate(r => (location.hash = r), route));
 const press = (page, key) => settle(page, () => page.keyboard.press(key));
 
 const menuStill = route => (route === 'work' ? 'menu' : 'menu-' + route);

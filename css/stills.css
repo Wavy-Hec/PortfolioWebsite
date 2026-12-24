@@ -35,7 +35,7 @@ html.js .save-art.demo > picture {
 }
 /* an entry's is 24 px wider than its box all round, for the glow to die away in; on a wide screen
    the box is 232 px by 192, which leaves every square whole. Its moving picture lies in its place
-   (js/console-entries.js) */
+   (js/art/entries.js) */
 :is(.entry, .paper) > .entry-art .still {
   inset: -12.5% -10.345%;
   width: 120.69%;

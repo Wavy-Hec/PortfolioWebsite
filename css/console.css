@@ -34,7 +34,7 @@
   --column-gap: clamp(2rem, 5.5vw, 5.5rem);
   --side: clamp(18.75rem, 27.5vw, 27.5rem);
 
-  /* 2 x 2 squares in whole device pixels; js/console.js sets --dpx */
+  /* 2 x 2 squares in whole device pixels; js/screens.js sets --dpx */
   --dpx: 1px;
   --square: round(3px, var(--dpx));
   --cell: calc(var(--square) + round(1px, var(--dpx)));
@@ -43,7 +43,7 @@
   --select-ms: 200ms;
 }
 
-/* every object has a color, as a hue, and --tint thins its chroma; js/console-scenes.js lights the
+/* every object has a color, as a hue, and --tint thins its chroma; js/art/scenes.js lights the
    art with the same two. What names no hue here is the plain blue */
 :is([data-object], [data-color]):not([data-object='go2-stand']) {
   --accent: oklch(80% calc(0.135 * var(--tint, 1)) var(--hue));
@@ -426,7 +426,7 @@ main {
   scrollbar-color: var(--fog) transparent;
   scrollbar-width: thin;
 }
-/* js/console-art.js sizes it */
+/* js/art/stage.js sizes it */
 canvas.lattice {
   left: 0;
   z-index: -1;
@@ -1489,7 +1489,7 @@ html.js .next-save.pressed .slot-title {
   }
 }
 
-/* the startup (js/startup.js), while html.boot is set: the menu and the words of the two bands
+/* the startup (js/art/startup.js), while html.boot is set: the menu and the words of the two bands
    come in together, as the seal glides to its place */
 html.boot section.screen[data-route=''],
 html.boot .band-name .name,

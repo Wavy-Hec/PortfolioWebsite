@@ -12,3 +12,6 @@ _preview*.png
 _full.png
 hermes.png
 Screenshot*.png
+
+# Development dependencies
+node_modules/

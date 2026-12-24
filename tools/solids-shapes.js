@@ -1,26 +1,8 @@
 // The drawings tools/make-solids.js builds: each save's object and the seal as a distance field,
 // below 0 inside and turned to show its designed side to the lens, and how the robots stand. An
-// object that moves is drawn in parts, each with the point and the axis js/motion.js moves it about.
-'use strict';
-
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
-
-const MOTION_FILE = path.join(__dirname, '..', 'js', 'motion.js');
-const { ROBOT_LIGHT, go2Pose, go2Stance, duckPose } = (() => {
-  const window = {};
-  vm.runInNewContext(fs.readFileSync(MOTION_FILE, 'utf8'), { window }, { filename: MOTION_FILE });
-  return window.MOTION;
-})();
-
-const DEG = Math.PI / 180;
-
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-const smoothstep = (from, to, value) => {
-  const t = clamp((value - from) / (to - from), 0, 1);
-  return t * t * (3 - 2 * t);
-};
+// object that moves is drawn in parts, each with the point and the axis js/art/motion.js moves it about.
+import { duckPose, go2Pose, go2Stance } from '../js/art/motion.js';
+import { clamp, DEG, smoothstep } from '../js/math.js';
 
 // half sizes bx, by, bz, edges rounded by r
 function box(x, y, z, bx, by, bz, r) {
@@ -804,7 +786,7 @@ function kit(pitchDeg, stands, parts) {
 }
 
 // each object turned to show its designed side to the lens at yaw 0, from its pitch
-const FIELDS = {
+export const FIELDS = {
   drone: kit(
     60,
     [
@@ -919,11 +901,11 @@ const FIELDS = {
   ),
 };
 // drawn as a mesh, normals and all
-const MESHES = {
+export const MESHES = {
   desktop: { mesh: disc, pitchDeg: 10, axis: discAxis },
   range: { mesh: range, pitchDeg: RANGE_PITCH_DEG, centered: true },
 };
-const SEAL = { field: seal, pitchDeg: 15 };
+export const SEAL = { field: seal, pitchDeg: 15 };
 
 // the robots, made of their own meshes from tools/robot-sources.py: how far each limb leans in the step
 // it rests in, the head's heading at yaw 0 from the lens toward +x, the skin's step and how far out it
@@ -933,7 +915,7 @@ const legsOf = ({ right, left }) =>
 const go2Leans = pose =>
   [undefined].concat(['FL', 'FR', 'RL', 'RR'].flatMap(leg => [pose[leg].thigh, pose[leg].shin]));
 const go2Most = (trunk, limb) => [trunk, ...Array(8).fill(limb)];
-const ROBOTS = {
+export const ROBOTS = {
   'go2-stand': {
     file: 'go2-home.json.gz',
     leans: go2Leans(go2Pose()),
@@ -1008,13 +990,4 @@ const ROBOTS = {
 };
 
 // the startup's two boxes
-const BOX_PITCH_DEG = 15;
-
-module.exports = {
-  FIELDS,
-  MESHES,
-  SEAL,
-  ROBOTS,
-  ROBOT_LIGHT,
-  BOX_PITCH_DEG,
-};
+export const BOX_PITCH_DEG = 15;

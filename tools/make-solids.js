@@ -1,32 +1,21 @@
 // Builds media/solids.bin from the drawings in solids-shapes.js: the saves' objects, the seal and
 // the startup's boxes by marching cubes, and the robots from their own meshes, which
 // robot-sources.py keeps here by moving part. An object in parts keeps, for each, the point and the
-// axis js/motion.js moves it about.
+// axis js/art/motion.js moves it about.
 //
 //   node tools/make-solids.js              every object, some at a time
 //   node tools/make-solids.js desktop page    those alone; the others stay as the file has them
-'use strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import zlib from 'node:zlib';
+import { ROBOT_LIGHT } from '../js/art/motion.js';
+import { FILL, FOV_DEG, ROCK_DEG } from '../js/art/solids.js';
+import { DEG } from '../js/math.js';
+import { BOX_PITCH_DEG, FIELDS, MESHES, ROBOTS, SEAL } from './solids-shapes.js';
 
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
-const vm = require('vm');
-const zlib = require('zlib');
-const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-const { FIELDS, MESHES, SEAL, ROBOTS, ROBOT_LIGHT, BOX_PITCH_DEG } = require('./solids-shapes.js');
-
-const LOADER = path.join(__dirname, '..', 'js', 'solids.js');
-const OUT = path.join(__dirname, '..', 'media', 'solids.bin');
-const DEG = Math.PI / 180;
-// the lens the site frames a solid with, as js/solids.js sets it
-const { FOV_DEG, ROCK_DEG, FILL } = (() => {
-  const window = {};
-  vm.runInNewContext(fs.readFileSync(LOADER, 'utf8'), { window }, { filename: LOADER });
-  return window.SOLIDS || {};
-})();
-if (![FOV_DEG, ROCK_DEG, FILL].every(Number.isFinite)) {
-  throw new Error('js/solids.js must give SOLIDS.FOV_DEG, ROCK_DEG and FILL as numbers');
-}
+const OUT = path.join(import.meta.dirname, '..', 'media', 'solids.bin');
 // the boxes the site gives a save as it rocks, Work's slot and a phone's row, and the menu's Go2
 const SAVE_VIEWS = {
   boxes: [
@@ -637,7 +626,7 @@ function skinOf({ positions, triangles }, out, step) {
 // how each part is turned from there, in the part it hangs on
 function movingRobot(robot) {
   const mesh = robotMesh(robot);
-  const file = path.join(__dirname, robot.moves);
+  const file = path.join(import.meta.dirname, robot.moves);
   const { fps, turn, at, lift, starts, keys } = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)));
   const { positions, groups, joints } = mesh;
   // the hips turn about the middle of the legs' joints
@@ -787,7 +776,7 @@ function turnedAbout(points, pivot, axis, angle) {
 // a robot from its own meshes, each moving part in a skin of its own, leaning as leans says; or the
 // parts that only names, and what of them stands above a height in meters
 function robotMesh({ file, leans = [], only, above = -Infinity, skinOut, step, most }) {
-  const source = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, file))));
+  const source = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(import.meta.dirname, file))));
   const all = Float64Array.from(source.v, value => value / 10000);
   const { parts } = source;
   const shown = only || parts.map((_, k) => k);
@@ -1075,8 +1064,8 @@ function write(meshes) {
   return bytes;
 }
 
-// the robots' second light, soft and from the right, for the sides that js/lattice.js's own light
-// from the upper left leaves dark. It is baked into how light a corner is, which js/motion.js then
+// the robots' second light, soft and from the right, for the sides that js/art/lattice.js's own light
+// from the upper left leaves dark. It is baked into how light a corner is, which js/art/motion.js then
 // multiplies by ROBOT_LIGHT, as a normal can only be shorter than 1
 const KEY_LIGHT = [-0.552, 0.703, 0.452];
 const FILL_LIGHT = [0.86, 0.13, 0.49];
@@ -1210,7 +1199,7 @@ function read() {
 
 function built(name) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(__filename, { workerData: name });
+    const worker = new Worker(import.meta.filename, { workerData: name });
     worker.once('message', resolve);
     worker.once('error', reject);
   });
