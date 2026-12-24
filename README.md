@@ -48,10 +48,11 @@ rest. `npx prettier --write css js tools README.md` formats the code.
 
 Each says at the top how to run it.
 
-- `make-solids.js` builds the 3D models in `media/solids.bin`, from the shapes in `solids-shapes.js` and the robots' own
-  models. `robot-sources.py` cuts those into moving parts, and `robot-moves.py` takes the G1's kick, dance, flip and walk
-  from CMU's motion capture database.
+- `make-solids.js` builds the 3D models in `media/solids.bin`. The objects are drawn in `solids-shapes.js` and the robots
+  made in `solids-robots.js`; each of the other `solids-*.js` files does one step of the work. The robots come from their
+  makers' models, which `robot-sources.py` cuts into moving parts, and `robot-moves.py` takes the G1's kick, dance, flip
+  and walk from CMU's motion capture database.
 - `make-stills.js` draws `img/stills/` with the site's own renderer. Run it after changing the art.
 - `make-media.sh` cuts the clips from the project repositories.
 - `og-card.html` is the link-preview card, `img/og-card.png`.
-- `make-about-photo.py` and `make-night.py` make the About photograph and the hidden game's portrait.
+- `make-about-photo.py` and `make-portrait.py` make the About photograph and the hidden game's portrait.

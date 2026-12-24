@@ -1,6 +1,6 @@
-// Writes the lists of files in index.html's head, and gives every file named there a version made
-// from its contents (?v=1a2b3c4d), so that a browser fetches again what has changed and keeps the
-// rest. Run it after changing a file:
+// Writes the lists of modules in index.html's head and gives every file named in the page a version
+// made from its contents (?v=1a2b3c4d), so that browsers fetch what changed and keep the rest. Run
+// it after changing a file:
 //
 //   node tools/stamp.js
 import { createHash } from 'node:crypto';
@@ -17,15 +17,14 @@ function versioned(file) {
   return `${file}?v=${hash.slice(0, 8)}`;
 }
 
-// a module and all that it imports; what it loads later, by import(), is not among them
+// a module and everything it imports, but not what it loads later with import()
 function modulesOf(file, found = new Set()) {
   if (found.has(file)) return found;
   found.add(file);
-  for (const [, name] of read(file)
+  const imports = read(file)
     .toString()
-    .matchAll(/^(?:import|export) [^'"()]*'(\..+?)'/gm)) {
-    modulesOf(posix.join(posix.dirname(file), name), found);
-  }
+    .matchAll(/^(?:import|export) [^'"()]*'(\..+?)'/gm);
+  for (const [, name] of imports) modulesOf(posix.join(posix.dirname(file), name), found);
   return found;
 }
 
@@ -45,6 +44,7 @@ const importMap = JSON.stringify(
 ).replace(/^/gm, '    ');
 
 const [main, ...withMain] = modulesOf('js/main.js');
+// what main.js loads for the art
 const art = new Set(
   ['stage', 'entries', 'startup'].flatMap(name => [...modulesOf(`js/art/${name}.js`)]),
 );
@@ -59,7 +59,7 @@ const html = readFileSync(page, 'utf8')
   .replace(/(<script type="importmap">\n)[^<]*?( *<\/script>)/, `$1${importMap}\n$2`)
   .replace(
     /(<template id="art-files">\n)[^]*?( *<\/template>)/,
-    `$1${artFiles}    <link rel="preload" as="fetch" href="${SOLIDS}?v=" crossorigin>\n$2`,
+    `$1${artFiles}    <link rel="preload" as="fetch" href="${versioned(SOLIDS)}" crossorigin>\n$2`,
   )
   .replace(
     /(?: *<link rel="modulepreload"[^>]*>\n)*( *)<script type="module"[^>]*>/,

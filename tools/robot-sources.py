@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""The robots' own meshes, by moving part, for tools/make-solids.js.
+"""Cuts the robots' own models into moving parts, for tools/make-solids.js.
 
     python3 tools/robot-sources.py <mujoco_menagerie> <microduck_rl>
 
-Checkouts of https://github.com/google-deepmind/mujoco_menagerie and
-https://github.com/pollen-robotics/microduck_rl. Needs mujoco and numpy. Writes go2-home.json.gz,
-g1-home.json.gz and microduck-home.json.gz beside this file. In each, v holds the corners, x forward,
-y left and z up in tenths of a millimeter; f the triangles; p the part each belongs to; and t how
-light its material is, in hundredths. Each of parts turns about its pivot and axis with the part it
-hangs on, and leans forward by lean from straight down.
+Needs mujoco, numpy, and checkouts of https://github.com/google-deepmind/mujoco_menagerie and
+https://github.com/pollen-robotics/microduck_rl. Writes go2-home.json.gz, g1-home.json.gz and
+microduck-home.json.gz beside this file. Each holds:
+
+    v      corners, in tenths of a millimeter: x forward, y left, z up
+    f      triangles, by their three corners
+    p, t   for each triangle, its part, and how light its material is in hundredths
+    parts  for each part, the part it hangs on, the pivot and the axis it turns about, and how far
+           it leans forward from straight down, in radians
 """
 
 import gzip
@@ -24,12 +27,30 @@ ROLL = [1, 0, 0]
 UP = [0, 0, 1]
 
 
+def add_limb(parts, on, links):
+    """Adds a chain of parts, the first hanging on a part and each other on the one before it."""
+    for joint, bodies in links:
+        parts.append({"on": on, "joint": joint, "bodies": bodies})
+        on = len(parts) - 1
+
+
+def go2_parts():
+    parts = [{"on": 0, "axis": UP}]
+    for leg in ("FL", "FR", "RL", "RR"):
+        add_limb(
+            parts,
+            0,
+            [(f"{leg}_thigh_joint", [f"{leg}_thigh"]), (f"{leg}_calf_joint", [f"{leg}_calf"])],
+        )
+        # the foot is a link's length under the knee, with no joint of its own
+        parts[-1]["foot"] = 0.213
+    return parts
+
+
 def g1_parts():
-    """Its hips, its chest and head, then each leg and each arm from the body out."""
-    hips = {"on": 0, "bodies": ["left_hip_pitch_link", "right_hip_pitch_link"]}
     chest = ["waist_yaw_link", "waist_roll_link", "torso_link"]
     chest += ["left_shoulder_pitch_link", "right_shoulder_pitch_link"]
-    parts = [hips, {"on": 0, "joint": "waist_yaw_joint", "bodies": chest}]
+    parts = [{"on": 0}, {"on": 0, "joint": "waist_yaw_joint", "bodies": chest}]
     leg = [
         ("hip_roll_joint", ["hip_roll_link", "hip_yaw_link"]),
         ("knee_joint", ["knee_link"]),
@@ -41,31 +62,24 @@ def g1_parts():
     ]
     for on, limb in ((0, leg), (1, arm)):
         for side in ("right", "left"):
-            hangs = on
-            for joint, bodies in limb:
-                bodies = [f"{side}_{body}" for body in bodies]
-                parts.append({"on": hangs, "joint": f"{side}_{joint}", "bodies": bodies})
-                hangs = len(parts) - 1
+            links = [(f"{side}_{joint}", [f"{side}_{b}" for b in bodies]) for joint, bodies in limb]
+            add_limb(parts, on, links)
     return parts
 
 
-def duck_leg(first, side):
-    return [
-        {"on": 0, "joint": f"{side}_hip_pitch", "bodies": [f"upper_leg_{side}"]},
-        {"on": first, "joint": f"{side}_knee", "bodies": [f"leg_{side}"]},
-        {"on": first + 1, "joint": f"{side}_ankle", "bodies": [f"ankle_{side}"]},
+def microduck_parts():
+    head = ["neck_pitch", "yaw_bearing_surface", "bottom_head_shell"]
+    parts = [
+        {"on": 0, "axis": ROLL},
+        {"on": 0, "joint": "neck_pitch", "bodies": ["cable_guide"]},
+        {"on": 1, "joint": "head_pitch", "bodies": head},
+        {"on": 2, "joint": "mouth", "bodies": ["jaw"]},
+        {"on": 2, "joint": "head_pitch", "meshes": ["eye", "flash_lens"]},
     ]
-
-
-def go2_legs():
-    legs = []
-    for leg in ("FL", "FR", "RL", "RR"):
-        legs += [
-            {"on": 0, "joint": f"{leg}_thigh_joint", "bodies": [f"{leg}_thigh"]},
-            # the foot is a link's length under the knee
-            {"on": 1 + len(legs), "joint": f"{leg}_calf_joint", "bodies": [f"{leg}_calf"], "foot": 0.213},
-        ]
-    return legs
+    for side in ("right", "left"):
+        links = [("hip_pitch", "upper_leg"), ("knee", "leg"), ("ankle", "ankle")]
+        add_limb(parts, 0, [(f"{side}_{joint}", [f"{body}_{side}"]) for joint, body in links])
+    return parts
 
 
 def go2_tone(_, rgba):
@@ -73,32 +87,32 @@ def go2_tone(_, rgba):
     return {0: 42, 0.67: 90, 0.9: 80}.get(round(float(rgba[0]), 2), 100)
 
 
-def g1_tone(name, rgba):
-    """How light a mesh is drawn, or None for one that is left out."""
-    if "logo" in name:
+def g1_tone(mesh, rgba):
+    if "logo" in mesh:
         return None
-    return 100 if rgba[0] > 0.5 or name == "head_link" else 60
+    return 100 if rgba[0] > 0.5 or mesh == "head_link" else 60
 
 
-DUCK_TONES = [
-    ("eye", 100),
-    ("flash_lens", 100),
-    ("prt0001", 10),
-    ("face_part", 12),
-    ("soft_mouth_top", 82),
-    ("jaw_soft", 82),
-    ("sole", 45),
-    ("foot", 80),
-    ("xl330", 38),
-    ("np_f550", 38),
-    ("power_support", 38),
-]
+# by how a mesh's name starts
+MICRODUCK_TONES = {
+    "eye": 100,
+    "flash_lens": 100,
+    "prt0001": 10,
+    "face_part": 12,
+    "sole": 45,
+    "foot": 80,
+    "xl330": 38,
+    "np_f550": 38,
+    "power_support": 38,
+}
 
 
-def duck_tone(name, _):
-    return next((tone for start, tone in DUCK_TONES if name.startswith(start)), 82)
+def microduck_tone(mesh, _):
+    return next((tone for start, tone in MICRODUCK_TONES.items() if mesh.startswith(start)), 82)
 
 
+# each model with the pose its parts are taken in, the grid its corners are snapped to in meters, and
+# how light a mesh is drawn, or None to leave it out
 ROBOTS = {
     "go2": {
         "file": "unitree_go2/scene.xml",
@@ -110,7 +124,7 @@ ROBOTS = {
         },
         "grid": 0.004,
         "tone": go2_tone,
-        "parts": [{"on": 0, "axis": UP}] + go2_legs(),
+        "parts": go2_parts(),
     },
     "g1": {
         "file": "unitree_g1/scene.xml",
@@ -141,100 +155,92 @@ ROBOTS = {
             "head_pitch": 0.3491,
         },
         "grid": 0.0015,
-        "tone": duck_tone,
-        "parts": [
-            {"on": 0, "axis": ROLL},
-            {"on": 0, "joint": "neck_pitch", "bodies": ["cable_guide"]},
-            {
-                "on": 1,
-                "joint": "head_pitch",
-                "bodies": ["neck_pitch", "yaw_bearing_surface", "bottom_head_shell"],
-            },
-            {"on": 2, "joint": "mouth", "bodies": ["jaw"]},
-            {"on": 2, "joint": "head_pitch", "meshes": ["eye", "flash_lens"]},
-        ]
-        + duck_leg(5, "right")
-        + duck_leg(8, "left"),
+        "tone": microduck_tone,
+        "parts": microduck_parts(),
     },
 }
 
 
-def lean_of(from_, to):
-    return float(np.arctan2(to[0] - from_[0], from_[2] - to[2]))
+def drawn_triangles(model, data, robot):
+    """The corners of every triangle that is drawn, with its part and its tone."""
+    parts = robot["parts"]
+    by_mesh = {name: k for k, part in enumerate(parts) for name in part.get("meshes", [])}
+    by_body = {name: k for k, part in enumerate(parts) for name in part.get("bodies", [])}
+    corners, owners, tones = [], [], []
+    for g in range(model.ngeom):
+        collides = model.geom_contype[g] or model.geom_conaffinity[g]
+        if model.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH or collides:
+            continue
+        i = model.geom_dataid[g]
+        mesh = model.mesh(i).name
+        material = model.geom_matid[g]
+        rgba = model.mat_rgba[material] if material >= 0 else model.geom_rgba[g]
+        tone = robot["tone"](mesh, rgba)
+        if tone is None:
+            continue
+        at, count = model.mesh_vertadr[i], model.mesh_vertnum[i]
+        turn = data.geom_xmat[g].reshape(3, 3)
+        points = model.mesh_vert[at : at + count] @ turn.T + data.geom_xpos[g]
+        at, count = model.mesh_faceadr[i], model.mesh_facenum[i]
+        body = model.body(model.geom_bodyid[g]).name
+        corners.append(points[model.mesh_face[at : at + count]])
+        owners.append(np.full(count, by_mesh.get(mesh, by_body.get(body, 0))))
+        tones.append(np.full(count, tone))
+    return map(np.concatenate, (corners, owners, tones))
+
+
+def snapped(corners, owners, grid):
+    """Corners rounded to a grid, the triangles between them, and which of the given ones those are:
+    all but the ones that end up flat, or the same as another of their part."""
+    rounded = np.round(corners.reshape(-1, 3) / grid).astype(int)
+    points, faces = np.unique(rounded, axis=0, return_inverse=True)
+    faces = faces.reshape(-1, 3)
+    keep = np.zeros(len(faces), bool)
+    key = np.column_stack([np.sort(faces, axis=1), owners])
+    keep[np.unique(key, axis=0, return_index=True)[1]] = True
+    a, b, c = faces.T
+    keep &= (a != b) & (b != c) & (c != a)
+    used, faces = np.unique(faces[keep], return_inverse=True)
+    return points[used] * grid, faces, keep
+
+
+def described(parts, data, floor):
+    def pivot(part):
+        return data.joint(part["joint"]).xanchor - [0, 0, floor]
+
+    for k, part in enumerate(parts):
+        at = pivot(part) if "joint" in part else np.zeros(3)
+        # a part leans toward its foot, or toward the first part that hangs on it
+        hanging = [other for other in parts[k + 1 :] if other["on"] == k]
+        toward = None
+        if "foot" in part:
+            toward = data.body(part["bodies"][0]).xmat.reshape(3, 3) @ [0, 0, -part["foot"]]
+        elif k and hanging:
+            toward = pivot(hanging[0]) - at
+        lean = 0 if toward is None else round(float(np.arctan2(toward[0], -toward[2])), 5)
+        yield {
+            "on": part["on"],
+            "pivot": np.round(at, 5).tolist(),
+            "axis": part.get("axis", FORWARD),
+            "lean": lean,
+        }
 
 
 def source(path, robot):
     model = mujoco.MjModel.from_xml_path(str(path))
     data = mujoco.MjData(model)
     for joint, angle in robot["pose"].items():
-        data.qpos[model.joint(joint).qposadr[0]] = angle
+        data.joint(joint).qpos = angle
     mujoco.mj_kinematics(model, data)
-    parts = robot["parts"]
-    by_mesh = {name: k for k, p in enumerate(parts) for name in p.get("meshes", [])}
-    by_body = {name: k for k, p in enumerate(parts) for name in p.get("bodies", [])}
-
-    corners, owners, tones = [], [], []
-    for g in range(model.ngeom):
-        seen = not (model.geom_contype[g] or model.geom_conaffinity[g])
-        if model.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH or not seen:
-            continue
-        i = model.geom_dataid[g]
-        name = model.mesh(i).name
-        material = model.geom_matid[g]
-        tone = robot["tone"](name, model.mat_rgba[material] if material >= 0 else model.geom_rgba[g])
-        if tone is None:
-            continue
-        at, count = model.mesh_vertadr[i], model.mesh_vertnum[i]
-        points = model.mesh_vert[at : at + count] @ data.geom_xmat[g].reshape(3, 3).T + data.geom_xpos[g]
-        at, count = model.mesh_faceadr[i], model.mesh_facenum[i]
-        triangles = points[model.mesh_face[at : at + count]]
-        body = model.body(model.geom_bodyid[g]).name
-        corners.append(triangles)
-        owners.append(np.full(len(triangles), by_mesh.get(name, by_body.get(body, 0))))
-        tones.append(np.full(len(triangles), tone))
-    corners, owners, tones = map(np.concatenate, (corners, owners, tones))
+    corners, owners, tones = drawn_triangles(model, data, robot)
     floor = corners[..., 2].min()
-
-    # corners snapped to a grid, and the faces that leaves flat or twice over dropped
-    snapped = np.round(corners.reshape(-1, 3) / robot["grid"]).astype(int)
-    vertices, index = np.unique(snapped, axis=0, return_inverse=True)
-    faces = index.reshape(-1, 3)
-    whole = (faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 2] != faces[:, 0])
-    key = np.column_stack([np.sort(faces, axis=1), owners])
-    first = np.zeros(len(faces), bool)
-    first[np.unique(key, axis=0, return_index=True)[1]] = True
-    keep = whole & first
-    used, faces = np.unique(faces[keep], return_inverse=True)
-    vertices = vertices[used] * robot["grid"] - [0, 0, floor]
-
-    def pivot(joint):
-        return data.xanchor[model.joint(joint).id] - [0, 0, floor]
-
-    described = []
-    for k, p in enumerate(parts):
-        at = pivot(p["joint"]) if "joint" in p else np.zeros(3)
-        after = next((q for q in parts[k + 1 :] if q["on"] == k and q.get("bodies")), None)
-        tip = after and after["joint"]
-        end = None
-        if "foot" in p:
-            body = data.body(p["bodies"][0])
-            end = at + body.xmat.reshape(3, 3) @ [0, 0, -p["foot"]]
-        elif k and tip:
-            end = pivot(tip)
-        described.append(
-            {
-                "on": p["on"],
-                "pivot": np.round(at, 5).tolist(),
-                "axis": p.get("axis", FORWARD),
-                "lean": 0 if end is None else round(lean_of(at, end), 5),
-            }
-        )
+    points, faces, keep = snapped(corners, owners, robot["grid"])
     return {
-        "v": np.round(vertices * 10000).astype(int).ravel().tolist(),
-        "f": faces.reshape(-1).tolist(),
+        "v": np.round((points - [0, 0, floor]) * 10000).astype(int).ravel().tolist(),
+        "f": faces.ravel().tolist(),
         "p": owners[keep].tolist(),
         "t": tones[keep].tolist(),
-        "parts": described,
+        "parts": list(described(robot["parts"], data, floor)),
     }
 
 
@@ -243,7 +249,9 @@ def main():
     for name, repo in (("go2", menagerie), ("g1", menagerie), ("microduck", microduck)):
         robot = source(repo / ROBOTS[name]["file"], ROBOTS[name])
         out = Path(__file__).parent / f"{name}-home.json.gz"
-        out.write_bytes(gzip.compress(json.dumps(robot, separators=(",", ":")).encode(), 9, mtime=0))
+        out.write_bytes(
+            gzip.compress(json.dumps(robot, separators=(",", ":")).encode(), 9, mtime=0)
+        )
         print(f"{out.name}: {len(robot['p'])} triangles, {out.stat().st_size // 1024} KB")
 
 
