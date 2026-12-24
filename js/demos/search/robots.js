@@ -1,6 +1,6 @@
 // How the robots look for the chair. All three move by the same rules. One remembers nothing, one
 // never revises what it remembers, and one strikes out a memory that turns out to be wrong.
-import { clamp, TAU } from '../../math.js';
+import { clamp, mulberry32, TAU } from '../../math.js';
 import {
   canWalkStraight,
   cellAt,
@@ -235,16 +235,6 @@ function explore(robot) {
   // every cell seen and still no chair: start the room over
   robot.seen.fill(0);
   return STOP;
-}
-
-function mulberry32(seed) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 // returns whether the robots that had come to rest start a new search

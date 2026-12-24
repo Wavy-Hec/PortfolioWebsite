@@ -1,8 +1,8 @@
 // Draws the figure: the road and its vehicles in the squares of the site's art, and over them what
 // the tracker and the line counters make of the traffic.
 import { squareSizes } from '../../art/lattice.js';
+import { mulberry32 } from '../../math.js';
 import { arrow, contextOf, cutType, offscreen, outline, print } from './pixels.js';
-import { mulberry32 } from './random.js';
 import { TRACK_HIGH_THRESH } from './tracker.js';
 import {
   COUNT_X,

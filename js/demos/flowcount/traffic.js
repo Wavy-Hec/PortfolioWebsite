@@ -1,8 +1,7 @@
 // Made-up traffic for the tracker to follow: a four-lane road that passes under an overpass, seen
 // from above, and a detector that finds its vehicles with some error. Lengths are in pixels of a
 // 640 x 360 video, speeds in pixels a frame.
-import { clamp, TAU } from '../../math.js';
-import { mulberry32 } from './random.js';
+import { clamp, mulberry32, TAU } from '../../math.js';
 
 export const VIDEO_W = 640;
 export const VIDEO_H = 360;

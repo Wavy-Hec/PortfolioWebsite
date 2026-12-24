@@ -4,6 +4,7 @@
 import { motionSetting } from '../frames.js';
 import { clamp, DEG, smoothstep } from '../math.js';
 import { PHONE } from '../screens.js';
+import { dot } from './camera.js';
 import { canvas, remPx } from './canvas.js';
 import { squareSizes } from './lattice.js';
 import { FOV_DEG } from './solids.js';
@@ -45,7 +46,6 @@ const lerp = (from, to, share) => from + (to - from) * share;
 const along = ([from, to], t) => clamp((t - from) / (to - from));
 const smoother = share => share ** 3 * (10 + share * (6 * share - 15));
 const eased = share => (share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2);
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // the camera drifts around the field and rises as it tilts up, then pushes in, slowly at first
 const FIRST_HEADING_DEG = 31;
