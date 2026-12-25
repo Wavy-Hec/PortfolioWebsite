@@ -252,7 +252,7 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap"></noscript>
   <link rel="stylesheet" href="css/console.css?v=547099d6">
   <link rel="stylesheet" href="css/pages.css?v=2b296c7b">
-  <link rel="stylesheet" href="css/demos.css?v=caf75ace">
+  <link rel="stylesheet" href="css/demos.css?v=d26e0d2b">
   <link rel="stylesheet" href="css/stills.css?v=92803f6b">
   <link rel="modulepreload" href="js/bands.js?v=7875158b">
   <link rel="modulepreload" href="js/dom.js?v=6be50f18">
@@ -1253,9 +1253,8 @@
         </p>
         <ul class="points">
           <li>Each player sees only what is in front of it, in small gray pictures. About <b>9</b> times a second it may say one of <b>7</b> words.</li>
-          <li>The right words win. When the game told a team where the nearest rival was, that team beat the silent one <b>170</b> to <b>82</b>, with <b>4</b> draws.</li>
-          <li>The team that makes up its own words is not there yet: <b>119</b> won, <b>7</b> drawn, <b>130</b> lost against the silent team.</li>
-          <li>It does listen a little. Swap the word a player hears, and its buttons change <b>7.2%</b> of the time, against <b>3.8%</b> for the silent team.</li>
+          <li>The test: three teams train for equally long. One never hears a word, one makes up its own, and the game tells the third where the nearest rival is.</li>
+          <li>I took back my first results. On a busy computer, a bug could put players on the wrong team. It is fixed, and all three teams are training again.</li>
         </ul>
         <dl class="project-facts">
           <div><dt>Year</dt><dd>2026, in progress</dd></div>
@@ -1297,30 +1296,7 @@
           </div>
           <p class="sr-only talk-status" aria-live="polite"></p>
         </div>
-        <div class="talk-results">
-          <p class="talk-against">256 matches each against a silent team</p>
-          <div class="talk-team">
-            <p>Told where the rival is</p>
-            <!-- one square a match, 4 to a column: 170 won, 4 drawn, 82 lost -->
-            <svg viewBox="0 0 64 4" preserveAspectRatio="none" aria-hidden="true">
-              <path class="won" d="M0 0h42v4H0zM42 0h1v2h-1z"/>
-              <path class="drawn" d="M42 2h1v2h-1zM43 0h1v2h-1z"/>
-              <path class="lost" d="M43 2h1v2h-1zM44 0h20v4H44z"/>
-            </svg>
-            <p class="talk-score"><span class="won">170 won</span> <span class="drawn">4 drawn</span> <span class="lost">82 lost</span></p>
-          </div>
-          <div class="talk-team">
-            <p>Makes up its own words</p>
-            <!-- 119 won, 7 drawn, 130 lost -->
-            <svg viewBox="0 0 64 4" preserveAspectRatio="none" aria-hidden="true">
-              <path class="won" d="M0 0h29v4H0zM29 0h1v3h-1z"/>
-              <path class="drawn" d="M29 3h1v1h-1zM30 0h1v4h-1zM31 0h1v2h-1z"/>
-              <path class="lost" d="M31 2h1v2h-1zM32 0h32v4H32z"/>
-            </svg>
-            <p class="talk-score"><span class="won">119 won</span> <span class="drawn">7 drawn</span> <span class="lost">130 lost</span></p>
-          </div>
-        </div>
-        <figcaption><span class="talk-yours">In the game above you say the words that the told team hears.</span> The team that makes up its own has not found any as useful. Each was trained once, for 300,000 steps.</figcaption>
+        <figcaption>You say the words that the third team hears. Each is a direction to the nearest rival.</figcaption>
       </figure>
     </section>
 

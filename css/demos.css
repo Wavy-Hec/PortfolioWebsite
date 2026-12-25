@@ -1517,16 +1517,19 @@ html:not(.js) .fc-table {
   text-anchor: middle;
 }
 
-/* Say the word (js/demos/fighters.js): the arena, the seven words, and how the two teams did */
+/* Say the word (js/demos/fighters.js): the arena and the seven words */
 .talk {
   container-type: inline-size;
   /* the arena is 11 by 8, and what stands over and under it takes --rest of the window's height */
-  --rest: 17rem;
+  --rest: 10rem;
   --arena: min(100%, 44rem, max(18rem, (var(--area) - 2 * var(--pad) - var(--rest)) * 11 / 8));
 }
-/* the game needs the script, and so does the caption's sentence about it */
-html:not(.js) :is(.talk-game, .talk-yours) {
+/* the game needs the script. Without it the project's picture is in its place */
+html:not(.js) :is(.talk, a[href='#words']) {
   display: none;
+}
+html:not(.js) .project-art:has(~ .talk) {
+  display: flex;
 }
 .talk:not(.ready) .talk-game {
   visibility: hidden;
@@ -1632,76 +1635,6 @@ html:not(.js) :is(.talk-game, .talk-yours) {
 .talk-word[aria-pressed='true'] .talk-block {
   background: var(--sq-bright);
 }
-.talk-results {
-  margin-top: 1rem;
-  font-size: var(--t-info);
-  line-height: 1.4;
-}
-.talk-against {
-  color: var(--ink-dim);
-}
-.talk-team {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.125rem 1rem;
-  margin-top: 0.375rem;
-  color: var(--ink-hi);
-}
-.talk-score {
-  display: flex;
-  gap: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.talk-score .won {
-  color: var(--accent);
-}
-.talk-score .drawn {
-  color: var(--sq-bright);
-}
-.talk-score .lost {
-  color: var(--ink-dim);
-}
-/* one square a match: 64 columns of 4 */
-.talk-team svg {
-  order: 1;
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 1;
-  mask: conic-gradient(from 270deg at 76% 76%, #000 90deg, #0000 0) 0 0 / calc(100% / 64) 25%;
-}
-/* a team in one line: its name, its matches and its score */
-@container (width >= 36rem) {
-  .talk-results {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
-    align-items: center;
-    gap: 0.375rem 1rem;
-  }
-  .talk-against {
-    grid-column: 1 / -1;
-  }
-  .talk-team {
-    display: contents;
-  }
-  .talk-team svg {
-    order: 0;
-  }
-  .talk-score {
-    justify-content: flex-end;
-  }
-}
-.talk-team .won {
-  fill: var(--accent);
-}
-.talk-team .drawn {
-  fill: var(--sq-bright);
-}
-.talk-team .lost {
-  fill: var(--fog-lit);
-}
 .talk figcaption {
   margin-top: 0.75rem;
   line-height: 1.45;
@@ -1714,7 +1647,7 @@ html:not(.js) :is(.talk-game, .talk-yours) {
 /* a low window: lower rows and less space between the parts, so that the caption stays on it */
 @media (width >= 1025px) and (aspect-ratio >= 1) and (height < 720px) {
   .talk {
-    --rest: 15rem;
+    --rest: 8.5rem;
   }
   .talk-arena {
     margin-top: 0.25rem;
@@ -1725,7 +1658,6 @@ html:not(.js) :is(.talk-game, .talk-yours) {
   .talk-word {
     min-height: 2.75rem;
   }
-  .talk-results,
   .talk figcaption {
     margin-top: 0.5rem;
   }
