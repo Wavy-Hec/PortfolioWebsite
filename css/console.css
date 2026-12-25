@@ -99,9 +99,6 @@
 :is([data-object='planet'], [data-color='planet']) {
   --hue: 305;
 }
-:is([data-object='dobok'], [data-color='taekwondo']) {
-  --hue: 0;
-}
 :is([data-object='hoop'], [data-color='fullcourt']) {
   --hue: 48;
 }
@@ -1389,7 +1386,8 @@ html.js :is(.tile, .next-project):is(:active, .pressed) .tile-title {
   }
   /* with a figure under it the art scrolls with its words */
   .project-art:has(~ .project-more) {
-    position: static;
+    position: relative;
+    top: 0;
   }
 }
 /* a tall one has it over them, in the middle */

@@ -1036,7 +1036,31 @@ html:not(.js) .duck-reward :is(input, button) {
   }
 }
 
-/* The taekwondo figure (js/demos/taekwondo.js): three kicks in squares, their heights, and a time line */
+/* The taekwondo figure (js/demos/taekwondo.js): three kicks in squares, their heights, and a time line. Its plan
+   is over it, or beside it in a wide window, where the page has its words */
+.taekwondo {
+  scroll-margin-top: 1.5rem;
+}
+.taekwondo .points {
+  margin-top: 1rem;
+}
+.tkd {
+  margin-top: 2rem;
+}
+@media (width >= 1025px) and (aspect-ratio >= 1) {
+  .taekwondo {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--column-gap);
+    align-items: start;
+  }
+  .taekwondo-words {
+    order: 1;
+  }
+  .tkd {
+    margin-top: 0;
+  }
+}
 .tkd .figure-title {
   margin-bottom: 0.5rem;
 }
