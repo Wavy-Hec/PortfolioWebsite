@@ -252,7 +252,7 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap"></noscript>
   <link rel="stylesheet" href="css/console.css?v=8201236b">
   <link rel="stylesheet" href="css/pages.css?v=2b296c7b">
-  <link rel="stylesheet" href="css/demos.css?v=feb1eb89">
+  <link rel="stylesheet" href="css/demos.css?v=1445805c">
   <link rel="stylesheet" href="css/stills.css?v=92803f6b">
   <link rel="modulepreload" href="js/bands.js?v=7875158b">
   <link rel="modulepreload" href="js/dom.js?v=6be50f18">
@@ -950,12 +950,13 @@
         <p class="project-line">Counts traffic in a video, or live from a webcam, an IP camera or a public camera on the web.</p>
         <p class="project-links">
           <a class="button primary control" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">Code<span class="sr-only">: FlowCount</span></a>
+          <a class="button control" href="#trackers">Against other trackers</a>
         </p>
         <ul class="points">
           <li>YOLO11 finds the vehicles, and a custom SORT-style tracker follows them: a Kalman filter, Hungarian assignment and two-stage matching keep an ID through occlusions of up to <b>30</b> frames.</li>
           <li>Counts vehicles as they cross a line you draw, and warns about wrong-way drivers, stopped vehicles, people in a zone and things lying on the road.</li>
           <li>On three daylight clips counted by eye, the fastest model missed <b>4&nbsp;of&nbsp;167</b> vehicles.</li>
-          <li>City traffic is harder: on four labeled recordings kept for checking, it missed <b>117</b> of <b>1,365</b> crossings and counted <b>6</b> too many.</li>
+          <li>City traffic is harder: on four labeled recordings kept for checking, it missed <b>117</b> of <b>1,365</b> crossings. With the same detector, <span class="nowrap">BoT-SORT</span> missed <b>161</b> and ByteTrack <b>168</b>.</li>
         </ul>
         <dl class="project-facts">
           <div><dt>Year</dt><dd>2026</dd></div>
@@ -976,6 +977,35 @@
           <figcaption>Real tracker, synthetic traffic</figcaption>
         </figure>
       </div>
+      <figure class="project-more trackers" id="trackers">
+        <div class="trackers-chart">
+          <h3 class="figure-title">One detector, four trackers</h3>
+          <p class="trackers-key">Missed, of 1,365 crossings. One square is one miss.</p>
+          <ul>
+            <li class="own">
+              <span>FlowCount</span>
+              <svg class="squares" style="--columns: 68" viewBox="0 0 68 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h29v4H0zM29 0h1v1h-1z"/></svg>
+              <b>117</b>
+            </li>
+            <li>
+              <span>BoT-SORT</span>
+              <svg class="squares" style="--columns: 68" viewBox="0 0 68 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h40v4H0zM40 0h1v1h-1z"/></svg>
+              <b>161</b>
+            </li>
+            <li>
+              <span>ByteTrack</span>
+              <svg class="squares" style="--columns: 68" viewBox="0 0 68 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h42v4H0z"/></svg>
+              <b>168</b>
+            </li>
+            <li>
+              <span>Ultralytics default</span>
+              <svg class="squares" style="--columns: 68" viewBox="0 0 68 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h68v4H0z"/></svg>
+              <b>272</b>
+            </li>
+          </ul>
+        </div>
+        <figcaption>All four use YOLO11n, on four UA-DETRAC recordings kept for checking. The other three run as Ultralytics ships them, with its rule for counting. With that same rule FlowCount’s tracker still misses the fewest: 201 of 2,589 on all eleven recordings, against 238 for <span class="nowrap">BoT-SORT</span> and 252 for ByteTrack.</figcaption>
+      </figure>
     </section>
 
     <!-- compression -->
@@ -1280,7 +1310,7 @@
           <!-- one square a match, 4 to a column -->
           <div class="talk-team">
             <p>Told where rivals are</p>
-            <svg viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
+            <svg class="squares" style="--columns: 54" viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
               <path class="won" d="M0 0h31v4H0zM31 0h1v2h-1z"/>
               <path class="drawn" d="M31 2h1v2h-1z"/>
               <path class="lost" d="M32 0h22v4H32z"/>
@@ -1289,7 +1319,7 @@
           </div>
           <div class="talk-team">
             <p>Ping rivals</p>
-            <svg viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
+            <svg class="squares" style="--columns: 54" viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
               <path class="won" d="M0 0h28v4H0z"/>
               <path class="drawn" d="M28 0h1v2h-1z"/>
               <path class="lost" d="M28 2h1v2h-1zM29 0h25v4H29z"/>
@@ -1298,7 +1328,7 @@
           </div>
           <div class="talk-team">
             <p>Make up words</p>
-            <svg viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
+            <svg class="squares" style="--columns: 54" viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
               <path class="won" d="M0 0h17v4H0zM17 0h1v1h-1z"/>
               <path class="drawn" d="M17 1h1v2h-1z"/>
               <path class="lost" d="M17 3h1v1h-1zM18 0h36v4H18z"/>

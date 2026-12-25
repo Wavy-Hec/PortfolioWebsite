@@ -1231,6 +1231,82 @@ html:not(.js) .tkd :is(canvas, .tkd-time, .tkd-mark, .tkd-slow, .tkd-hint) {
   }
 }
 
+/* A row of small squares, 4 to a column, as in FlowCount's misses and the matches of the fighters */
+.squares {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--columns) / 4;
+  mask: conic-gradient(from 270deg at 76% 76%, #000 90deg, #0000 0) 0 0 /
+    calc(100% / var(--columns)) 25%;
+}
+
+/* What FlowCount and other trackers miss. In a wide window the words about it are beside the chart */
+.trackers {
+  scroll-margin-top: 1.5rem;
+  font-size: var(--t-info);
+  line-height: 1.4;
+}
+.trackers-key {
+  margin-top: 0.25rem;
+  color: var(--ink-dim);
+}
+.trackers ul {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.trackers li {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: 0.25rem 1rem;
+}
+/* on a phone the name and the number are over the bar */
+.trackers svg {
+  grid-column: 1 / -1;
+  order: 1;
+}
+@media (width >= 720px) {
+  .trackers ul {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0.625rem 1rem;
+  }
+  .trackers li {
+    display: contents;
+  }
+  .trackers svg {
+    grid-column: auto;
+    order: 0;
+  }
+}
+.trackers b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.trackers path {
+  fill: var(--fog-lit);
+}
+.trackers .own {
+  color: var(--accent);
+}
+.trackers .own path {
+  fill: var(--accent);
+}
+.trackers figcaption {
+  margin-top: 1rem;
+  max-width: 66ch;
+  line-height: 1.5;
+}
+@media (width >= 1025px) and (aspect-ratio >= 1) {
+  .trackers {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--column-gap);
+    align-items: end;
+  }
+}
+
 /* The compression curve, without a script: every column has room for the largest error, and is lit up to
    its own */
 .plot .figure-title {
@@ -1689,13 +1765,8 @@ html:not(.js) :is(.talk-game, .talk-yours, a[href='#words']) {
 .talk-score .lost {
   color: var(--ink-dim);
 }
-/* one square a match: 54 columns of 4 */
 .talk-team svg {
   order: 1;
-  display: block;
-  width: 100%;
-  aspect-ratio: 13.5 / 1;
-  mask: conic-gradient(from 270deg at 76% 76%, #000 90deg, #0000 0) 0 0 / calc(100% / 54) 25%;
 }
 /* a team in one line: its name, its matches and its score */
 @container (width >= 36rem) {
