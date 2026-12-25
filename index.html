@@ -252,7 +252,7 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap"></noscript>
   <link rel="stylesheet" href="css/console.css?v=8201236b">
   <link rel="stylesheet" href="css/pages.css?v=2b296c7b">
-  <link rel="stylesheet" href="css/demos.css?v=c7d36322">
+  <link rel="stylesheet" href="css/demos.css?v=feb1eb89">
   <link rel="stylesheet" href="css/stills.css?v=92803f6b">
   <link rel="modulepreload" href="js/bands.js?v=7875158b">
   <link rel="modulepreload" href="js/dom.js?v=6be50f18">
@@ -464,13 +464,13 @@
             </a>
             <a class="tile" href="#work/chess" data-slug="chess" data-object="chess">
               <span class="tile-art"><img class="still" src="img/stills/work-chess.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="tile-title">Chess by Self-Play</span>
+              <span class="tile-title">Zero to Checkmate</span>
               <span class="tile-line">Chess on a 5×5 board against a network that learned by playing itself, with a printout of its thinking.</span>
             </a>
             <a class="tile" href="#work/fighters" data-slug="fighters" data-object="bubble">
               <span class="tile-art"><img class="still" src="img/stills/work-fighters.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="tile-title">Fighters That Talk</span>
-              <span class="tile-line">Agents learn 2v2 Doom from pixels, with seven words they can say to a teammate and nobody to explain them.</span>
+              <span class="tile-line">Agents learn 2v2 Doom from pixels, and some can talk to a teammate. Does it help them win?</span>
             </a>
             <a class="tile" href="#work/desktop" data-slug="desktop" data-object="desktop">
               <span class="tile-art"><img class="still" src="img/stills/work-desktop.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span>
@@ -506,7 +506,7 @@
           <li>A PPO quadrotor policy surveys the site while a ground station maps it live: <b>428&nbsp;m</b> in about six minutes.</li>
           <li>A fine-tuned YOLO26n found all <b>10</b> people in the survey area with no false alarm, <b>6&nbsp;cm</b> off on average. On seven layouts it never saw, it found <b>255&nbsp;of&nbsp;256</b>.</li>
           <li>A custom quadruped plans over the drone’s map with A* and walks there: <b>160&nbsp;of&nbsp;160</b> robots arrived, on routes to five people.</li>
-          <li>For indoors I wrote a LiDAR SLAM in C++, without a SLAM library. It maps an office floor from a <b>45-minute</b> recording of a real robot.</li>
+          <li>For indoors I wrote a LiDAR SLAM in C++, without a SLAM library. It closes loops, and maps an office floor from a <b>45-minute</b> recording of a real robot.</li>
         </ul>
         <dl class="project-facts">
           <div><dt>Year</dt><dd>2026</dd></div>
@@ -545,7 +545,7 @@
           </li>
           <li>
             <button type="button" class="step" aria-pressed="false" disabled data-clip="drone-indoors" data-w="744" data-h="794" data-label="The SLAM draws the floor of an office building: corridors and rooms appear one after the other as the robot drives through them"><span class="name">Indoors</span></button>
-            <p class="caption">Next is searching buildings. My SLAM draws an office floor from a public recording of a real robot, 45&nbsp;minutes in 14&nbsp;seconds. In simulation it was 1.8&nbsp;cm off on average with an ideal laser, and 3.8&nbsp;cm with one that turns as the robot moves.</p>
+            <p class="caption">Next is searching buildings. My SLAM draws an office floor from a public recording of a real robot, 45&nbsp;minutes in 14&nbsp;seconds. Back in a place it knows, it corrects the whole map: old and new walls are at most 5&nbsp;cm apart, not 39. In simulation it was 1.8&nbsp;cm off on average.</p>
           </li>
         </ol>
       </figure>
@@ -1171,10 +1171,10 @@
     <!-- chess -->
     <section class="screen" data-route="work/chess" data-object="chess" aria-labelledby="work/chess">
       <div class="project-text">
-        <h2 class="screen-title" id="work/chess" tabindex="-1">Chess by Self-Play</h2>
+        <h2 class="screen-title" id="work/chess" tabindex="-1">Zero to Checkmate</h2>
         <p class="project-line">Chess on a 5×5 board against a network that learned by playing itself, with a printout of its thinking.</p>
         <p class="project-links">
-          <a class="button primary control" href="https://github.com/Wavy-Hec/Chess-AlphaGO" rel="noopener">Code<span class="sr-only">: chess by self-play</span></a>
+          <a class="button primary control" href="https://github.com/Wavy-Hec/Chess-AlphaGO" rel="noopener">Code<span class="sr-only">: Zero to Checkmate</span></a>
         </p>
         <ul class="points">
           <li>After each of its moves a printout shows the move it wanted first, the move it chose after looking ahead, and the result it expects.</li>
@@ -1225,14 +1225,15 @@
     <section class="screen" data-route="work/fighters" data-object="bubble" aria-labelledby="work/fighters">
       <div class="project-text">
         <h2 class="screen-title" id="work/fighters" tabindex="-1">Fighters That Talk</h2>
-        <p class="project-line">Agents learn 2v2 Doom from pixels, with seven words they can say to a teammate and nobody to explain them.</p>
+        <p class="project-line">Agents learn 2v2 Doom from pixels, and some can talk to a teammate. Does it help them win?</p>
         <p class="project-links to-figure">
           <a class="button control" href="#words">Say the word</a>
         </p>
         <ul class="points">
-          <li>Each player sees only what is in front of it, in small gray pictures. About <b>9</b> times a second it may say one of <b>7</b> words.</li>
-          <li>The test: three teams train for equally long. One never hears a word, one makes up its own, and the game tells the third where the nearest rival is.</li>
-          <li>I took back my first results. On a busy computer, a bug could put players on the wrong team. It is fixed, and all three teams are training again.</li>
+          <li>Players see only small gray pictures of what is in front of them. Some can ping a rival to show their teammate the way. Others get <b>7</b> words that nobody explains.</li>
+          <li>Pinging all the time helps a little: three teams beat themselves on mute <b>108</b> to <b>77</b>, with 7 draws. Luck alone does that about 1 time in 37.</li>
+          <li>Making up words hurts: those teams lost <b>145 of 216</b> matches to teams that never talk, and their words are still almost random.</li>
+          <li>My first results were wrong, because a busy computer could put players on the wrong team. A clip gave it away: Doom had written “out of sync” on it.</li>
         </ul>
         <dl class="project-facts">
           <div><dt>Year</dt><dd>2026, in progress</dd></div>
@@ -1274,7 +1275,38 @@
           </div>
           <p class="sr-only talk-status" aria-live="polite"></p>
         </div>
-        <figcaption>You say the words that the third team hears. Each is a direction to the nearest rival.</figcaption>
+        <div class="talk-results">
+          <p class="talk-against">216 matches each against teams that never talk</p>
+          <!-- one square a match, 4 to a column -->
+          <div class="talk-team">
+            <p>Told where rivals are</p>
+            <svg viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
+              <path class="won" d="M0 0h31v4H0zM31 0h1v2h-1z"/>
+              <path class="drawn" d="M31 2h1v2h-1z"/>
+              <path class="lost" d="M32 0h22v4H32z"/>
+            </svg>
+            <p class="talk-score"><span class="won">126 won</span> <span class="drawn">2 drawn</span> <span class="lost">88 lost</span></p>
+          </div>
+          <div class="talk-team">
+            <p>Ping rivals</p>
+            <svg viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
+              <path class="won" d="M0 0h28v4H0z"/>
+              <path class="drawn" d="M28 0h1v2h-1z"/>
+              <path class="lost" d="M28 2h1v2h-1zM29 0h25v4H29z"/>
+            </svg>
+            <p class="talk-score"><span class="won">112 won</span> <span class="drawn">2 drawn</span> <span class="lost">102 lost</span></p>
+          </div>
+          <div class="talk-team">
+            <p>Make up words</p>
+            <svg viewBox="0 0 54 4" preserveAspectRatio="none" aria-hidden="true">
+              <path class="won" d="M0 0h17v4H0zM17 0h1v1h-1z"/>
+              <path class="drawn" d="M17 1h1v2h-1z"/>
+              <path class="lost" d="M17 3h1v1h-1zM18 0h36v4H18z"/>
+            </svg>
+            <p class="talk-score"><span class="won">69 won</span> <span class="drawn">2 drawn</span> <span class="lost">145 lost</span></p>
+          </div>
+        </div>
+        <figcaption><span class="talk-yours">In the game above, each word is the way to a rival, as in a ping.</span> Three teams of each kind, each trained for 300,000 steps.</figcaption>
       </figure>
     </section>
 
@@ -1328,7 +1360,7 @@
             <p class="rack-title" id="rack-3">Personal projects</p>
             <ul aria-labelledby="rack-3">
               <li><a class="disc" href="#work/poker" data-color="poker"><span class="face"><img src="img/stills/work-poker.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Poker RL</span></a></li>
-              <li><a class="disc" href="#work/chess" data-color="chess"><span class="face"><img src="img/stills/work-chess.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Chess by Self-Play</span></a></li>
+              <li><a class="disc" href="#work/chess" data-color="chess"><span class="face"><img src="img/stills/work-chess.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Zero to Checkmate</span></a></li>
               <li><a class="disc" href="#work/fighters" data-color="fighters"><span class="face"><img src="img/stills/work-fighters.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Fighters That Talk</span></a></li>
               <li><a class="disc" href="#work/desktop" data-color="desktop"><span class="face"><img src="img/stills/work-desktop.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">A Console-Style Linux Desktop</span></a></li>
               <li><a class="disc" href="#work/barcomic" data-color="barcomic"><span class="face"><img src="img/stills/work-barcomic.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Barcomic</span></a></li>
