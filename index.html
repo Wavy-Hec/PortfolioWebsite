@@ -35,11 +35,6 @@
         "./js/codec.js": "./js/codec.js?v=cec77340",
         "./js/copy-email.js": "./js/copy-email.js?v=c6478bd0",
         "./js/count.js": "./js/count.js?v=f71ffa68",
-        "./js/demos/barcomic.js": "./js/demos/barcomic.js?v=3e40f2bd",
-        "./js/demos/barcomic/bars.js": "./js/demos/barcomic/bars.js?v=ad975186",
-        "./js/demos/barcomic/covers.js": "./js/demos/barcomic/covers.js?v=4ad2b065",
-        "./js/demos/barcomic/data.js": "./js/demos/barcomic/data.js?v=74fb2dc6",
-        "./js/demos/barcomic/wall.js": "./js/demos/barcomic/wall.js?v=711e7956",
         "./js/demos/clips.js": "./js/demos/clips.js?v=93757288",
         "./js/demos/discs.js": "./js/demos/discs.js?v=3d87a2d1",
         "./js/demos/drive.js": "./js/demos/drive.js?v=037b0a58",
@@ -50,6 +45,11 @@
         "./js/demos/drive/model.js": "./js/demos/drive/model.js?v=84a74fb0",
         "./js/demos/drive/sketch.js": "./js/demos/drive/sketch.js?v=076f561a",
         "./js/demos/drive/tags.js": "./js/demos/drive/tags.js?v=22ba45b1",
+        "./js/demos/every-issue.js": "./js/demos/every-issue.js?v=15bd88f5",
+        "./js/demos/every-issue/bars.js": "./js/demos/every-issue/bars.js?v=3568379b",
+        "./js/demos/every-issue/covers.js": "./js/demos/every-issue/covers.js?v=4ad2b065",
+        "./js/demos/every-issue/data.js": "./js/demos/every-issue/data.js?v=014022da",
+        "./js/demos/every-issue/wall.js": "./js/demos/every-issue/wall.js?v=711e7956",
         "./js/demos/fighters.js": "./js/demos/fighters.js?v=fe6056fd",
         "./js/demos/fighters/picture.js": "./js/demos/fighters/picture.js?v=0d86652f",
         "./js/demos/fighters/rule.js": "./js/demos/fighters/rule.js?v=2f9c5ee6",
@@ -66,7 +66,7 @@
         "./js/demos/fullcourt/data.js": "./js/demos/fullcourt/data.js?v=4b8888e8",
         "./js/demos/fullcourt/season.js": "./js/demos/fullcourt/season.js?v=7cdca60c",
         "./js/demos/fullcourt/watch.js": "./js/demos/fullcourt/watch.js?v=73a55226",
-        "./js/demos/load.js": "./js/demos/load.js?v=4fc57f35",
+        "./js/demos/load.js": "./js/demos/load.js?v=b6a8ce44",
         "./js/demos/microduck.js": "./js/demos/microduck.js?v=aa13a8e8",
         "./js/demos/moves.js": "./js/demos/moves.js?v=b2538184",
         "./js/demos/poker.js": "./js/demos/poker.js?v=11a0598f",
@@ -250,9 +250,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap"></noscript>
-  <link rel="stylesheet" href="css/console.css?v=8201236b">
+  <link rel="stylesheet" href="css/console.css?v=b5ec4843">
   <link rel="stylesheet" href="css/pages.css?v=2b296c7b">
-  <link rel="stylesheet" href="css/demos.css?v=1445805c">
+  <link rel="stylesheet" href="css/demos.css?v=fce98634">
   <link rel="stylesheet" href="css/stills.css?v=92803f6b">
   <link rel="modulepreload" href="js/bands.js?v=7875158b">
   <link rel="modulepreload" href="js/dom.js?v=6be50f18">
@@ -265,7 +265,7 @@
   <link rel="modulepreload" href="js/announce.js?v=6003219c">
   <link rel="modulepreload" href="js/copy-email.js?v=c6478bd0">
   <link rel="modulepreload" href="js/count.js?v=f71ffa68">
-  <link rel="modulepreload" href="js/demos/load.js?v=4fc57f35">
+  <link rel="modulepreload" href="js/demos/load.js?v=b6a8ce44">
   <link rel="modulepreload" href="js/hover.js?v=ad481f50">
   <link rel="modulepreload" href="js/keys.js?v=af5f7a54">
   <link rel="modulepreload" href="js/reading-line.js?v=49afd8f0">
@@ -477,9 +477,9 @@
               <span class="tile-title">A Console‑Style Linux Desktop</span>
               <span class="tile-line">The desktop on my two Linux machines, set up like an old game console, from the boot menu to the shutdown.</span>
             </a>
-            <a class="tile" href="#work/barcomic" data-slug="barcomic" data-object="barcode">
-              <span class="tile-art"><img class="still" src="img/stills/work-barcomic.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span>
-              <span class="tile-title">Barcomic</span>
+            <a class="tile" href="#work/every-issue" data-slug="every-issue" data-object="barcode">
+              <span class="tile-art"><img class="still" src="img/stills/work-every-issue.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span>
+              <span class="tile-title">Every Issue</span>
               <span class="tile-line">Scan a comic’s barcode with your phone, and the app puts the exact issue and cover on your shelf.</span>
             </a>
             <a class="tile" href="#work/planet" data-slug="planet" data-object="planet">
@@ -797,6 +797,9 @@
             <li>It starts with a ready-made clip of two jumping spin kicks. The foot reaches <b>1.40&nbsp;m</b>, and the robot is <b>1.32&nbsp;m</b> tall.</li>
             <li>That clip floats: <b>0.8&nbsp;s</b> in the air, but the body rises only <b>16&nbsp;cm</b>, not the <b>78</b> gravity asks for. My converter cuts the jump to <b>0.54&nbsp;s</b>, so <b>36&nbsp;cm</b> is enough.</li>
           </ul>
+          <p class="project-links">
+            <a class="button control" href="https://github.com/Wavy-Hec/taekwondo-g1" rel="noopener">Code<span class="sr-only">: taekwondo routine</span></a>
+          </p>
         </div>
         <figure class="tkd">
           <h4 class="figure-title">The same kick, three jumps</h4>
@@ -1256,8 +1259,9 @@
       <div class="project-text">
         <h2 class="screen-title" id="work/fighters" tabindex="-1">Fighters That Talk</h2>
         <p class="project-line">Agents learn 2v2 Doom from pixels, and some can talk to a teammate. Does it help them win?</p>
-        <p class="project-links to-figure">
-          <a class="button control" href="#words">Say the word</a>
+        <p class="project-links">
+          <a class="button primary control" href="https://github.com/Wavy-Hec/fighters-that-talk" rel="noopener">Code<span class="sr-only">: Fighters That Talk</span></a>
+          <a class="button control to-figure" href="#words">Say the word</a>
         </p>
         <ul class="points">
           <li>Players see only small gray pictures of what is in front of them. Some can ping a rival to show their teammate the way. Others get <b>7</b> words that nobody explains.</li>
@@ -1393,7 +1397,7 @@
               <li><a class="disc" href="#work/chess" data-color="chess"><span class="face"><img src="img/stills/work-chess.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Zero to Checkmate</span></a></li>
               <li><a class="disc" href="#work/fighters" data-color="fighters"><span class="face"><img src="img/stills/work-fighters.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Fighters That Talk</span></a></li>
               <li><a class="disc" href="#work/desktop" data-color="desktop"><span class="face"><img src="img/stills/work-desktop.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">A Console-Style Linux Desktop</span></a></li>
-              <li><a class="disc" href="#work/barcomic" data-color="barcomic"><span class="face"><img src="img/stills/work-barcomic.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Barcomic</span></a></li>
+              <li><a class="disc" href="#work/every-issue" data-color="every-issue"><span class="face"><img src="img/stills/work-every-issue.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">Every Issue</span></a></li>
               <li><a class="disc" href="#work/planet" data-color="planet"><span class="face"><img src="img/stills/work-planet.png" width="121" height="121" loading="lazy" decoding="async" alt=""></span><span class="sr-only">planet.txt</span></a></li>
             </ul>
           </div>
@@ -1403,13 +1407,15 @@
       </figure>
     </section>
 
-    <!-- barcomic -->
-    <section class="screen" data-route="work/barcomic" data-object="barcode" aria-labelledby="work/barcomic">
+    <!-- every-issue -->
+    <section class="screen" data-route="work/every-issue" data-object="barcode" aria-labelledby="work/every-issue">
+      <!-- its first name, which older links still use -->
+      <span id="work/barcomic"></span>
       <div class="project-text">
-        <h2 class="screen-title" id="work/barcomic" tabindex="-1">Barcomic</h2>
+        <h2 class="screen-title" id="work/every-issue" tabindex="-1">Every Issue</h2>
         <p class="project-line">Scan a comic’s barcode with your phone, and the app puts the exact issue and cover on your shelf.</p>
         <p class="project-links">
-          <a class="button primary control" href="https://barcomic.vercel.app" rel="noopener">Try it<span class="sr-only">: Barcomic</span></a>
+          <a class="button primary control" href="https://every-issue.vercel.app" rel="noopener">Try it<span class="sr-only">: Every Issue</span></a>
           <a class="button control to-figure" href="#barcode">Read a barcode yourself</a>
         </p>
         <ul class="points">
@@ -1426,11 +1432,11 @@
       </div>
       <div class="project-art">
         <picture>
-          <source media="(width < 1025px)" srcset="img/stills/barcomic-phone.png" width="390" height="196">
-          <img class="still" src="img/stills/barcomic-phone.png" width="390" height="196" loading="lazy" decoding="async" alt="">
+          <source media="(width < 1025px)" srcset="img/stills/every-issue-phone.png" width="390" height="196">
+          <img class="still" src="img/stills/every-issue-phone.png" width="390" height="196" loading="lazy" decoding="async" alt="">
         </picture>
       </div>
-      <figure class="project-figure barcomic" data-start="00165" id="barcode">
+      <figure class="project-figure every-issue" data-start="00165" id="barcode">
         <div class="bc-head">
           <h3 class="figure-title">Read the barcode yourself</h3>
           <button type="button" class="bc-another button control">Another wrong one</button>

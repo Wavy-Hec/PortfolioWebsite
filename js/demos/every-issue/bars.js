@@ -1,4 +1,4 @@
-// The bars of a comic barcode with five small digits, ported from shared/bars.ts of Barcomic. Each
+// The bars of a comic barcode with five small digits, ported from shared/bars.ts of Every Issue. Each
 // digit is seven thin strips, and '1' is black.
 const LEFT = [
   '0001101',

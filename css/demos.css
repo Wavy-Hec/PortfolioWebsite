@@ -1061,6 +1061,9 @@ html:not(.js) .duck-reward :is(input, button) {
     margin-top: 0;
   }
 }
+.taekwondo-words .project-links {
+  margin-top: 1.25rem;
+}
 .tkd .figure-title {
   margin-bottom: 0.5rem;
 }
@@ -2000,8 +2003,8 @@ html:not(.js) :is(.talk-game, .talk-yours, a[href='#words']) {
   }
 }
 
-/* Barcomic (js/demos/barcomic.js): a wall of covers, and the barcode of the chosen one */
-.barcomic {
+/* Every Issue (js/demos/every-issue.js): a wall of covers, and the barcode of the chosen one */
+.every-issue {
   container-type: inline-size;
   --bc-cell: min(100cqw / 42, 18px);
   /* columns stand a little further apart than rows, which makes each issue read as a row */
@@ -2154,20 +2157,20 @@ html:not(.js) :is(.talk-game, .talk-yours, a[href='#words']) {
   color: var(--accent);
   font-weight: 600;
 }
-.barcomic figcaption {
+.every-issue figcaption {
   max-width: 62ch;
   margin-top: 0.625rem;
   color: var(--ink-dim);
   font-size: var(--t-info);
   line-height: 1.45;
 }
-.barcomic figcaption a {
+.every-issue figcaption a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 /* beside the words the wall gives up height, so that the figure fits the window */
 @media (width >= 1025px) and (aspect-ratio >= 1) {
-  .barcomic {
+  .every-issue {
     --bc-cell: min(100cqw / 42, 18px, max(7px, (var(--area) - 2 * var(--pad) - 19rem) / 25));
   }
 }

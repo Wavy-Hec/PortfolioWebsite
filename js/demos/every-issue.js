@@ -6,10 +6,10 @@ import { make } from '../dom.js';
 import { offFrame, onFrame } from '../frames.js';
 import { clamp } from '../math.js';
 import { on } from '../screens.js';
-import { barPaths } from './barcomic/bars.js';
-import { covers, ORDINALS } from './barcomic/covers.js';
-import { MAIN } from './barcomic/data.js';
-import { createWall } from './barcomic/wall.js';
+import { barPaths } from './every-issue/bars.js';
+import { covers, ORDINALS } from './every-issue/covers.js';
+import { MAIN } from './every-issue/data.js';
+import { createWall } from './every-issue/wall.js';
 
 const DIGIT_NAMES = [
   'First issue digit',
@@ -22,7 +22,7 @@ const BEAM_S = 0.45;
 const BEAM = 9; // the height of the line of light, in percent of the small bars
 
 const wrongOnes = covers.filter(cover => cover.wrong);
-const root = document.querySelector('.barcomic');
+const root = document.querySelector('.every-issue');
 const digits = [...root.querySelectorAll('.bc-digit')];
 const usual = root.querySelector('.bc-usual');
 const listed = root.querySelector('.bc-listed');
@@ -161,7 +161,7 @@ root.querySelector('.bc-another').addEventListener('click', () => {
 });
 
 listed.closest('dl').setAttribute('aria-live', 'polite');
-on('leave', 'work/barcomic', stopBeam);
+on('leave', 'work/every-issue', stopBeam);
 const first = covers.find(cover => cover.code === code);
 wall.moveTo(first);
 wall.light([first]);

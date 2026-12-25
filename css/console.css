@@ -105,7 +105,7 @@
 :is([data-object='bubble'], [data-color='fighters']) {
   --hue: 215;
 }
-:is([data-object='barcode'], [data-color='barcomic']) {
+:is([data-object='barcode'], [data-color='every-issue']) {
   --hue: 128;
 }
 :is([data-object='cap'], [data-color='experience']) {

@@ -1,4 +1,4 @@
-// Every cover of Absolute Batman (main barcode 761941385846) in Barcomic's list on December 24, 2026:
+// Every cover of Absolute Batman (main barcode 761941385846) in Every Issue's list on December 24, 2026:
 // the five small digits, the cover's name and its date. From the Grand Comics Database (comics.org),
 // adapted, under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
 export const MAIN = '761941385846';
