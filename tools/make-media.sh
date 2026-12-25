@@ -17,7 +17,7 @@ clip() {
   ffmpeg -loglevel error -y -i "$1" -vf "$3,format=yuv420p" -an -c:v libx264 -preset veryslow \
     -profile:v high -crf "$4" -movflags +faststart "$out/$2.mp4"
   length=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out/$2.mp4")
-  ffmpeg -loglevel error -y -ss "$(bc -l <<<"$length * $5")" -i "$out/$2.mp4" \
+  ffmpeg -loglevel error -y -ss "$(awk "BEGIN { print $length * $5 }")" -i "$out/$2.mp4" \
     -frames:v 1 -q:v 5 "$out/$2.jpg"
 }
 
@@ -32,6 +32,10 @@ clip "$drone/slam.gif" drone-indoors "negate,hue=h=180,eq=saturation=1.25,split=
 [a]lutrgb=7:6:12[dark];[b]format=rgba,colorkey=0x212120:0.03:0.02,curves=all='0/0.22 1/1'[lit];\
 [c]crop=744:54:0:0[text];[dark][lit]overlay=format=gbrp[map];[map][text]overlay=format=gbrp" 27 0.97
 clip "$poker/demo.gif" poker-table 'crop=900:562:0:0,scale=880:550:flags=lanczos' 26 0.6
-clip "$planet/run.gif" planet-run 'hqdn3d=1:1:2:2' 27 0.35
+# the dive from orbit, then the ride
+ffmpeg -loglevel error -y -i "$planet/dive.gif" -i "$planet/ride.gif" -filter_complex concat \
+  -c:v ffv1 "$out/planet.mkv"
+clip "$out/planet.mkv" planet-run 'hqdn3d=1:1:2:2' 29 0.03
+rm "$out/planet.mkv"
 # the last frame, the robot at its chair, stays for another second
 clip "$vlm/go2-camera.gif" go2-camera 'hqdn3d=2:2:5:5,tpad=stop_mode=clone:stop_duration=1.1' 27 0.46
