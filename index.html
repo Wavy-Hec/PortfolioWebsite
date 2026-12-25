@@ -435,7 +435,7 @@
             <a class="tile" href="#work/flowcount" data-slug="flowcount" data-object="flowcount">
               <span class="tile-art"><img class="still" src="img/stills/work-flowcount.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span>
               <span class="tile-title">FlowCount Traffic Counter</span>
-              <span class="tile-line">Counts traffic in a video, or live from a webcam or an IP camera.</span>
+              <span class="tile-line">Counts traffic in a video, or live from a webcam, an IP camera or a public camera on the web.</span>
             </a>
             <a class="tile" href="#work/compression" data-slug="compression" data-object="compression">
               <span class="tile-art"><img class="still" src="img/stills/work-compression.png" width="148" height="121" loading="lazy" decoding="async" alt=""></span>
@@ -545,7 +545,7 @@
           </li>
           <li>
             <button type="button" class="step" aria-pressed="false" disabled data-clip="drone-indoors" data-w="744" data-h="794" data-label="The SLAM draws the floor of an office building: corridors and rooms appear one after the other as the robot drives through them"><span class="name">Indoors</span></button>
-            <p class="caption">Next is searching buildings. My SLAM draws an office floor from a public recording of a real robot, 45&nbsp;minutes in 14&nbsp;seconds. In simulation it was 1.6&nbsp;cm off on average over 734&nbsp;m, with a laser that stays level.</p>
+            <p class="caption">Next is searching buildings. My SLAM draws an office floor from a public recording of a real robot, 45&nbsp;minutes in 14&nbsp;seconds. In simulation it was 1.6&nbsp;cm off on average with an ideal laser, and 3.5&nbsp;cm with one that turns as the robot moves.</p>
           </li>
         </ol>
       </figure>
@@ -566,7 +566,7 @@
           <li>The robot, a Unitree Go2, steered to within <b>3&nbsp;m</b> of the target in <b>96%</b> of moderate scenes and <b>63%</b> of hard ones.</li>
           <li>Asked directly when to stop, the model succeeds in <b>8&nbsp;to&nbsp;14%</b> of runs. Stopping by the box it draws around the target succeeds in <b>79&nbsp;to&nbsp;86%</b>.</li>
           <li>The follow-up gives it a memory of written notes. When the target is gone from where it last saw it, it crosses that note out and looks around.</li>
-          <li>Planned next: can old notes make it miss a gap in plain sight? In a 2010 study, <b>29&nbsp;of&nbsp;30</b> real dogs still took the old way around a wall after the gap had moved.</li>
+          <li>The next test is half built: can old notes make it miss a gap in plain sight? In a 2010 study, <b>29&nbsp;of&nbsp;30</b> real dogs still took the old way around a wall after the gap had moved.</li>
         </ul>
         <dl class="project-facts">
           <div><dt>Year</dt><dd>2026</dd></div>
@@ -947,7 +947,7 @@
     <section class="screen" data-route="work/flowcount" data-object="flowcount" aria-labelledby="work/flowcount">
       <div class="project-text">
         <h2 class="screen-title" id="work/flowcount" tabindex="-1">FlowCount Traffic Counter</h2>
-        <p class="project-line">Counts traffic in a video, or live from a webcam or an IP camera.</p>
+        <p class="project-line">Counts traffic in a video, or live from a webcam, an IP camera or a public camera on the web.</p>
         <p class="project-links">
           <a class="button primary control" href="https://github.com/Wavy-Hec/ObjectDetection" rel="noopener">Code<span class="sr-only">: FlowCount</span></a>
         </p>
@@ -1142,9 +1142,9 @@
         </p>
         <ul class="points">
           <li>It taught itself over <b>3 million</b> decisions, playing frozen copies of its past self.</li>
-          <li>It sees <b>54</b> numbers: which cards it can use and the chips put in. It can’t tell its own two cards from the board’s.</li>
+          <li>It sees <b>54</b> numbers: which cards it can use and the chips put in. It can’t tell its own two cards from the board’s, so the next bot is told which hand its own two make.</li>
           <li>You take one seat and it plays the other five. After every hand, a bar shows how likely each of its moves was.</li>
-          <li>It still plays badly. It beats its younger self, but loses about <b>0.15</b> big blinds a hand to players who move at random.</li>
+          <li>It still plays badly. It beats its younger self, but loses about <b>0.18</b> big blinds a hand to players who move at random, and <b>0.7</b> to ones who follow a few fixed rules.</li>
         </ul>
         <dl class="project-facts">
           <div><dt>Year</dt><dd>2026</dd></div>
@@ -1400,6 +1400,7 @@
         <ul class="points">
           <li>A ray marcher picks each character by its brightness, and by its shape where an edge runs through the cell.</li>
           <li>Most planets have <b>five</b> signals, beams of light to reach on foot, and something is asleep under one of the hills.</li>
+          <li>Slide down its hills, or ride a kite up a beam.</li>
           <li>Drop a letter or a poem on it, and it becomes a planet made of your words.</li>
           <li>One HTML file with no dependencies. It works with a controller and on a phone.</li>
         </ul>
